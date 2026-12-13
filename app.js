@@ -2,22 +2,24 @@
   'use strict';
 
   // ============================================================
-  // SERVICE WORKER REGISTRATION (Offline PWA)
+  // SERVICE WORKER REGISTRATION (Auto-update Offline PWA)
   // ============================================================
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js').then((reg) => {
+        reg.update().catch(() => {});
+      }).catch(() => {});
     });
   }
 
   // ============================================================
-  // SAFE STORAGE + INDEXEDDB PHOTO VAULT (Unlimited phone photos!)
+  // SAFE STORAGE + INDEXEDDB PHOTO VAULT
   // ============================================================
   const STORAGE_KEY = 'forge_quest_pwa_v1';
   const PHOTO_DB_NAME = 'forge_quest_photos_db';
   const PHOTO_STORE = 'photos';
   let memoryFallback = null;
-  const photoCache = new Map(); // id -> dataURL
+  const photoCache = new Map();
 
   function saveState(s) {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); }
@@ -40,9 +42,7 @@
         const req = indexedDB.open(PHOTO_DB_NAME, 1);
         req.onupgradeneeded = (ev) => {
           const db = ev.target.result;
-          if (!db.objectStoreNames.contains(PHOTO_STORE)) {
-            db.createObjectStore(PHOTO_STORE, { keyPath: 'id' });
-          }
+          if (!db.objectStoreNames.contains(PHOTO_STORE)) db.createObjectStore(PHOTO_STORE, { keyPath: 'id' });
         };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => resolve(null);
@@ -86,9 +86,7 @@
         const tx = db.transaction(PHOTO_STORE, 'readonly');
         const req = tx.objectStore(PHOTO_STORE).getAll();
         req.onsuccess = () => {
-          (req.result || []).forEach(row => {
-            if (row && row.id && row.dataUrl) photoCache.set(row.id, row.dataUrl);
-          });
+          (req.result || []).forEach(row => { if (row?.id && row.dataUrl) photoCache.set(row.id, row.dataUrl); });
           resolve(true);
         };
         req.onerror = () => resolve(false);
@@ -97,7 +95,7 @@
   }
 
   // ============================================================
-  // UTILITIES
+  // UTILITIES & FX
   // ============================================================
   function uid(prefix = 'id') {
     return prefix + '_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
@@ -105,18 +103,11 @@
 
   function esc(str) {
     if (str === null || str === undefined) return '';
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
   function isoDaysAgo(daysAgo, hour = 18) {
-    const d = new Date();
-    d.setHours(hour, 0, 0, 0);
-    d.setDate(d.getDate() - daysAgo);
+    const d = new Date(); d.setHours(hour, 0, 0, 0); d.setDate(d.getDate() - daysAgo);
     return d.toISOString();
   }
 
@@ -125,41 +116,39 @@
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  function fmtDateShort(iso) {
-    return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
-  }
-
-  function fmtDateFull(iso) {
-    return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
-  }
+  function fmtDateShort(iso) { return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); }
+  function fmtDateFull(iso) { return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }); }
 
   function fmtDuration(sec) {
     const s = Math.max(0, Math.floor(sec || 0));
-    const h = Math.floor(s / 3600);
-    const m = Math.floor((s % 3600) / 60);
-    const r = s % 60;
-    if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
-    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+    return h > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
   }
 
   function fmtNum(n, decimals = 0) {
-    const val = Number(n) || 0;
-    return val.toLocaleString('fr-FR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    return (Number(n) || 0).toLocaleString('fr-FR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
   }
 
   function calcE1RM(weight, reps) {
-    const w = Number(weight) || 0;
-    const r = Number(reps) || 0;
+    const w = Number(weight) || 0, r = Number(reps) || 0;
     if (w <= 0 || r <= 0) return 0;
-    if (r === 1) return w;
-    return Math.round(w * (1 + r / 30) * 10) / 10;
+    return r === 1 ? w : Math.round(w * (1 + r / 30) * 10) / 10;
   }
 
   function applyTheme(theme) {
     const t = theme === 'light' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', t);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', t === 'light' ? '#f5f6f8' : '#0d1015');
+    if (meta) meta.setAttribute('content', t === 'light' ? '#f3f5f8' : '#0b0e13');
+  }
+
+  function spawnDamagePop(text, isCrit = false) {
+    const el = document.createElement('div');
+    el.className = 'dmg-pop';
+    el.style.color = isCrit ? 'var(--warning)' : 'var(--primary)';
+    el.textContent = text;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1100);
   }
 
   function playSound(kind = 'beep') {
@@ -169,20 +158,18 @@
       const now = ctx.currentTime;
       if (kind === 'crit') {
         [523, 659, 784, 1046].forEach((freq, i) => {
-          const o = ctx.createOscillator();
-          const g = ctx.createGain();
+          const o = ctx.createOscillator(), g = ctx.createGain();
           o.type = 'triangle';
-          o.frequency.setValueAtTime(freq, now + i * 0.06);
-          g.gain.setValueAtTime(0.08, now + i * 0.06);
-          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.18);
+          o.frequency.setValueAtTime(freq, now + i * 0.055);
+          g.gain.setValueAtTime(0.08, now + i * 0.055);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.18);
           o.connect(g); g.connect(ctx.destination);
-          o.start(now + i * 0.06); o.stop(now + i * 0.06 + 0.2);
+          o.start(now + i * 0.055); o.stop(now + i * 0.055 + 0.2);
         });
       } else {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(kind === 'hit' ? 620 : 880, now);
+        osc.frequency.setValueAtTime(kind === 'hit' ? 580 : 880, now);
         gain.gain.setValueAtTime(0.07, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
         osc.connect(gain); gain.connect(ctx.destination);
@@ -195,20 +182,12 @@
     const root = document.getElementById('toast-root');
     if (!root) return;
     const el = document.createElement('div');
-    const accent =
-      tone === 'success' ? 'var(--success)' :
-      tone === 'warning' ? 'var(--warning)' :
-      tone === 'error' ? 'var(--error)' : 'var(--primary)';
+    const accent = tone === 'success' ? 'var(--success)' : tone === 'warning' ? 'var(--warning)' : tone === 'error' ? 'var(--error)' : 'var(--primary)';
     el.className = 'surface-card px-3 py-2-5 animate-pop flex items-center gap-2 text-sm';
     el.style.pointerEvents = 'auto';
-    el.style.boxShadow = '0 10px 28px rgba(0,0,0,0.35)';
     el.innerHTML = `<span style="width:8px;height:8px;border-radius:999px;background:${accent};flex-shrink:0;"></span><span>${esc(message)}</span>`;
     root.appendChild(el);
-    setTimeout(() => {
-      el.style.opacity = '0';
-      el.style.transition = 'opacity 0.25s ease';
-      setTimeout(() => el.remove(), 260);
-    }, 3200);
+    setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s ease'; setTimeout(() => el.remove(), 260); }, 3000);
   }
 
   function resizeImageFile(file, maxDim = 960, quality = 0.82) {
@@ -220,8 +199,7 @@
           let w = img.width, h = img.height;
           if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
           else if (h >= w && h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
-          const c = document.createElement('canvas');
-          c.width = w; c.height = h;
+          const c = document.createElement('canvas'); c.width = w; c.height = h;
           c.getContext('2d').drawImage(img, 0, 0, w, h);
           resolve(c.toDataURL('image/jpeg', quality));
         };
@@ -234,16 +212,98 @@
   }
 
   // ============================================================
-  // RPG WORLD: COMPANIONS, BOSSES, TIERS & POSES
+  // EPIC 8-ACT SAGA: LES CHRONIQUES DE LA FORGE D'ACIER
   // ============================================================
+  const SAGA_PROLOGUE = 'La Brume de l’Inertie a englouti le monde. Seuls ceux qui descendent dans la Forge d’Acier pour soulever le fer brut réveillent leur Titan intérieur. Huit Gardiens colossaux verrouillent les portes de ta métamorphose : chaque série validée les frappe, chaque record PR les brise.';
+
+  const STORY_CHAPTERS = [
+    {
+      id: 'act_1', num: 1, actLabel: 'ACTE I', title: 'L’Éveil dans les Cendres',
+      bossName: 'KRAAG, Le Golem de Rouille', bossTitle: 'Sentinelle des Débutants', bossIcon: '🪨',
+      hp: 12000, rewardXP: 250,
+      relic: { id: 'rel_1', icon: '⚙️', name: 'Sceau de Fonte', bonus: '+5% dégâts globaux', type: 'all', mult: 0.05 },
+      lore: 'Les portes de ta salle grondent. KRAAG, un colosse d’acier oxydé, garde le premier seuil. Il se nourrit des séances annulées et des excuses de dernière minute.',
+      tauntP1: '« Encore un touriste qui croit que trois séances suffisent… tes bras vont trembler avant la fin de l’échauffement. »',
+      tauntEnraged: '« QUOI ?! Ma carapace se fissure… ARRÊTE DE CHARGER CETTE BARRE ! »',
+      victoryText: 'Dans un fracas métallique, KRAAG s’écroule en poussière de fonte. La rouille tombe de tes mains : la Forge vient de reconnaître un vrai combattant.'
+    },
+    {
+      id: 'act_2', num: 2, actLabel: 'ACTE II', title: 'Les Portes de l’Enclume',
+      bossName: 'VEXAR, Le Bastion d’Obsidienne', bossTitle: 'Mur de Fer Indestructible', bossIcon: '🛡️',
+      hp: 28000, rewardXP: 400,
+      relic: { id: 'rel_2', icon: '🛡️', name: 'Plastron Brisé', bonus: '+10% dégâts Pectoraux', type: 'Pectoraux', mult: 0.10 },
+      lore: 'Derrière le premier seuil se dresse VEXAR, un titan blindé dont le torse n’a jamais plié. Seule la surcharge progressive sur l’incliné Smith, les Dips et les poulies INSPIRE peut fendre son armure.',
+      tauntP1: '« Mon plastron a brisé mille épaules. Montre-moi si ton développé incliné est capable ne serait-ce que de me rayer. »',
+      tauntEnraged: '« Impossible ! Tes pecs encaissent la charge sans broncher… JE VAIS T’ÉCRASER SOUS L’ACIER ! »',
+      victoryText: 'D’une dernière répétition arrachée au mental, tu fais exploser le torse d’obsidienne de VEXAR. Son énergie fusionne avec ton partenaire.'
+    },
+    {
+      id: 'act_3', num: 3, actLabel: 'ACTE III', title: 'La Faille des Titans',
+      bossName: 'DRAVOK, Le Léviathan de Fer', bossTitle: 'Seigneur des Hauteurs', bossIcon: '🐉',
+      hp: 50000, rewardXP: 550,
+      relic: { id: 'rel_3', icon: '🦅', name: 'Ailes d’Acier', bonus: '+10% dégâts Dos', type: 'Dos', mult: 0.10 },
+      lore: 'Au-dessus de la Faille plane DRAVOK, une bête ailée forgée de câbles et de chaînes. Les faibles ne savent que pousser : pour le terrasser, il va falloir tirer lourd et forger un dos en V impitoyable.',
+      tauntP1: '« Tu sais pousser, mortel… mais as-tu la poigne et le dos pour me faire tomber du ciel ? »',
+      tauntEnraged: '« Tu me ramènes au sol à mains nues ?! Lâche ces tractions, espèce de monstre ! »',
+      victoryText: 'Traction après traction, rowing après rowing, tu cloues DRAVOK au plancher. Des ailes de granit se dessinent dans ton dos.'
+    },
+    {
+      id: 'act_4', num: 4, actLabel: 'ACTE IV', title: 'Le Fourneau du Noyau',
+      bossName: 'MALAKOR, L’Hydre Incandescente', bossTitle: 'Dévoreuse d’Endurance', bossIcon: '🔥',
+      hp: 80000, rewardXP: 700,
+      relic: { id: 'rel_4', icon: '🔥', name: 'Cœur de Magma', bonus: '+10% dégâts Abdos & Jambes', type: 'core_legs', mult: 0.10 },
+      lore: 'Au cœur du volcan de la Forge brûle MALAKOR. Ici, seuls des abdos d’acier sur l’AbCoaster, des squats profonds à la Smith et un souffle inépuisable sur le Tapis 15% permettent de survivre.',
+      tauntP1: '« Un haut du corps massif sans noyau solide n’est qu’une statue d’argile. Mes flammes vont plier ta taille et tes genoux ! »',
+      tauntEnraged: '« Tes abdos ne brûlent donc jamais ?! Et tes jambes tiennent encore debout dans le brasier ?! »',
+      victoryText: 'Tu traverses le Fourneau sans un pas en arrière. Les trois têtes de MALAKOR s’éteignent dans un grondement sourd.'
+    },
+    {
+      id: 'act_5', num: 5, actLabel: 'ACTE V', title: 'L’Arène Sans Pitié',
+      bossName: 'VALKHOR, Le Champion Sans Repos', bossTitle: 'Invaincu des 7 Jours', bossIcon: '⚔️',
+      hp: 115000, rewardXP: 900,
+      relic: { id: 'rel_5', icon: '👑', name: 'Couronne de Surcharge', bonus: '+15% dégâts Coups Critiques PR', type: 'crit', mult: 0.15 },
+      lore: 'L’Arène s’illumine. VALKHOR ne connaît ni fatigue ni relâche : il détruit tous ceux qui s’arrêtent au premier coup de mou. Même tes séances express de 35 minutes deviennent des armes mortelles.',
+      tauntP1: '« Tu t’entraînes seulement quand t’es motivé ? Moi je ne dors jamais. Tiens la cadence, ou fuis mon arène ! »',
+      tauntEnraged: '« Même quand tu n’as que 35 minutes tu frappes aussi fort… QUELLE RAGE ! »',
+      victoryText: 'Le colisée tremble sous les acclamations. VALKHOR pose un genou à terre et te remet la Couronne de Surcharge.'
+    },
+    {
+      id: 'act_6', num: 6, actLabel: 'ACTE VI', title: 'L’Abîme de la Gravité',
+      bossName: 'GRAVION, Le Seigneur du Tonnage', bossTitle: 'Maître des Charges Lourdes', bossIcon: '⛓️',
+      hp: 160000, rewardXP: 1100,
+      relic: { id: 'rel_6', icon: '⛓️', name: 'Chaînes Brisées', bonus: '+8% dégâts Musculation', type: 'all', mult: 0.08 },
+      lore: 'Dans l’Abîme, chaque disque semble peser le double. GRAVION écrase les corps et les egos. Seule ta progression factuelle — kilo après kilo, semaine après semaine — peut briser ses chaînes.',
+      tauntP1: '« Personne n’a jamais accumulé assez de tonnage pour sortir de mon puits gravitationnel. »',
+      tauntEnraged: '« La gravité se plie sous ton volume… tu es en train de briser les lois de l’Abîme ! »',
+      victoryText: 'Les chaînes de GRAVION volent en éclats. Ta force brute et ta densité musculaire entrent dans une autre ligue.'
+    },
+    {
+      id: 'act_7', num: 7, actLabel: 'ACTE VII', title: 'La Citadelle des Ombres',
+      bossName: 'NYXARIS, Le Spectre de l’Abandon', bossTitle: 'Murmure de la Fatigue', bossIcon: '🌑',
+      hp: 215000, rewardXP: 1300,
+      relic: { id: 'rel_7', icon: '🕯️', name: 'Flamme Éternelle', bonus: '+10% XP sur toutes tes séances', type: 'xp', mult: 0.10 },
+      lore: 'Avant le trône final rôde l’ennemi le plus vicieux : NYXARIS. Il ne frappe pas tes muscles, il attaque ton mental avec le doute et la flemme.',
+      tauntP1: '« Tu as déjà bien progressé… reste au chaud aujourd’hui, saute la séance. Personne ne le verra. »',
+      tauntEnraged: '« Mes murmures n’ont aucun effet sur toi ?! Ta discipline me réduit en cendres ! »',
+      victoryText: 'Tu dissipes le Spectre d’un seul regard. Plus aucune excuse ne peut t’arrêter : les grandes portes du Trône de Titane s’ouvrent.'
+    },
+    {
+      id: 'act_8', num: 8, actLabel: 'ACTE VIII · FINAL', title: 'Le Trône de Titane',
+      bossName: 'KRONOS-X, L’Empereur de la Forge', bossTitle: 'Ton Potentiel Absolu', bossIcon: '👑',
+      hp: 300000, rewardXP: 2000,
+      relic: { id: 'rel_8', icon: '⚡', name: 'Sceptre du Titan', bonus: '+15% dégâts globaux · Rang Légende', type: 'all', mult: 0.15 },
+      lore: 'Au sommet de la Forge t’attend KRONOS-X. Il porte tes propres cicatrices de combat : il est le reflet de ce que tu peux devenir si tu ne lâches jamais rien.',
+      tauntP1: '« Bienvenue au sommet, guerrier. Je suis l’incarnation de ta limite ultime. Prouve-moi que tu mérites le Trône ! »',
+      tauntEnraged: '« OUI !! C’EST ÇA QUE J’ATTENDAIS ! DÉCHAÎNE TOUT CE QUE TU AS FORGÉ DEPUIS LE JOUR 1 ! »',
+      victoryText: 'LÉGENDE ABSOLUE. KRONOS-X s’incline et te cède le Trône de Titane. Tu es devenu le Maître de la Forge — ton compagnon et ton physique entrent dans l’histoire !'
+    }
+  ];
+
   const PHOTO_POSES = ['Face / Pecs', 'Dos', 'Profil', 'Congestion'];
 
   const COMPANION_SPECIES = {
     pyrox: {
-      id: 'pyrox',
-      element: 'Feu · Poussée',
-      color: 'var(--chart-1)',
-      accent: 'var(--warning)',
+      id: 'pyrox', element: 'Feu · Poussée', color: 'var(--chart-1)', accent: 'var(--warning)',
       desc: 'Spécialiste des Pecs massifs et des poussées explosives.',
       stages: [
         { minLvl: 1, name: 'Pyrokin', title: 'Étincelle de Forge', skill: 'Poussée Inclinée' },
@@ -253,10 +313,7 @@
       ]
     },
     ferrox: {
-      id: 'ferrox',
-      element: 'Acier · Titan',
-      color: 'var(--chart-2)',
-      accent: 'var(--primary)',
+      id: 'ferrox', element: 'Acier · Titan', color: 'var(--chart-2)', accent: 'var(--primary)',
       desc: 'Forteresse vivante forgée par les tractions et le rowing lourd.',
       stages: [
         { minLvl: 1, name: 'Ferrokit', title: 'Noyau d’Acier', skill: 'Tirage Vertical' },
@@ -266,10 +323,7 @@
       ]
     },
     voltax: {
-      id: 'voltax',
-      element: 'Foudre · Hybride',
-      color: 'var(--chart-3)',
-      accent: 'var(--success)',
+      id: 'voltax', element: 'Foudre · Hybride', color: 'var(--chart-3)', accent: 'var(--success)',
       desc: 'Énergie pure : densité, abdos en béton et cardio de feu.',
       stages: [
         { minLvl: 1, name: 'Voltpup', title: 'Éclair Nerveux', skill: 'Ab-Surge' },
@@ -279,39 +333,6 @@
       ]
     }
   };
-
-  const STORY_CHAPTERS = [
-    {
-      id: 'ch_1', num: 1, title: 'L’Éveil de la Forge', bossName: 'Golem de Rouille', bossIcon: '🪨', hp: 15000, rewardXP: 250,
-      lore: 'Ta salle s’éveille. Le Golem de Rouille bloque l’accès aux charges sérieuses. Chaque kilo soulevé, chaque série d’abdos et chaque minute cardio lui infligent des dégâts réels !',
-      victoryText: 'Le Golem s’effondre en éclats de fonte ! La route vers la Forteresse du Torse est ouverte.'
-    },
-    {
-      id: 'ch_2', num: 2, title: 'La Forteresse du Torse', bossName: 'Bastion d’Obsidienne', bossIcon: '🛡️', hp: 35000, rewardXP: 400,
-      lore: 'Le Bastion ne cède que face à une surcharge progressive implacable sur les pecs et le haut du buste (Smith Incliné + INSPIRE).',
-      victoryText: 'L’armure d’obsidienne vole en éclats ! Ton buste gagne en épaisseur et un nouveau palier s’ouvre.'
-    },
-    {
-      id: 'ch_3', num: 3, title: 'Les Ailes du Léviathan', bossName: 'Léviathan de Fer', bossIcon: '🐉', hp: 60000, rewardXP: 550,
-      lore: 'Seuls un dos massif en V (tractions BH, pullovers et rowings lourds) et un gainage d’acier peuvent le ramener au sol.',
-      victoryText: 'Le Léviathan s’incline devant ta puissance de tirage ! Tu gagnes le titre de Dompteur de Fonte.'
-    },
-    {
-      id: 'ch_4', num: 4, title: 'Le Cratère du Noyau', bossName: 'Hydre du Core', bossIcon: '🔥', hp: 90000, rewardXP: 700,
-      lore: 'Abdos brûlants sur l’AbCoaster, jambes intenses sous la Smith Machine et souffle d’acier sur le Stair Climber et le Tapis LAROQ 15%.',
-      victoryText: 'Les têtes de l’Hydre tombent une à une ! Ton centre de gravité et tes jambes sont en béton.'
-    },
-    {
-      id: 'ch_5', num: 5, title: 'L’Ascension 7 sur 7', bossName: 'Gardien du Sommet', bossIcon: '⚔️', hp: 130000, rewardXP: 900,
-      lore: 'Le Gardien du Sommet teste ta discipline semaine après semaine : volume maîtrisé, récupération intelligente et nouveaux records PR.',
-      victoryText: 'Tu franchis la porte des Maîtres ! Un dernier adversaire mythique t’attend au sommet.'
-    },
-    {
-      id: 'ch_6', num: 6, title: 'Le Trône du Titan', bossName: 'Titan Primordial', bossIcon: '👑', hp: 200000, rewardXP: 1500,
-      lore: 'L’épreuve ultime. Le Titan Primordial incarne ton propre potentiel maximal. Chaque séance forge ta légende.',
-      victoryText: 'LÉGENDE ACCOMPLIE ! Tu es Maître de la Forge — continue à monter sans limite !'
-    }
-  ];
 
   const MUSCLES = ['Pectoraux', 'Dos', 'Abdos & Lombaires', 'Jambes', 'Épaules', 'Biceps', 'Triceps', 'Cardio'];
   const MUSCLE_TIERS = {
@@ -331,14 +352,7 @@
     { id: 'long', label: '90–120 min', exLimit: 8, setDelta: 1, restScale: 1.15, desc: 'Grosse séance complète (+1 série & finitions)' }
   ];
 
-  const EQUIP_CATEGORIES = [
-    'Machines guidées & Smith',
-    'Poulies & Câbles',
-    'Poids du corps & Core',
-    'Cardio',
-    'Récup & Mobilité'
-  ];
-
+  const EQUIP_CATEGORIES = ['Machines guidées & Smith', 'Poulies & Câbles', 'Poids du corps & Core', 'Cardio', 'Récup & Mobilité'];
   const LOAD_TYPE_LABELS = {
     guided: 'Charge guidée (plaques / disques)',
     cable: 'Poulie / Câble',
@@ -347,34 +361,20 @@
     recovery: 'Récupération / Gainage'
   };
 
-  // ============================================================
-  // SVG COMPANION RENDERER (4 Evolution Stages)
-  // ============================================================
   function renderCompanionSVG(speciesId, stageIndex, sizePx = 112) {
     const sp = COMPANION_SPECIES[speciesId] || COMPANION_SPECIES.pyrox;
-    const c1 = sp.color;
-    const c2 = sp.accent;
-    const s = Math.max(0, Math.min(3, stageIndex));
-    const auraR = 46 + s * 6;
-    const bodyScale = 0.82 + s * 0.08;
-
+    const c1 = sp.color, c2 = sp.accent, s = Math.max(0, Math.min(3, stageIndex));
+    const auraR = 46 + s * 6, bodyScale = 0.82 + s * 0.08;
     return `
       <svg viewBox="0 0 140 140" width="${sizePx}" height="${sizePx}" class="creature-float shrink-0" role="img" aria-label="Compagnon évolutif">
-        <defs>
-          <radialGradient id="cg_${speciesId}_${sizePx}" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="${c1}" stop-opacity="0.3" />
-            <stop offset="100%" stop-color="${c1}" stop-opacity="0" />
-          </radialGradient>
-        </defs>
+        <defs><radialGradient id="cg_${speciesId}_${sizePx}" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="${c1}" stop-opacity="0.32" /><stop offset="100%" stop-color="${c1}" stop-opacity="0" /></radialGradient></defs>
         <circle cx="70" cy="72" r="${auraR}" fill="url(#cg_${speciesId}_${sizePx})" />
-        ${s >= 2 ? `<path d="M 28 74 L 10 50 L 34 58 Z M 112 74 L 130 50 L 106 58 Z" fill="${c2}" opacity="0.85" />` : ''}
+        ${s >= 2 ? `<path d="M 28 74 L 10 50 L 34 58 Z M 112 74 L 130 50 L 106 58 Z" fill="${c2}" opacity="0.88" />` : ''}
         ${s >= 3 ? `<path d="M 52 24 L 60 12 L 70 22 L 80 12 L 88 24 L 84 31 L 56 31 Z" fill="${c2}" />` : ''}
         <g transform="translate(70,76) scale(${bodyScale}) translate(-70,-76)">
           <ellipse cx="70" cy="116" rx="28" ry="6" fill="var(--foreground)" opacity="0.16" />
-          ${speciesId === 'pyrox'
-            ? `<path d="M 94 94 Q 116 86 112 64 Q 104 72 98 68 Q 104 82 90 88 Z" fill="${c2}" />`
-            : speciesId === 'voltax'
-            ? `<path d="M 94 92 L 112 78 L 104 78 L 120 60 L 100 74 L 107 74 Z" fill="${c2}" />`
+          ${speciesId === 'pyrox' ? `<path d="M 94 94 Q 116 86 112 64 Q 104 72 98 68 Q 104 82 90 88 Z" fill="${c2}" />`
+            : speciesId === 'voltax' ? `<path d="M 94 92 L 112 78 L 104 78 L 120 60 L 100 74 L 107 74 Z" fill="${c2}" />`
             : `<path d="M 92 94 L 114 86 L 108 98 Z" fill="${c2}" />`}
           <rect x="51" y="96" width="13" height="17" rx="6" fill="${c1}" />
           <rect x="76" y="96" width="13" height="17" rx="6" fill="${c1}" />
@@ -385,9 +385,7 @@
           <rect x="${32 - s * 2}" y="70" width="12" height="24" rx="6" fill="${c1}" />
           <rect x="${96 + s * 2}" y="70" width="12" height="24" rx="6" fill="${c1}" />
           <rect x="48" y="34" width="44" height="34" rx="14" fill="${c1}" />
-          ${s >= 1
-            ? `<path d="M 52 38 L 44 22 L 60 34 Z M 88 38 L 96 22 L 80 34 Z" fill="${c2}" />`
-            : `<path d="M 65 34 L 70 24 L 75 34 Z" fill="${c2}" />`}
+          ${s >= 1 ? `<path d="M 52 38 L 44 22 L 60 34 Z M 88 38 L 96 22 L 80 34 Z" fill="${c2}" />` : `<path d="M 65 34 L 70 24 L 75 34 Z" fill="${c2}" />`}
           <ellipse cx="60" cy="50" rx="4.2" ry="${s >= 2 ? 3.2 : 4.5}" fill="var(--background)" />
           <ellipse cx="80" cy="50" rx="4.2" ry="${s >= 2 ? 3.2 : 4.5}" fill="var(--background)" />
           <circle cx="61" cy="50" r="2" fill="var(--foreground)" />
@@ -579,7 +577,7 @@
   function createDemoWorkouts() {
     return [
       {
-        id: 'wk_demo_1', date: isoDaysAgo(8), name: 'Pecs Massifs A + Abdos Acier (Triceps léger)', durationSec: 3300, notes: 'Première offensive contre le Golem !', xpEarned: 260,
+        id: 'wk_demo_1', date: isoDaysAgo(8), name: 'Pecs Massifs A + Abdos Acier (Triceps léger)', durationSec: 3300, notes: 'Première offensive contre KRAAG !', xpEarned: 260,
         exercises: [
           { exerciseId: 'ex_smith_incline', sets: [{ weight: 45, reps: 10, rpe: 8, done: true }, { weight: 45, reps: 9, rpe: 8.5, done: true }, { weight: 45, reps: 9, rpe: 9, done: true }, { weight: 45, reps: 8, rpe: 9, done: true }] },
           { exerciseId: 'ex_smith_bench', sets: [{ weight: 55, reps: 10, rpe: 8, done: true }, { weight: 55, reps: 9, rpe: 8.5, done: true }, { weight: 55, reps: 8, rpe: 9, done: true }] },
@@ -607,7 +605,7 @@
         ]
       },
       {
-        id: 'wk_demo_4', date: isoDaysAgo(2), name: 'Pecs Massifs A + Abdos Acier (Triceps léger)', durationSec: 3420, notes: 'PR sur l’incliné 50 kg et l’AbCoaster 19 reps !', xpEarned: 315,
+        id: 'wk_demo_4', date: isoDaysAgo(2), name: 'Pecs Massifs A + Abdos Acier (Triceps léger)', durationSec: 3420, notes: 'VEXAR passe en phase enragée !', xpEarned: 315,
         exercises: [
           { exerciseId: 'ex_smith_incline', sets: [{ weight: 50, reps: 10, rpe: 8, done: true, isPR: true }, { weight: 50, reps: 9, rpe: 8.5, done: true }, { weight: 50, reps: 9, rpe: 9, done: true }, { weight: 50, reps: 8, rpe: 9, done: true }] },
           { exerciseId: 'ex_smith_bench', sets: [{ weight: 57.5, reps: 10, rpe: 8, done: true, isPR: true }, { weight: 57.5, reps: 9, rpe: 8.5, done: true }, { weight: 57.5, reps: 9, rpe: 9, done: true }] },
@@ -620,9 +618,9 @@
 
   function createDemoBodyLogs() {
     return [
-      { id: 'bl_1', date: isoDaysAgo(14), weightKg: 76.2, energy: 4, note: 'Début de l’aventure' },
+      { id: 'bl_1', date: isoDaysAgo(14), weightKg: 76.2, energy: 4, note: 'Début des Chroniques' },
       { id: 'bl_2', date: isoDaysAgo(7), weightKg: 76.5, energy: 4, note: 'Bonne congestion' },
-      { id: 'bl_3', date: isoDaysAgo(1), weightKg: 76.8, energy: 5, note: 'Prêt pour le Boss !' }
+      { id: 'bl_3', date: isoDaysAgo(1), weightKg: 76.8, energy: 5, note: 'Prêt à faire tomber VEXAR !' }
     ];
   }
 
@@ -634,17 +632,10 @@
       goals: createDefaultGoals(),
       workouts: withDemo ? createDemoWorkouts() : [],
       bodyLogs: withDemo ? createDemoBodyLogs() : [],
-      progressPhotos: [], // [{ id, date, pose, workoutId, workoutName, weightKg, level, note }]
+      progressPhotos: [],
       activeWorkout: null,
       rpg: { species: 'pyrox', companionNickname: '' },
-      settings: {
-        weeklyGoal: 6,
-        defaultRestSec: 90,
-        preferredDuration: 'medium',
-        soundEnabled: true,
-        theme: 'dark',
-        isDemoData: withDemo
-      }
+      settings: { weeklyGoal: 6, defaultRestSec: 90, preferredDuration: 'medium', soundEnabled: true, theme: 'dark', isDemoData: withDemo }
     };
   }
 
@@ -661,7 +652,6 @@
 
   const ui = {
     tab: state.activeWorkout ? 'workout' : 'adventure',
-    equipCategory: 'Toutes',
     exMuscleFilter: 'Tous',
     exOnlyAvailable: true,
     exSearch: '',
@@ -679,48 +669,76 @@
   function persist() { saveState(state); }
 
   // ============================================================
-  // RPG & ANALYTICS ENGINE
+  // RPG ENGINE: RELIC BONUSES, BOSS PHASES, STATS, XP
   // ============================================================
   function getEquipmentById(id) { return state.equipment.find(e => e.id === id); }
   function getExerciseById(id) { return state.exercises.find(e => e.id === id); }
   function getDurationMode(id) { return DURATION_MODES.find(d => d.id === id) || DURATION_MODES[1]; }
   function isExerciseAvailable(ex) { const eq = getEquipmentById(ex.equipmentId); return eq ? !!eq.available : true; }
 
-  function calcSetBossDamage(exerciseId, setObj) {
+  function calcSetBossDamage(exerciseId, setObj, unlockedRelics = []) {
     if (!setObj || setObj.done === false) return 0;
     const ex = getExerciseById(exerciseId);
-    const w = Number(setObj.weight) || 0;
-    const r = Number(setObj.reps) || 0;
+    const w = Number(setObj.weight) || 0, r = Number(setObj.reps) || 0;
     if (r <= 0) return 0;
-    let dmg = ex && ex.type === 'cardio' ? Math.round(r * 160) : ex && ex.type === 'bodyweight' ? Math.round(220 + r * 14 + w * r) : Math.round(w * r);
-    if (setObj.isPR) dmg = Math.round(dmg * 1.5 + 500);
-    return Math.max(50, dmg);
+    let dmg = ex && ex.type === 'cardio' ? Math.round(r * 160) : ex && ex.type === 'bodyweight' ? Math.round(230 + r * 15 + w * r) : Math.round(w * r);
+
+    // Apply earned Relic passive multipliers
+    let mult = 1.0;
+    for (const rel of unlockedRelics) {
+      if (rel.type === 'all') mult += rel.mult;
+      else if (ex && rel.type === ex.muscle) mult += rel.mult;
+      else if (ex && rel.type === 'core_legs' && (ex.muscle === 'Abdos & Lombaires' || ex.muscle === 'Jambes')) mult += rel.mult;
+    }
+    dmg = Math.round(dmg * mult);
+
+    if (setObj.isPR) {
+      let critMult = 1.5;
+      if (unlockedRelics.some(rel => rel.type === 'crit')) critMult += 0.15;
+      dmg = Math.round(dmg * critMult + 550);
+    }
+    return Math.max(60, dmg);
   }
 
-  function calcWorkoutBossDamage(wk) {
+  function calcWorkoutBossDamage(wk, unlockedRelics = []) {
     let total = 0;
-    for (const e of wk.exercises || []) for (const s of e.sets || []) total += calcSetBossDamage(e.exerciseId, s);
+    for (const e of wk.exercises || []) for (const s of e.sets || []) total += calcSetBossDamage(e.exerciseId, s, unlockedRelics);
     return total;
   }
 
   function getCampaignProgress() {
-    let totalDmg = state.workouts.reduce((acc, w) => acc + calcWorkoutBossDamage(w), 0);
-    if (state.activeWorkout) totalDmg += calcWorkoutBossDamage(state.activeWorkout);
-    let remaining = totalDmg, currentIdx = 0, defeatedCount = 0, bossBonusXP = 0;
-    for (let i = 0; i < STORY_CHAPTERS.length; i++) {
-      const ch = STORY_CHAPTERS[i];
-      if (remaining >= ch.hp) {
+    // Progressive simulation across workouts so unlocked relics empower subsequent battles
+    let totalDmg = 0;
+    let defeatedCount = 0;
+    let bossBonusXP = 0;
+    let remaining = 0;
+    const unlockedRelics = [];
+
+    const allSessions = [...state.workouts].sort((a, b) => new Date(a.date) - new Date(b.date));
+    if (state.activeWorkout) allSessions.push(state.activeWorkout);
+
+    for (const wk of allSessions) {
+      const wkDmg = calcWorkoutBossDamage(wk, unlockedRelics);
+      totalDmg += wkDmg;
+      remaining += wkDmg;
+      while (defeatedCount < STORY_CHAPTERS.length && remaining >= STORY_CHAPTERS[defeatedCount].hp) {
+        const ch = STORY_CHAPTERS[defeatedCount];
         remaining -= ch.hp;
-        defeatedCount++;
         bossBonusXP += ch.rewardXP;
-        currentIdx = Math.min(STORY_CHAPTERS.length - 1, i + 1);
-      } else { currentIdx = i; break; }
+        unlockedRelics.push(ch.relic);
+        defeatedCount++;
+      }
     }
+
     const allCleared = defeatedCount >= STORY_CHAPTERS.length;
+    const currentIdx = Math.min(STORY_CHAPTERS.length - 1, defeatedCount);
     const chapter = STORY_CHAPTERS[currentIdx];
     const bossHpLeft = allCleared ? 0 : Math.max(0, chapter.hp - remaining);
     const bossHpPct = allCleared ? 0 : Math.round((bossHpLeft / chapter.hp) * 100);
-    return { totalDmg, chapter, currentIdx, defeatedCount, bossHpLeft, bossHpPct, allCleared, bossBonusXP };
+    const isEnraged = !allCleared && bossHpPct <= 40;
+    const activeTaunt = allCleared ? chapter.victoryText : (isEnraged ? chapter.tauntEnraged : chapter.tauntP1);
+
+    return { totalDmg, chapter, currentIdx, defeatedCount, bossHpLeft, bossHpPct, isEnraged, activeTaunt, allCleared, bossBonusXP, unlockedRelics };
   }
 
   function getGoalCurrentValue(goal) {
@@ -733,20 +751,22 @@
   }
 
   function computeTotalXP() {
-    let xp = 0;
+    const camp = getCampaignProgress();
+    const xpMult = camp.unlockedRelics.some(r => r.type === 'xp') ? 1.10 : 1.0;
+    let sessionXP = 0;
     for (const wk of state.workouts) {
-      if (typeof wk.xpEarned === 'number') xp += wk.xpEarned;
+      if (typeof wk.xpEarned === 'number') sessionXP += wk.xpEarned;
       else {
         const sets = getWorkoutSetCount(wk);
         let prs = 0;
         for (const e of wk.exercises || []) for (const s of e.sets || []) if (s.isPR) prs++;
-        xp += 60 + sets * 12 + prs * 35;
+        sessionXP += 60 + sets * 12 + prs * 35;
       }
     }
-    xp += getCampaignProgress().bossBonusXP;
-    for (const g of state.goals || []) if (getGoalCurrentValue(g) >= g.targetValue) xp += (Number(g.xpReward) || 200);
-    xp += (state.progressPhotos || []).length * 30; // +30 XP per evolution photo logged!
-    return xp;
+    let total = Math.round(sessionXP * xpMult) + camp.bossBonusXP;
+    for (const g of state.goals || []) if (getGoalCurrentValue(g) >= g.targetValue) total += (Number(g.xpReward) || 200);
+    total += (state.progressPhotos || []).length * 30;
+    return total;
   }
 
   function getCompanionInfo() {
@@ -776,6 +796,9 @@
     return { species: sp, speciesId: sp.id, displayName, stageIdx, stage, nextStage, level, xp, pct, toNext: Math.max(0, nextFloor - xp), stats, learnedSkills: sp.stages.slice(0, stageIdx + 1).map(st => st.skill) };
   }
 
+  // ============================================================
+  // FACTUAL ANALYTICS
+  // ============================================================
   function getWorkoutVolume(wk) {
     let total = 0;
     for (const e of wk.exercises || []) {
@@ -805,11 +828,8 @@
   }
 
   function getSuggestedTodayTemplate() {
-    const pecsH = getHoursSinceMuscle('Pectoraux');
-    const dosH = getHoursSinceMuscle('Dos');
-    const legsH = getHoursSinceMuscle('Jambes');
-    const pecsReady = pecsH === null || pecsH >= 42;
-    const dosReady = dosH === null || dosH >= 42;
+    const pecsH = getHoursSinceMuscle('Pectoraux'), dosH = getHoursSinceMuscle('Dos'), legsH = getHoursSinceMuscle('Jambes');
+    const pecsReady = pecsH === null || pecsH >= 42, dosReady = dosH === null || dosH >= 42;
     const sorted = [...state.workouts].sort((a, b) => new Date(b.date) - new Date(a.date));
     const lastPecs = sorted.find(w => (w.name || '').includes('Pecs'));
     const lastDos = sorted.find(w => (w.name || '').includes('Dos'));
@@ -823,7 +843,7 @@
       return { tpl: state.templates.find(t => t.id === nextPecsId) || state.templates[0], reason: pecsH === null ? 'Quête prioritaire HARD : Pecs massifs & Abdos !' : `Pecs récupérés (${pecsH}h) — prêt pour une grosse surcharge !` };
     }
     if (legsH === null || legsH >= 72) {
-      return { tpl: state.templates.find(t => t.id === 'tpl_jambes_intense') || state.templates[2], reason: `Pecs (${pecsH}h) & Dos (${dosH}h) en construction → idéal pour Jambes Intenses + Obliques !` };
+      return { tpl: state.templates.find(t => t.id === 'tpl_jambes_intense') || state.templates[2], reason: `Pecs (${pecsH}h) & Dos (${dosH}h) en surcompensation → idéal pour Jambes Intenses + Obliques !` };
     }
     return { tpl: state.templates.find(t => t.id === 'tpl_cardio_core') || state.templates[state.templates.length - 1], reason: 'Récup active Cardio & Abdos pour maximiser ta croissance.' };
   }
@@ -850,8 +870,7 @@
       let maxWeight = 0, maxE1RM = 0, maxReps = 0, volume = 0;
       for (const s of doneSets) {
         const w = Number(s.weight) || 0, r = Number(s.reps) || 0;
-        maxWeight = Math.max(maxWeight, w);
-        maxReps = Math.max(maxReps, r);
+        maxWeight = Math.max(maxWeight, w); maxReps = Math.max(maxReps, r);
         if (ex && ex.type === 'cardio') { volume += Math.round(w * r); maxE1RM = Math.max(maxE1RM, r); }
         else { maxE1RM = Math.max(maxE1RM, calcE1RM(w, r)); volume += w * r; }
       }
@@ -891,9 +910,7 @@
     }
     if (!hist.length) return { hasPrev: false, label: 'Première mesure : charge modérée (RPE 7–8).', suggestedWeight: ex && ex.type === 'bodyweight' ? 0 : 35, suggestedReps: repMin, prevSets: [] };
     const sets = hist[hist.length - 1].sets;
-    const avgW = sets[0].weight || 0;
-    const minR = Math.min(...sets.map(s => Number(s.reps) || 0));
-    const maxR = Math.max(...sets.map(s => Number(s.reps) || 0));
+    const avgW = sets[0].weight || 0, minR = Math.min(...sets.map(s => Number(s.reps) || 0)), maxR = Math.max(...sets.map(s => Number(s.reps) || 0));
     const avgRpe = sets.reduce((a, s) => a + (Number(s.rpe) || 8), 0) / sets.length;
 
     if (ex && ex.type === 'bodyweight') return { hasPrev: true, label: `Précédent : max ${maxR} reps → Vise ${maxR + 1} reps (+1 rep) !`, suggestedWeight: avgW, suggestedReps: maxR + 1, prevSets: sets };
@@ -911,21 +928,19 @@
   }
 
   function getWeeklyStreakAndCount() {
-    const tw = getWeekStart(new Date());
-    const wc = {};
+    const tw = getWeekStart(new Date()), wc = {};
     for (const wk of state.workouts) { const k = dateKey(getWeekStart(new Date(wk.date)).toISOString()); wc[k] = (wc[k] || 0) + 1; }
     const thisWeekCount = wc[dateKey(tw.toISOString())] || 0;
     let streak = 0;
-    const goal = state.settings.weeklyGoal || 6;
-    const cur = new Date(tw);
+    const goal = state.settings.weeklyGoal || 6, cur = new Date(tw);
     if (thisWeekCount >= Math.min(goal, 3)) { streak = 1; cur.setDate(cur.getDate() - 7); } else cur.setDate(cur.getDate() - 7);
     while ((wc[dateKey(cur.toISOString())] || 0) >= Math.max(2, goal - 3)) { streak++; cur.setDate(cur.getDate() - 7); }
     return { thisWeekCount, streak, goal };
   }
 
   function getMuscleSetsLast7Days() {
-    const cutoff = Date.now() - 7 * 86400000;
-    const map = {}; MUSCLES.forEach(m => map[m] = 0);
+    const cutoff = Date.now() - 7 * 86400000, map = {};
+    MUSCLES.forEach(m => map[m] = 0);
     for (const wk of state.workouts) {
       if (new Date(wk.date).getTime() < cutoff) continue;
       for (const e of wk.exercises || []) {
@@ -937,8 +952,7 @@
   }
 
   function getWeeklyQuests() {
-    const m7 = getMuscleSetsLast7Days();
-    const cutoff = Date.now() - 7 * 86400000;
+    const m7 = getMuscleSetsLast7Days(), cutoff = Date.now() - 7 * 86400000;
     let prs7 = 0;
     for (const wk of state.workouts) {
       if (new Date(wk.date).getTime() < cutoff) continue;
@@ -951,7 +965,7 @@
       { title: 'Noyau Abdos (14 sér.)', tier: 'HARD', current: m7['Abdos & Lombaires'] || 0, target: 14, xp: 120, icon: '🔥' },
       { title: 'Piliers Jambes (12 sér.)', tier: 'INTENSE', current: m7['Jambes'] || 0, target: 12, xp: 110, icon: '⚡' },
       { title: 'Bras & Épaules (14 sér.)', tier: 'MIDDLE', current: (m7['Biceps'] || 0) + (m7['Triceps'] || 0) + (m7['Épaules'] || 0), target: 14, xp: 90, icon: '💪' },
-      { title: 'Suivi Photo Évolution (1/sem)', tier: 'BONUS', current: photos7, target: 1, xp: 60, icon: '📸' },
+      { title: 'Photo Évolution (1/sem)', tier: 'BONUS', current: photos7, target: 1, xp: 60, icon: '📸' },
       { title: 'Coups Critiques (2 PR/sem)', tier: 'CRIT', current: prs7, target: 2, xp: 130, icon: '🏆' }
     ];
   }
@@ -965,7 +979,7 @@
     ui.restTimer.total = sec; ui.restTimer.remaining = sec; ui.restTimer.running = true;
     ui.restTimer.intervalId = setInterval(() => {
       ui.restTimer.remaining -= 1;
-      if (ui.restTimer.remaining <= 0) { stopRestTimer(); playSound('beep'); showToast('Repos terminé ! Série suivante ⚔️', 'success'); }
+      if (ui.restTimer.remaining <= 0) { stopRestTimer(); playSound('beep'); showToast('Repos terminé ! Frappe la série suivante ⚔️', 'success'); }
       updateTimerDOM();
     }, 1000);
     updateTimerDOM();
@@ -1062,7 +1076,7 @@
     const xpEarned = 60 + setCount * 12 + prCount * 35;
 
     const completed = { id: aw.id, date: new Date().toISOString(), name: aw.name || 'Séance', durationSec, notes: aw.notes || '', exercises: cleaned, xpEarned };
-    const dmgDealt = calcWorkoutBossDamage(completed);
+    const dmgDealt = calcWorkoutBossDamage(completed, prevCamp.unlockedRelics);
 
     state.workouts.push(completed);
     state.activeWorkout = null;
@@ -1131,20 +1145,20 @@
 
   function renderDurationSelector() {
     const curr = state.settings.preferredDuration || 'medium';
-    return `<div class="flex items-center gap-1-5 flex-wrap"><span class="text-xs muted">Durée :</span>${DURATION_MODES.map(d => `<button data-action="set-duration-mode" data-dur="${d.id}" class="${curr === d.id ? 'btn-primary' : 'btn-secondary'} px-2 py-1 text-xs">⏱ ${esc(d.label)}</button>`).join('')}</div>`;
+    return `<div class="flex items-center gap-1-5 flex-wrap"><span class="text-xs muted">Temps dispo :</span>${DURATION_MODES.map(d => `<button data-action="set-duration-mode" data-dur="${d.id}" class="${curr === d.id ? 'btn-primary' : 'btn-secondary'} px-2-5 py-1 text-xs">⏱ ${esc(d.label)}</button>`).join('')}</div>`;
   }
 
   // ============================================================
-  // HEADER & MOBILE BOTTOM NAV
+  // HEADER (WITH REAL BRAND LOGO!) & MOBILE BOTTOM NAV
   // ============================================================
   function renderHeader() {
     const comp = getCompanionInfo();
     const { thisWeekCount, streak, goal } = getWeeklyStreakAndCount();
     const tabs = [
-      { id: 'adventure', label: 'Aventure', mob: 'QG', ico: '🛡️' },
+      { id: 'adventure', label: 'Aventure & QG', mob: 'QG', ico: '🛡️' },
       { id: 'workout', label: state.activeWorkout ? 'Combat ●' : 'Séance', mob: state.activeWorkout ? 'Combat' : 'Séance', ico: '⚔️' },
-      { id: 'quests', label: 'Quêtes & Objectifs', mob: 'Quêtes', ico: '🎯' },
-      { id: 'photos', label: `Évolution (${state.progressPhotos.length})`, mob: 'Photos', ico: '📸' },
+      { id: 'quests', label: 'Histoire & Quêtes', mob: 'Histoire', ico: '📖' },
+      { id: 'photos', label: `Photos (${state.progressPhotos.length})`, mob: 'Photos', ico: '📸' },
       { id: 'library', label: 'Salle & Exos', mob: 'Salle', ico: '🏋️' },
       { id: 'progress', label: 'Courbes', mob: 'Courbes', ico: '📈' }
     ];
@@ -1153,31 +1167,31 @@
       <header class="mb-4">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div class="flex items-center gap-2-5 min-w-0">
-            <div style="width:36px;height:36px;border-radius:10px;background:var(--primary);color:var(--primary-foreground);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">⚔️</div>
+            <img src="./icon-192.png" alt="FORGE QUEST" class="app-logo" />
             <div class="min-w-0">
               <div class="flex items-center gap-2 flex-wrap">
-                <h1 class="text-lg font-bold" style="margin:0;">FORGE QUEST</h1>
-                <span class="badge">Niv. ${comp.level} · ${esc(comp.displayName)}</span>
+                <h1 class="text-lg font-bold" style="margin:0;letter-spacing:-0.01em;">FORGE QUEST</h1>
+                <span class="badge badge-primary">Niv. ${comp.level} · ${esc(comp.displayName)}</span>
               </div>
-              <div class="text-xs muted">HARD Pecs/Dos/Abdos · INTENSE Jambes · MIDDLE Bras</div>
+              <div class="text-xs muted">Les Chroniques de la Forge d’Acier</div>
             </div>
           </div>
 
           <div class="flex items-center gap-1-5 flex-wrap">
-            <div class="surface-subtle px-2 py-1 text-xs tabular-nums flex items-center gap-1-5">
+            <div class="surface-subtle px-2-5 py-1 text-xs tabular-nums flex items-center gap-1-5">
               <span>🔥 <strong>${streak}</strong></span>
               <span class="muted">|</span>
               <span>🎯 <strong>${thisWeekCount}/${goal}</strong></span>
             </div>
-            <button data-action="toggle-theme" class="btn-secondary px-2 py-1 text-xs" title="Thème clair/sombre">${state.settings.theme === 'light' ? '🌙' : '☀️'}</button>
-            <button data-action="open-settings" class="btn-secondary px-2 py-1 text-xs">⚙️</button>
+            <button data-action="toggle-theme" class="btn-secondary px-2 py-1 text-xs" title="Changer thème">${state.settings.theme === 'light' ? '🌙' : '☀️'}</button>
+            <button data-action="open-settings" class="btn-secondary px-2 py-1 text-xs" title="Options">⚙️</button>
           </div>
         </div>
 
         ${state.settings.isDemoData ? `
           <div class="surface-subtle px-3 py-2 mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span class="muted"><strong style="color:var(--foreground);">Mode Aperçu :</strong> 4 séances exemples pour tester l’appli.</span>
-            <button data-action="reset-real" class="btn-primary px-2 py-1 text-xs">Nouvelle Partie à zéro (Niv. 1)</button>
+            <span class="muted"><strong style="color:var(--foreground);">Mode Aperçu :</strong> 4 séances exemples chargées pour explorer le jeu.</span>
+            <button data-action="reset-real" class="btn-primary px-2-5 py-1 text-xs">Commencer ma vraie partie (Niv. 1)</button>
           </div>
         ` : ''}
 
@@ -1193,7 +1207,7 @@
   }
 
   // ============================================================
-  // TAB 1: AVENTURE & QG
+  // TAB 1: AVENTURE & QG (EPIC BOSS PHASES + RELICS + COMPANION)
   // ============================================================
   function renderAdventureTab() {
     const comp = getCompanionInfo();
@@ -1202,9 +1216,7 @@
     const todayRec = getSuggestedTodayTemplate();
     const currDur = state.settings.preferredDuration || 'medium';
     const estMins = todayRec.tpl ? estimateTemplateMinutes(todayRec.tpl, currDur) : 60;
-    const pecsH = getHoursSinceMuscle('Pectoraux');
-    const dosH = getHoursSinceMuscle('Dos');
-    const absH = getHoursSinceMuscle('Abdos & Lombaires');
+    const pecsH = getHoursSinceMuscle('Pectoraux'), dosH = getHoursSinceMuscle('Dos'), absH = getHoursSinceMuscle('Abdos & Lombaires');
 
     const statDefs = [
       { label: 'ATK · Pecs', val: comp.stats.ATK, color: 'var(--chart-1)' },
@@ -1217,12 +1229,12 @@
     return `
       <div class="stack-4">
         <section class="grid grid-hero gap-4">
-          <!-- Companion Card -->
+          <!-- Companion Collector Card -->
           <div class="surface-card p-4 flex flex-col justify-between gap-3">
             <div class="flex flex-col sm-row-start gap-3 items-center">
               <div class="surface-subtle p-2 flex flex-col items-center">
                 ${renderCompanionSVG(comp.speciesId, comp.stageIdx, 114)}
-                <span class="badge mt-1">Stade ${comp.stageIdx + 1}/4</span>
+                <span class="badge mt-1">Évolution ${comp.stageIdx + 1}/4</span>
               </div>
 
               <div class="flex-1 min-w-0 w-full stack-2">
@@ -1240,7 +1252,7 @@
                 <div>
                   <div class="flex justify-between text-xs mb-1 tabular-nums">
                     <span class="font-semibold">EXP : ${fmtNum(comp.xp)}</span>
-                    <span class="muted">${comp.nextStage ? `Évolue Niv. ${comp.nextStage.minLvl}` : 'Stade Ultime !'}</span>
+                    <span class="muted">${comp.nextStage ? `Évolue en ${esc(comp.nextStage.name)} (Niv. ${comp.nextStage.minLvl})` : 'Forme Légendaire !'}</span>
                   </div>
                   <div class="bar-track"><div class="bar-fill" style="width:${comp.pct}%;background:var(--primary);"></div></div>
                   <div class="text-xs muted mt-1 tabular-nums">Encore ${fmtNum(comp.toNext)} XP → Niv. ${comp.level + 1}</div>
@@ -1264,52 +1276,64 @@
             </div>
           </div>
 
-          <!-- Boss Story Card -->
-          <div class="surface-card p-4 flex flex-col justify-between gap-3">
-            <div class="stack-2">
+          <!-- EPIC BOSS ENCOUNTER CARD -->
+          <div class="surface-card p-4 flex flex-col justify-between gap-3 ${camp.isEnraged ? 'boss-enraged-box' : ''}">
+            <div class="stack-2-5">
               <div class="flex items-center justify-between gap-2">
-                <span class="badge" style="color:var(--primary);">Chapitre ${camp.chapter.num} / ${STORY_CHAPTERS.length}</span>
-                <button data-action="switch-tab" data-tab="quests" class="text-link text-xs">Histoire →</button>
+                <div class="flex items-center gap-1-5 flex-wrap">
+                  <span class="badge badge-primary">${esc(camp.chapter.actLabel)}</span>
+                  ${camp.isEnraged ? `<span class="badge badge-error">🔴 PHASE ENRAGÉE</span>` : ''}
+                </div>
+                <button data-action="open-chapter-lore" data-idx="${camp.currentIdx}" class="text-link text-xs">📖 Lire l’Acte</button>
               </div>
-              <div class="flex items-center gap-3">
-                <div class="surface-subtle flex items-center justify-center text-2xl shrink-0" style="width:48px;height:48px;">${camp.chapter.bossIcon}</div>
+
+              <div class="flex items-center gap-3 mt-2">
+                <div class="surface-subtle flex items-center justify-center text-2xl shrink-0" style="width:52px;height:52px;">${camp.chapter.bossIcon}</div>
                 <div class="min-w-0">
-                  <h3 class="text-sm font-bold" style="margin:0;">${esc(camp.chapter.title)}</h3>
-                  <div class="text-xs muted">Boss : <strong style="color:var(--foreground);">${esc(camp.chapter.bossName)}</strong></div>
+                  <h3 class="text-sm font-bold" style="margin:0;">${esc(camp.chapter.bossName)}</h3>
+                  <div class="text-xs muted">${esc(camp.chapter.title)} · ${esc(camp.chapter.bossTitle)}</div>
                 </div>
               </div>
 
-              <div class="surface-subtle p-3 stack-2">
+              <div class="surface-subtle p-3 stack-2 mt-2">
                 <div class="flex justify-between text-xs tabular-nums">
-                  <span class="font-semibold">PV du Boss</span>
-                  <span>${camp.allCleared ? 'VAINCU 👑' : `${fmtNum(camp.bossHpLeft)} / ${fmtNum(camp.chapter.hp)} PV`}</span>
+                  <span class="font-bold">PV DU GARDIEN</span>
+                  <strong>${camp.allCleared ? 'VAINCU 👑' : `${fmtNum(camp.bossHpLeft)} / ${fmtNum(camp.chapter.hp)}`}</strong>
                 </div>
-                <div class="bar-track bar-track-lg bar-track-bg"><div class="bar-fill" style="width:${camp.bossHpPct}%;background:var(--error);"></div></div>
-                <div class="text-xs muted">Victoire : <strong>+${camp.chapter.rewardXP} XP</strong> · 1 kg = 1 dégât (PR = Critique ×1,5)</div>
+                <div class="bar-track bar-track-lg bar-track-bg">
+                  <div class="bar-fill" style="width:${camp.bossHpPct}%;background:${camp.isEnraged ? 'var(--warning)' : 'var(--error)'};"></div>
+                </div>
+                <div class="text-xs muted">Butin : <strong style="color:var(--foreground);">${camp.chapter.relic.icon} ${esc(camp.chapter.relic.name)}</strong> (${esc(camp.chapter.relic.bonus)}) + ${camp.chapter.rewardXP} XP</div>
               </div>
 
-              <p class="text-xs muted" style="margin:0;">« ${esc(camp.allCleared ? camp.chapter.victoryText : camp.chapter.lore)} »</p>
+              <div class="quote-box ${camp.isEnraged ? 'quote-box-enraged' : ''} text-xs italic mt-2">
+                ${esc(camp.activeTaunt)}
+              </div>
             </div>
 
-            <div class="divider-t pt-2 flex justify-between text-xs muted tabular-nums">
-              <span>Dégâts totaux : <strong style="color:var(--foreground);">${fmtNum(camp.totalDmg)}</strong></span>
-              <span>Boss vaincus : <strong style="color:var(--foreground);">${camp.defeatedCount}/${STORY_CHAPTERS.length}</strong></span>
+            <!-- Unlocked Relics Strip -->
+            <div class="divider-t pt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-1 flex-wrap">
+                <span class="muted">Reliques (${camp.unlockedRelics.length}/8) :</span>
+                ${camp.unlockedRelics.length ? camp.unlockedRelics.map(r => `<span title="${esc(r.name)} : ${esc(r.bonus)}" class="badge badge-success">${r.icon}</span>`).join('') : '<span class="muted">Terrasse KRAAG !</span>'}
+              </div>
+              <button data-action="switch-tab" data-tab="quests" class="text-link text-xs">Grimoire →</button>
             </div>
           </div>
         </section>
 
-        <!-- Today Quest + Duration -->
+        <!-- Action Launcher + Duration -->
         <section class="surface-card p-4 stack-3">
           <div class="flex flex-col sm-row justify-between gap-3">
             <div class="min-w-0">
-              <div class="text-xs font-semibold text-primary">⚔️ Quête du Jour recommandée</div>
+              <div class="text-xs font-semibold text-primary">⚔️ Prochaine Offensive recommandée</div>
               <h2 class="text-base font-bold mt-1" style="margin-bottom:4px;">${state.activeWorkout ? `Combat en cours : ${esc(state.activeWorkout.name)}` : esc(todayRec.tpl?.name || '')}</h2>
-              <div class="text-xs muted">${state.activeWorkout ? 'Chaque série validée frappe le Boss en direct !' : esc(todayRec.reason)}</div>
+              <div class="text-xs muted">${state.activeWorkout ? 'Frappe le Boss série après série !' : esc(todayRec.reason)}</div>
             </div>
             <div class="flex flex-wrap gap-2 shrink-0">
               ${state.activeWorkout
-                ? `<button data-action="switch-tab" data-tab="workout" class="btn-primary px-4 py-2-5 text-sm">Retour au combat →</button>`
-                : `<button data-action="start-template" data-id="${todayRec.tpl?.id || 'tpl_pecs_abdos_a'}" class="btn-primary px-4 py-2-5 text-sm">Attaquer (~${estMins}m) ⚔️</button>
+                ? `<button data-action="switch-tab" data-tab="workout" class="btn-primary px-4 py-2-5 text-sm">Reprendre le combat →</button>`
+                : `<button data-action="start-template" data-id="${todayRec.tpl?.id || 'tpl_pecs_abdos_a'}" class="btn-primary px-4 py-2-5 text-sm">Lancer (~${estMins}m) ⚔️</button>
                    <button data-action="open-generator" class="btn-secondary px-3 py-2-5 text-sm">⚡ Sur-mesure</button>`}
             </div>
           </div>
@@ -1324,11 +1348,11 @@
           </div>
         </section>
 
-        <!-- Weekly Tiered Volume + Quick Photo Evolution Banner -->
+        <!-- Weekly Volume + Photo Evolution -->
         <section class="grid grid-auto-2 gap-4">
           <div class="surface-card p-4 stack-3">
             <div class="flex justify-between items-center">
-              <h3 class="text-sm font-semibold" style="margin:0;">Volume 7j (HARD / INTENSE / MIDDLE)</h3>
+              <h3 class="text-sm font-bold" style="margin:0;">Volume 7j (HARD · INTENSE · MIDDLE)</h3>
               <span class="text-xs muted">Séries / cible</span>
             </div>
             <div class="stack-2">
@@ -1338,7 +1362,7 @@
                   <div>
                     <div class="flex justify-between items-center text-xs mb-1">
                       <span class="flex items-center gap-1-5">
-                        <span class="badge" style="color:${info.tier === 'HARD' ? 'var(--primary)' : info.tier === 'INTENSE' ? 'var(--chart-2)' : 'var(--muted-foreground)'};">${info.tier}</span>
+                        <span class="badge ${info.tier === 'HARD' ? 'badge-primary' : ''}">${info.tier}</span>
                         <span class="${info.tier === 'HARD' ? 'font-semibold' : ''}">${esc(m)}</span>
                       </span>
                       <span class="tabular-nums muted"><strong style="color:var(--foreground);">${done}</strong> / ${info.target}</span>
@@ -1353,14 +1377,14 @@
           <div class="surface-card p-4 flex flex-col justify-between gap-3">
             <div class="stack-3">
               <div class="flex justify-between items-center">
-                <h3 class="text-sm font-semibold" style="margin:0;">📸 Suivi Photo Évolution</h3>
-                <button data-action="switch-tab" data-tab="photos" class="text-link text-xs">Galerie &amp; Avant/Après →</button>
+                <h3 class="text-sm font-bold" style="margin:0;">📸 Journal Photo Évolution</h3>
+                <button data-action="switch-tab" data-tab="photos" class="text-link text-xs">Avant / Après →</button>
               </div>
               ${state.progressPhotos.length === 0 ? `
                 <div class="surface-subtle p-4 text-center stack-2">
                   <div class="text-2xl">📸</div>
-                  <div class="text-sm font-medium">Prends ta 1re photo repère !</div>
-                  <div class="text-xs muted">En fin de séance (congestion) ou à froid : stockée en privé sur ton téléphone, avec comparateur Avant/Après et +30 XP par photo.</div>
+                  <div class="text-sm font-semibold">Prends ta photo repère Jour 1 !</div>
+                  <div class="text-xs muted">En fin de séance (congestion) ou à froid : 100 % privé sur ton téléphone, comparateur Avant/Après interactif + 30 XP par photo.</div>
                 </div>
               ` : `
                 <div class="grid grid-2 gap-2">
@@ -1379,7 +1403,7 @@
                 </div>
               `}
             </div>
-            <button data-action="open-add-photo" class="btn-primary w-full py-2 text-xs">📸 Ajouter une photo d’évolution (+30 XP)</button>
+            <button data-action="open-add-photo" class="btn-primary w-full py-2-5 text-xs">📸 Ajouter une photo d’évolution (+30 XP)</button>
           </div>
         </section>
       </div>
@@ -1387,7 +1411,7 @@
   }
 
   // ============================================================
-  // TAB 2: LIVE WORKOUT / COMBAT DE BOSS
+  // TAB 2: ERGONOMIC THUMB-FIRST LIVE WORKOUT / BOSS COMBAT
   // ============================================================
   function renderWorkoutTab() {
     const aw = state.activeWorkout;
@@ -1399,7 +1423,7 @@
           <div class="surface-card p-4 stack-3">
             <div class="flex flex-wrap justify-between items-center gap-2">
               <div>
-                <h2 class="text-base font-bold" style="margin:0;">Choisis ta durée &amp; lance le combat</h2>
+                <h2 class="text-base font-bold" style="margin:0;">Choisis ta durée &amp; entre dans l’Arène</h2>
                 <div class="text-xs muted mt-1">${esc(durObj.desc)}</div>
               </div>
               <div class="flex gap-2">
@@ -1434,7 +1458,7 @@
                       }).join('')}
                     </div>
                   </div>
-                  <button data-action="start-template" data-id="${tpl.id}" class="btn-primary w-full py-2 text-sm">Lancer (${esc(durObj.label)}) ⚔️</button>
+                  <button data-action="start-template" data-id="${tpl.id}" class="btn-primary w-full py-2-5 text-sm">Attaquer (${esc(durObj.label)}) ⚔️</button>
                 </div>
               `;
             }).join('')}
@@ -1444,13 +1468,14 @@
     }
 
     const elapsed = Math.floor((Date.now() - aw.startedAt) / 1000);
+    const camp = getCampaignProgress();
     const liveVol = getWorkoutVolume(aw);
     const liveSets = getWorkoutSetCount(aw);
-    const liveDmg = calcWorkoutBossDamage(aw);
-    const camp = getCampaignProgress();
+    const liveDmg = calcWorkoutBossDamage(aw, camp.unlockedRelics);
 
     return `
       <div class="stack-4">
+        <!-- Sticky Combat HUD -->
         <div class="surface-card p-3 sticky-live stack-2">
           <div class="flex flex-wrap justify-between items-center gap-2">
             <div class="min-w-0 flex-1">
@@ -1466,24 +1491,24 @@
             </div>
             <div class="flex gap-1-5 shrink-0">
               <button data-action="cancel-workout" class="btn-secondary px-2-5 py-2 text-xs">Fuir</button>
-              <button data-action="finish-workout" class="btn-primary px-3 py-2 text-xs">Terminer ✓</button>
+              <button data-action="finish-workout" class="btn-primary px-3-5 py-2 text-xs">Terminer ✓</button>
             </div>
           </div>
 
-          <div class="surface-subtle px-3 py-2 flex items-center gap-2-5 ${ui.bossShake ? 'boss-shake' : ''}">
+          <div class="surface-subtle px-3 py-2 flex items-center gap-2-5 ${ui.bossShake ? 'boss-shake' : ''} ${camp.isEnraged ? 'boss-enraged-box' : ''}">
             <span class="text-lg shrink-0">${camp.chapter.bossIcon}</span>
             <div class="flex-1 min-w-0">
               <div class="flex justify-between text-xs mb-1 tabular-nums">
-                <span class="font-semibold truncate">${esc(camp.chapter.bossName)}</span>
+                <span class="font-bold truncate">${esc(camp.chapter.bossName)} ${camp.isEnraged ? '🔴' : ''}</span>
                 <span>${camp.allCleared ? 'VAINCU !' : `${fmtNum(camp.bossHpLeft)} PV`}</span>
               </div>
-              <div class="bar-track bar-track-sm bar-track-bg"><div class="bar-fill" style="width:${camp.bossHpPct}%;background:var(--error);"></div></div>
+              <div class="bar-track bar-track-sm bar-track-bg"><div class="bar-fill" style="width:${camp.bossHpPct}%;background:${camp.isEnraged ? 'var(--warning)' : 'var(--error)'};"></div></div>
             </div>
           </div>
 
           <div id="rest-timer-bar" class="${ui.restTimer.running ? '' : 'hidden'} divider-t pt-2">
             <div class="flex justify-between items-center text-xs mb-1">
-              <span class="font-semibold">Repos : <strong id="rest-timer-text" class="tabular-nums text-sm">${fmtDuration(ui.restTimer.remaining)}</strong></span>
+              <span class="font-bold">⏱ Repos : <strong id="rest-timer-text" class="tabular-nums text-base text-primary">${fmtDuration(ui.restTimer.remaining)}</strong></span>
               <div class="flex gap-1">
                 <button data-action="rest-adjust" data-delta="-15" class="btn-secondary px-2 py-1 text-xs">-15s</button>
                 <button data-action="rest-adjust" data-delta="15" class="btn-secondary px-2 py-1 text-xs">+15s</button>
@@ -1494,22 +1519,24 @@
           </div>
         </div>
 
+        <!-- Exercise Cards with Ergonomic +/- Thumb Steppers -->
         ${aw.exercises.length === 0 ? `
           <div class="surface-card p-4 text-center stack-3">
-            <div class="text-sm muted">Ajoute ton premier exercice pour démarrer.</div>
-            <button data-action="open-add-exercise-live" class="btn-primary px-4 py-2 text-sm">+ Ajouter un exercice</button>
+            <div class="text-sm muted">Ajoute ton premier exercice pour démarrer le combat.</div>
+            <button data-action="open-add-exercise-live" class="btn-primary px-4 py-2-5 text-sm">+ Ajouter un exercice</button>
           </div>
         ` : aw.exercises.map((entry, exIdx) => {
           const ex = getExerciseById(entry.exerciseId);
           if (!ex) return '';
           const eq = getEquipmentById(ex.equipmentId);
+          const stepVal = (eq && eq.stepKg) ? eq.stepKg : 2.5;
           const sug = getOverloadSuggestion(ex.id, entry.repMin || 8, entry.repMax || 12);
           const isBW = ex.type === 'bodyweight', isC = ex.type === 'cardio';
-          const c1 = isC ? (ex.metricLabel || 'Niv/Vit') : isBW ? 'Lest (kg)' : 'Kg';
-          const c2 = isC ? 'Min' : 'Reps';
+          const c1 = isC ? (ex.metricLabel || 'Niv/Vit') : isBW ? 'Lest (kg)' : 'Charge (kg)';
+          const c2 = isC ? 'Durée (min)' : 'Reps';
 
           return `
-            <div class="surface-card p-3 stack-2">
+            <div class="surface-card p-3-5 p-3 stack-3">
               <div class="flex flex-wrap justify-between items-start gap-2">
                 <div class="min-w-0">
                   <div class="flex items-center gap-1-5 flex-wrap">
@@ -1520,55 +1547,75 @@
                 </div>
                 <div class="flex gap-1 shrink-0">
                   <button data-action="start-rest" data-sec="${entry.restSec || 90}" class="btn-secondary px-2 py-1 text-xs">⏱ ${entry.restSec || 90}s</button>
-                  <button data-action="open-swap-exercise" data-ex-idx="${exIdx}" class="btn-secondary px-2 py-1 text-xs">⇄</button>
-                  <button data-action="remove-live-exercise" data-ex-idx="${exIdx}" class="btn-secondary px-2 py-1 text-xs text-error">✕</button>
+                  <button data-action="open-swap-exercise" data-ex-idx="${exIdx}" class="btn-secondary px-2 py-1 text-xs" title="Remplacer">⇄</button>
+                  <button data-action="remove-live-exercise" data-ex-idx="${exIdx}" class="btn-secondary px-2 py-1 text-xs text-error" title="Retirer">✕</button>
                 </div>
               </div>
 
               <div class="surface-subtle px-3 py-2 text-xs muted">🎯 <strong style="color:var(--foreground);">Surcharge :</strong> ${esc(sug.label)}</div>
 
-              <div style="overflow-x:auto;">
-                <table class="sets-table">
-                  <thead><tr><th style="width:24px;">#</th><th>Préc.</th><th style="width:78px;">${esc(c1)}</th><th style="width:66px;">${esc(c2)}</th><th style="width:58px;">RPE</th><th class="text-right" style="width:74px;">OK</th></tr></thead>
-                  <tbody>
-                    ${entry.sets.map((s, sIdx) => {
-                      const prev = sug.prevSets[sIdx];
-                      const pTxt = prev ? (isC ? `${prev.reps}m@${prev.weight}` : isBW ? `${prev.reps}r` : `${prev.weight}×${prev.reps}`) : '—';
-                      return `
-                        <tr style="${s.done ? 'background:var(--content);' : ''}">
-                          <td class="font-semibold tabular-nums">${sIdx + 1}</td>
-                          <td class="text-xs muted tabular-nums">${esc(pTxt)}</td>
-                          <td><input type="number" inputmode="decimal" step="${isC ? '0.1' : '0.5'}" min="0" value="${s.weight}" data-live-input="weight" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="input-field input-compact tabular-nums" /></td>
-                          <td><input type="number" inputmode="decimal" step="${isC ? '0.5' : '1'}" min="0" value="${s.reps}" data-live-input="reps" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="input-field input-compact tabular-nums" /></td>
-                          <td><input type="number" inputmode="decimal" step="0.5" min="5" max="10" value="${s.rpe}" data-live-input="rpe" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="input-field input-compact tabular-nums" /></td>
-                          <td class="text-right">
-                            <div class="inline-flex items-center gap-1">
-                              ${s.isPR ? '<span title="Coup Critique PR !">💥</span>' : ''}
-                              <button data-action="toggle-set-done" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="${s.done ? 'btn-primary' : 'btn-secondary'} px-2 py-1 text-xs" style="${s.done ? 'background:var(--success);' : ''}">✓</button>
-                              <button data-action="remove-set" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="text-link text-xs muted">−</button>
-                            </div>
-                          </td>
-                        </tr>
-                      `;
-                    }).join('')}
-                  </tbody>
-                </table>
+              <!-- Ergonomic Card Rows per Set -->
+              <div class="stack-2">
+                ${entry.sets.map((s, sIdx) => {
+                  const prev = sug.prevSets[sIdx];
+                  const pTxt = prev ? (isC ? `${prev.reps}m @ ${prev.weight}` : isBW ? `${prev.reps} reps` : `${prev.weight} kg × ${prev.reps}`) : 'Première fois';
+                  return `
+                    <div class="set-row-card ${s.done ? 'done' : ''}">
+                      <div class="flex justify-between items-center text-xs">
+                        <span class="font-bold">Série ${sIdx + 1} ${s.isPR ? '<span class="badge badge-primary">💥 CRIT PR !</span>' : ''}</span>
+                        <div class="flex items-center gap-2">
+                          <span class="muted tabular-nums">Préc. : ${esc(pTxt)}</span>
+                          <button data-action="cycle-rpe" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="badge" style="cursor:pointer;border:none;" title="Changer le RPE">RPE ${s.rpe}</button>
+                          <button data-action="remove-set" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="text-link muted text-xs" title="Supprimer">✕</button>
+                        </div>
+                      </div>
+
+                      <div class="flex flex-wrap items-end justify-between gap-2">
+                        <!-- Weight / Intensity Stepper -->
+                        <div>
+                          <div class="text-xs muted mb-1">${esc(c1)}</div>
+                          <div class="stepper">
+                            <button type="button" data-action="step-val" data-field="weight" data-delta="${-stepVal}" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="step-btn">−</button>
+                            <input type="number" inputmode="decimal" step="${isC ? '0.1' : '0.5'}" min="0" value="${s.weight}" data-live-input="weight" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="step-input tabular-nums" />
+                            <button type="button" data-action="step-val" data-field="weight" data-delta="${stepVal}" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="step-btn">+</button>
+                          </div>
+                        </div>
+
+                        <!-- Reps / Duration Stepper -->
+                        <div>
+                          <div class="text-xs muted mb-1">${esc(c2)}</div>
+                          <div class="stepper">
+                            <button type="button" data-action="step-val" data-field="reps" data-delta="${isC ? -1 : -1}" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="step-btn">−</button>
+                            <input type="number" inputmode="decimal" step="${isC ? '0.5' : '1'}" min="0" value="${s.reps}" data-live-input="reps" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="step-input tabular-nums" />
+                            <button type="button" data-action="step-val" data-field="reps" data-delta="${isC ? 1 : 1}" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="step-btn">+</button>
+                          </div>
+                        </div>
+
+                        <!-- Big Tactile Attack Validate Button -->
+                        <button type="button" data-action="toggle-set-done" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="check-set-btn ${s.done ? 'checked' : ''}" title="Valider et attaquer le Boss">
+                          ${s.done ? '✓' : '⚔️'}
+                        </button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
               </div>
-              <button data-action="add-set" data-ex-idx="${exIdx}" class="btn-secondary w-full py-1-5 text-xs">+ Ajouter ${isC ? 'un bloc' : 'une série'}</button>
+
+              <button data-action="add-set" data-ex-idx="${exIdx}" class="btn-secondary w-full py-2 text-xs">+ Ajouter ${isC ? 'un bloc' : 'une série'}</button>
             </div>
           `;
         }).join('')}
 
         <div class="surface-card p-3 stack-2">
-          <button data-action="open-add-exercise-live" class="btn-secondary w-full py-2 text-sm">+ Ajouter un exercice</button>
-          <textarea id="live-workout-notes" rows="2" class="input-field" placeholder="Notes de séance (congestion, crans de banc, ressenti)...">${esc(aw.notes)}</textarea>
+          <button data-action="open-add-exercise-live" class="btn-secondary w-full py-2-5 text-sm">+ Ajouter un exercice</button>
+          <textarea id="live-workout-notes" rows="2" class="input-field" placeholder="Journal de combat (congestion, crans de banc, ressenti)...">${esc(aw.notes)}</textarea>
         </div>
       </div>
     `;
   }
 
   // ============================================================
-  // TAB 3: QUÊTES, OBJECTIFS & HISTOIRE
+  // TAB 3: HISTOIRE ÉPIQUE (8 ACTES + RELIQUES), QUÊTES & OBJECTIFS
   // ============================================================
   function renderQuestsTab() {
     const weeklyQuests = getWeeklyQuests();
@@ -1576,11 +1623,63 @@
 
     return `
       <div class="stack-4">
+        <!-- Epic Story Grimoire -->
         <section class="surface-card p-4 stack-3">
           <div class="flex flex-wrap justify-between items-center gap-2">
             <div>
-              <h2 class="text-base font-bold" style="margin:0;">Mes Objectifs Chiffrés</h2>
-              <div class="text-xs muted">Reliés à tes vraies séances — gros bonus d’XP à chaque palier atteint</div>
+              <h2 class="text-base font-bold" style="margin:0;">📖 Les Chroniques de la Forge d’Acier</h2>
+              <div class="text-xs muted mt-1">${esc(SAGA_PROLOGUE)}</div>
+            </div>
+          </div>
+
+          <!-- Relic Vault -->
+          <div class="surface-subtle p-3 stack-2">
+            <div class="text-xs font-bold">Coffre des Reliques (${camp.unlockedRelics.length} / 8 forgées)</div>
+            <div class="flex flex-wrap gap-1-5">
+              ${STORY_CHAPTERS.map((ch, idx) => {
+                const owned = idx < camp.defeatedCount;
+                return `<span class="badge ${owned ? 'badge-success' : ''}" style="${owned ? '' : 'opacity:0.45;'}" title="${esc(ch.relic.name)} : ${esc(ch.relic.bonus)}">${owned ? ch.relic.icon : '🔒'} ${esc(ch.relic.name)}</span>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- 8 Epic Acts -->
+          <div class="stack-2">
+            ${STORY_CHAPTERS.map((ch, idx) => {
+              const defeated = idx < camp.defeatedCount;
+              const active = idx === camp.currentIdx && !camp.allCleared;
+              const locked = idx > camp.currentIdx;
+              return `
+                <div class="surface-subtle p-3 ${active && camp.isEnraged ? 'boss-enraged-box' : ''}" style="${active && !camp.isEnraged ? 'border-color:var(--primary);' : ''}${locked ? 'opacity:0.55;' : ''}">
+                  <div class="flex flex-wrap justify-between items-center gap-2 mb-1">
+                    <div class="flex items-center gap-2-5">
+                      <span class="text-xl">${locked ? '🔒' : ch.bossIcon}</span>
+                      <div>
+                        <div class="text-xs font-bold text-primary">${esc(ch.actLabel)} — ${esc(ch.title)}</div>
+                        <div class="text-sm font-bold">${esc(ch.bossName)} <span class="text-xs muted font-medium">(${fmtNum(ch.hp)} PV)</span></div>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="badge ${defeated ? 'badge-success' : active ? (camp.isEnraged ? 'badge-error' : 'badge-primary') : ''}">
+                        ${defeated ? 'Terrassé ✓' : active ? `${camp.isEnraged ? '🔴 ENRAGÉ ' : ''}${camp.bossHpPct}% PV` : 'Verrouillé'}
+                      </span>
+                      ${!locked ? `<button data-action="open-chapter-lore" data-idx="${idx}" class="btn-secondary px-2 py-1 text-xs">Lire</button>` : ''}
+                    </div>
+                  </div>
+                  <div class="text-xs muted">${defeated ? esc(ch.victoryText) : locked ? `Terrasse ${esc(STORY_CHAPTERS[idx - 1].bossName)} pour débloquer cet Acte.` : esc(ch.lore)}</div>
+                  <div class="text-xs mt-1">Butin : <strong>${ch.relic.icon} ${esc(ch.relic.name)}</strong> (${esc(ch.relic.bonus)}) · +${ch.rewardXP} XP</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+
+        <!-- Personal Factual Goals -->
+        <section class="surface-card p-4 stack-3">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <div>
+              <h2 class="text-base font-bold" style="margin:0;">🎯 Mes Objectifs Chiffrés</h2>
+              <div class="text-xs muted">Calculés automatiquement sur tes vraies perfs — bonus XP à la clé</div>
             </div>
             <button data-action="open-add-goal" class="btn-primary px-3 py-1-5 text-xs">+ Nouvel objectif</button>
           </div>
@@ -1607,6 +1706,7 @@
           </div>
         </section>
 
+        <!-- Weekly Quests -->
         <section class="surface-card p-4 stack-3">
           <div class="flex justify-between items-center">
             <h2 class="text-base font-bold" style="margin:0;">Quêtes de la Semaine (7j)</h2>
@@ -1634,45 +1734,18 @@
             }).join('')}
           </div>
         </section>
-
-        <section class="surface-card p-4 stack-3">
-          <h2 class="text-base font-bold" style="margin:0;">Campagne Histoire — Les 6 Gardiens</h2>
-          <div class="stack-2">
-            ${STORY_CHAPTERS.map((ch, idx) => {
-              const defeated = idx < camp.defeatedCount, active = idx === camp.currentIdx && !camp.allCleared, locked = idx > camp.currentIdx;
-              return `
-                <div class="surface-subtle p-3" style="${active ? 'border-color:var(--primary);' : ''}${locked ? 'opacity:0.55;' : ''}">
-                  <div class="flex flex-wrap justify-between items-center gap-2 mb-1">
-                    <div class="flex items-center gap-2">
-                      <span class="text-xl">${locked ? '🔒' : ch.bossIcon}</span>
-                      <div>
-                        <div class="text-sm font-semibold">Ch.${ch.num} — ${esc(ch.title)}</div>
-                        <div class="text-xs muted">${esc(ch.bossName)} (${fmtNum(ch.hp)} PV) · +${ch.rewardXP} XP</div>
-                      </div>
-                    </div>
-                    <span class="badge" style="color:${defeated ? 'var(--success)' : active ? 'var(--primary)' : 'var(--muted-foreground)'};">
-                      ${defeated ? 'Vaincu ✓' : active ? `En cours (${camp.bossHpPct}%)` : 'Verrouillé'}
-                    </span>
-                  </div>
-                  <div class="text-xs muted">${defeated ? esc(ch.victoryText) : locked ? 'Terrasse le Boss précédent pour débloquer.' : esc(ch.lore)}</div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </section>
       </div>
     `;
   }
 
   // ============================================================
-  // TAB 4: 📸 GALERIE PHOTOS D'ÉVOLUTION + COMPARATEUR AVANT/APRÈS
+  // TAB 4: PHOTOS ÉVOLUTION + AVANT / APRÈS
   // ============================================================
   function renderPhotosTab() {
     const poses = ['Toutes', ...PHOTO_POSES];
     const sorted = [...state.progressPhotos].sort((a, b) => new Date(a.date) - new Date(b.date));
     const filtered = sorted.filter(p => ui.photoPoseFilter === 'Toutes' || p.pose === ui.photoPoseFilter);
 
-    // Ensure valid compare IDs when >= 2 photos exist
     let beforePhoto = null, afterPhoto = null;
     if (filtered.length >= 2) {
       beforePhoto = filtered.find(p => p.id === ui.compareBeforeId) || filtered[0];
@@ -1691,47 +1764,39 @@
         <section class="surface-card p-4 flex flex-col sm-row justify-between gap-3">
           <div>
             <h2 class="text-base font-bold" style="margin:0;">📸 Journal Photo Évolution</h2>
-            <div class="text-xs muted mt-1">Stockées en local 100 % privé dans ton téléphone (IndexedDB) · +30 XP par photo ajoutée !</div>
+            <div class="text-xs muted mt-1">100 % privé sur ton téléphone (IndexedDB) · +30 XP par photo enregistrée !</div>
           </div>
           <button data-action="open-add-photo" class="btn-primary px-4 py-2-5 text-sm shrink-0">+ Prendre / Ajouter une photo</button>
         </section>
 
-        <!-- Pose Filter Pills -->
         <div class="flex gap-1-5 no-scrollbar" style="overflow-x:auto;">
           ${poses.map(p => `<button data-action="filter-photo-pose" data-pose="${esc(p)}" class="btn-pill ${ui.photoPoseFilter === p ? 'btn-primary' : 'btn-secondary'}">${esc(p)}</button>`).join('')}
         </div>
 
-        <!-- Interactive Before / After Slider -->
         ${filtered.length >= 2 && beforeSrc && afterSrc ? `
           <section class="surface-card p-4 stack-3">
             <div class="flex flex-wrap justify-between items-center gap-2">
               <div>
                 <h3 class="text-sm font-bold" style="margin:0;">Comparateur Avant / Après</h3>
-                <div class="text-xs muted">Glisse le curseur pour comparer ton évolution (${daysDiff} jour(s) d’écart)</div>
+                <div class="text-xs muted">Glisse le curseur pour comparer ton physique (${daysDiff} jour(s) d’écart)</div>
               </div>
-              <span class="badge" style="color:var(--success);">+${daysDiff} jours</span>
+              <span class="badge badge-success">+${daysDiff} jours</span>
             </div>
 
             <div class="grid grid-2 gap-2">
               <div>
-                <label class="text-xs muted">Photo AVANT</label>
-                <select id="compare-before-select" class="input-field mt-1">
-                  ${filtered.map(p => `<option value="${p.id}" ${p.id === beforePhoto.id ? 'selected' : ''}>${fmtDateShort(p.date)} — ${esc(p.pose)}${p.weightKg ? ` (${p.weightKg} kg)` : ''}</option>`).join('')}
-                </select>
+                <label class="text-xs muted">AVANT</label>
+                <select id="compare-before-select" class="input-field mt-1">${filtered.map(p => `<option value="${p.id}" ${p.id === beforePhoto.id ? 'selected' : ''}>${fmtDateShort(p.date)} — ${esc(p.pose)}${p.weightKg ? ` (${p.weightKg} kg)` : ''}</option>`).join('')}</select>
               </div>
               <div>
-                <label class="text-xs muted">Photo APRÈS</label>
-                <select id="compare-after-select" class="input-field mt-1">
-                  ${filtered.map(p => `<option value="${p.id}" ${p.id === afterPhoto.id ? 'selected' : ''}>${fmtDateShort(p.date)} — ${esc(p.pose)}${p.weightKg ? ` (${p.weightKg} kg)` : ''}</option>`).join('')}
-                </select>
+                <label class="text-xs muted">APRÈS</label>
+                <select id="compare-after-select" class="input-field mt-1">${filtered.map(p => `<option value="${p.id}" ${p.id === afterPhoto.id ? 'selected' : ''}>${fmtDateShort(p.date)} — ${esc(p.pose)}${p.weightKg ? ` (${p.weightKg} kg)` : ''}</option>`).join('')}</select>
               </div>
             </div>
 
             <div class="compare-box">
               <img src="${afterSrc}" alt="Après" />
-              <div id="compare-after-wrap" class="compare-after-wrap" style="clip-path: inset(0 ${100 - ui.compareSplit}% 0 0);">
-                <img src="${beforeSrc}" alt="Avant" />
-              </div>
+              <div id="compare-after-wrap" class="compare-after-wrap" style="clip-path: inset(0 ${100 - ui.compareSplit}% 0 0);"><img src="${beforeSrc}" alt="Avant" /></div>
               <div id="compare-divider" class="compare-divider" style="left:${ui.compareSplit}%;"></div>
               <div id="compare-knob" class="compare-knob" style="left:${ui.compareSplit}%;">⇄</div>
               <span class="compare-tag" style="left:10px;">AVANT · ${fmtDateShort(beforePhoto.date)}</span>
@@ -1740,30 +1805,21 @@
             </div>
 
             <div class="grid grid-2 gap-2 text-xs text-center">
-              <div class="surface-subtle p-2">
-                <div class="font-semibold">Avant : ${fmtDateFull(beforePhoto.date)}</div>
-                <div class="muted">Niv. ${beforePhoto.level || '?'} ${beforePhoto.weightKg ? `· ${beforePhoto.weightKg} kg` : ''}</div>
-              </div>
-              <div class="surface-subtle p-2">
-                <div class="font-semibold">Après : ${fmtDateFull(afterPhoto.date)}</div>
-                <div class="muted">Niv. ${afterPhoto.level || '?'} ${afterPhoto.weightKg ? `· ${afterPhoto.weightKg} kg` : ''}</div>
-              </div>
+              <div class="surface-subtle p-2"><div class="font-semibold">Avant : ${fmtDateFull(beforePhoto.date)}</div><div class="muted">Niv. ${beforePhoto.level || '?'} ${beforePhoto.weightKg ? `· ${beforePhoto.weightKg} kg` : ''}</div></div>
+              <div class="surface-subtle p-2"><div class="font-semibold">Après : ${fmtDateFull(afterPhoto.date)}</div><div class="muted">Niv. ${afterPhoto.level || '?'} ${afterPhoto.weightKg ? `· ${afterPhoto.weightKg} kg` : ''}</div></div>
             </div>
           </section>
         ` : filtered.length === 1 ? `
-          <div class="surface-subtle p-3 text-xs muted text-center">
-            Ajoute une 2e photo (ex. dans 1 ou 2 semaines sur le même angle) pour débloquer le <strong>Comparateur Avant / Après interactif</strong> !
-          </div>
+          <div class="surface-subtle p-3 text-xs muted text-center">Ajoute une 2e photo pour débloquer le <strong>Comparateur Avant / Après interactif</strong> !</div>
         ` : ''}
 
-        <!-- Chronological Photo Gallery -->
         <section class="surface-card p-4 stack-3">
           <h3 class="text-sm font-bold" style="margin:0;">Galerie chronologique (${filtered.length})</h3>
           ${filtered.length === 0 ? `
             <div class="text-center p-4 stack-2">
               <div class="text-2xl">💪📸</div>
-              <div class="text-sm font-semibold">Aucune photo enregistrée pour l’instant</div>
-              <div class="text-xs muted">Astuce : prends 1 photo <strong>Face / Pecs</strong> et 1 photo <strong>Dos</strong> à la fin de ta séance sous la même lumière pour voir ta vraie transformation mois après mois !</div>
+              <div class="text-sm font-semibold">Aucune photo enregistrée</div>
+              <div class="text-xs muted">Prends 1 photo <strong>Face / Pecs</strong> et 1 photo <strong>Dos</strong> à la fin de ta séance pour voir ton évolution mois après mois.</div>
             </div>
           ` : `
             <div class="photo-grid">
@@ -1775,10 +1831,9 @@
                     <div class="p-2 text-xs stack-2">
                       <div class="flex justify-between items-center gap-1">
                         <span class="font-semibold truncate">${esc(p.pose)}</span>
-                        <button data-action="delete-photo" data-id="${p.id}" class="text-link muted" title="Supprimer">✕</button>
+                        <button data-action="delete-photo" data-id="${p.id}" class="text-link muted">✕</button>
                       </div>
                       <div class="muted">${fmtDateShort(p.date)} ${p.weightKg ? `· ${p.weightKg} kg` : ''}</div>
-                      ${p.workoutName ? `<div class="muted truncate">${esc(p.workoutName)}</div>` : ''}
                     </div>
                   </div>
                 `;
@@ -1791,7 +1846,7 @@
   }
 
   // ============================================================
-  // TAB 5: MA SALLE + EXOS & ROTATION
+  // TAB 5: SALLE & EXOS, TAB 6: COURBES
   // ============================================================
   function renderLibraryTab() {
     const muscles = ['Tous', ...MUSCLES];
@@ -1799,8 +1854,7 @@
       if (ui.exOnlyAvailable && !isExerciseAvailable(ex)) return false;
       if (ui.exMuscleFilter !== 'Tous' && ex.muscle !== ui.exMuscleFilter) return false;
       if (ui.exSearch.trim()) {
-        const q = ui.exSearch.trim().toLowerCase();
-        const eq = getEquipmentById(ex.equipmentId);
+        const q = ui.exSearch.trim().toLowerCase(), eq = getEquipmentById(ex.equipmentId);
         if (!`${ex.name} ${ex.muscle} ${ex.subzone || ''} ${eq ? eq.name : ''}`.toLowerCase().includes(q)) return false;
       }
       return true;
@@ -1808,12 +1862,11 @@
 
     return `
       <div class="stack-4">
-        <!-- Equipment Compact Manager -->
         <section class="surface-card p-4 stack-3">
           <div class="flex flex-wrap justify-between items-center gap-2">
             <div>
-              <h2 class="text-base font-bold" style="margin:0;">Ma Salle (${state.equipment.filter(e => e.available).length}/${state.equipment.length} machines actives)</h2>
-              <div class="text-xs muted">Ton parc exact issu des photos — active/désactive ou ajoute tes réglages</div>
+              <h2 class="text-base font-bold" style="margin:0;">Ma Salle (${state.equipment.filter(e => e.available).length}/${state.equipment.length} machines)</h2>
+              <div class="text-xs muted">Tes 13 machines des photos — active/désactive ou note tes réglages</div>
             </div>
             <button data-action="open-add-equipment" class="btn-primary px-3 py-1-5 text-xs">+ Ajouter un matos</button>
           </div>
@@ -1833,7 +1886,6 @@
           </div>
         </section>
 
-        <!-- 7-Day Rotation -->
         <section class="surface-card p-4 stack-3">
           <div class="flex flex-wrap justify-between items-center gap-2">
             <h2 class="text-base font-bold" style="margin:0;">Rotation 7j/7 (35m / 60m / 90m+)</h2>
@@ -1853,16 +1905,15 @@
                   <div class="text-xs muted mt-1">${tpl.exercises.length} exos · ${esc(tpl.focus)}</div>
                 </div>
                 <div class="grid grid-3 gap-1">
-                  <button data-action="start-template-dur" data-id="${tpl.id}" data-dur="short" class="btn-secondary py-1 text-xs">35m</button>
-                  <button data-action="start-template-dur" data-id="${tpl.id}" data-dur="medium" class="btn-primary py-1 text-xs">60m</button>
-                  <button data-action="start-template-dur" data-id="${tpl.id}" data-dur="long" class="btn-secondary py-1 text-xs">90m+</button>
+                  <button data-action="start-template-dur" data-id="${tpl.id}" data-dur="short" class="btn-secondary py-1-5 text-xs">35m</button>
+                  <button data-action="start-template-dur" data-id="${tpl.id}" data-dur="medium" class="btn-primary py-1-5 text-xs">60m</button>
+                  <button data-action="start-template-dur" data-id="${tpl.id}" data-dur="long" class="btn-secondary py-1-5 text-xs">90m+</button>
                 </div>
               </div>
             `).join('')}
           </div>
         </section>
 
-        <!-- Exercise Catalog -->
         <section class="surface-card p-4 stack-3">
           <div class="flex flex-wrap justify-between items-center gap-2">
             <h2 class="text-base font-bold" style="margin:0;">Catalogue d’exercices (${filteredEx.length})</h2>
@@ -1894,9 +1945,6 @@
     `;
   }
 
-  // ============================================================
-  // TAB 6: COURBES & HISTORIQUE
-  // ============================================================
   function renderProgressTab() {
     const withHist = state.exercises.filter(ex => getExerciseHistory(ex.id).length > 0);
     if (!state.exercises.some(e => e.id === ui.progExerciseId)) ui.progExerciseId = (withHist[0] || state.exercises[0])?.id || '';
@@ -1915,6 +1963,7 @@
     const dV = (fV !== null && lV !== null && points.length > 1) ? (lV - fV) : null;
     const bodyPoints = [...state.bodyLogs].sort((a, b) => new Date(a.date) - new Date(b.date)).map(b => ({ label: fmtDateShort(b.date), value: Number(b.weightKg) || 0 }));
     const recent = [...state.workouts].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 8);
+    const camp = getCampaignProgress();
 
     return `
       <div class="stack-4">
@@ -1953,7 +2002,7 @@
         </div>
 
         <section class="surface-card p-4 stack-2">
-          <h3 class="text-sm font-bold" style="margin:0;">Historique des séances</h3>
+          <h3 class="text-sm font-bold" style="margin:0;">Historique des combats</h3>
           ${!recent.length ? `<div class="text-xs muted text-center p-4">Aucune séance enregistrée.</div>` : `
             <div class="divide-y">
               ${recent.map(wk => `
@@ -1963,7 +2012,7 @@
                     ${wk.notes ? `<div class="muted truncate">${esc(wk.notes)}</div>` : ''}
                   </div>
                   <div class="flex items-center gap-2 tabular-nums muted">
-                    <span>⚔️ <strong style="color:var(--foreground);">${fmtNum(calcWorkoutBossDamage(wk))}</strong></span>
+                    <span>⚔️ <strong style="color:var(--foreground);">${fmtNum(calcWorkoutBossDamage(wk, camp.unlockedRelics))}</strong></span>
                     <span>${getWorkoutSetCount(wk)} sér.</span>
                     <button data-action="delete-workout" data-id="${wk.id}" class="text-link text-error">✕</button>
                   </div>
@@ -1977,7 +2026,7 @@
   }
 
   // ============================================================
-  // MODALS (INCLUDING VICTORY + POST-WORKOUT PHOTO CAPTURE!)
+  // MODALS (CINEMATIC CHAPTER LORE + VICTORY + PHOTO CAPTURE)
   // ============================================================
   function openModal(title, bodyHtml) {
     document.getElementById('modal-root').innerHTML = `
@@ -1998,8 +2047,54 @@
     if (r) r.innerHTML = '';
   }
 
+  function openChapterLoreModal(idx) {
+    const ch = STORY_CHAPTERS[idx];
+    if (!ch) return;
+    const camp = getCampaignProgress();
+    const defeated = idx < camp.defeatedCount;
+    const isCurrentEnraged = idx === camp.currentIdx && camp.isEnraged;
+    openModal(`${ch.actLabel} — ${ch.title}`, `
+      <div class="stack-3">
+        <div class="flex items-center gap-3">
+          <div class="surface-subtle flex items-center justify-center text-2xl shrink-0" style="width:56px;height:56px;">${ch.bossIcon}</div>
+          <div>
+            <div class="text-base font-bold">${esc(ch.bossName)}</div>
+            <div class="text-xs muted">${esc(ch.bossTitle)} · ${fmtNum(ch.hp)} PV</div>
+          </div>
+        </div>
+
+        <p class="text-sm" style="margin:0;line-height:1.55;">${esc(ch.lore)}</p>
+
+        <div class="quote-box text-xs italic">
+          <div class="font-bold mb-1" style="font-style:normal;">${esc(ch.bossName)} (Phase 1) :</div>
+          ${esc(ch.tauntP1)}
+        </div>
+
+        ${(defeated || isCurrentEnraged) ? `
+          <div class="quote-box quote-box-enraged text-xs italic">
+            <div class="font-bold mb-1 text-error" style="font-style:normal;">🔴 ${esc(ch.bossName)} (PHASE ENRAGÉE) :</div>
+            ${esc(ch.tauntEnraged)}
+          </div>
+        ` : ''}
+
+        ${defeated ? `
+          <div class="surface-subtle p-3" style="border-color:var(--success);">
+            <div class="text-xs font-bold text-success mb-1">🏆 RÉCIT DE VICTOIRE</div>
+            <div class="text-xs">${esc(ch.victoryText)}</div>
+          </div>
+        ` : ''}
+
+        <div class="surface-subtle p-3 text-xs">
+          <strong>Relique de l’Acte :</strong> ${ch.relic.icon} ${esc(ch.relic.name)} — <span class="text-primary">${esc(ch.relic.bonus)}</span> (+${ch.rewardXP} XP)
+        </div>
+
+        <button data-action="close-modal" class="btn-primary w-full py-2-5 text-sm">Fermer le Grimoire</button>
+      </div>
+    `);
+  }
+
   function openVictoryModal({ completed, dmgDealt, xpEarned, prCount, prevComp, newComp, leveledUp, evolved, bossDefeated }) {
-    openModal(evolved ? '✨ ÉVOLUTION !' : bossDefeated ? '👑 BOSS VAINCU !' : '⚔️ Combat terminé — Victoire !', `
+    openModal(evolved ? '✨ ÉVOLUTION DÉCLENCHÉE !' : bossDefeated ? '👑 GARDIEN TERRASSÉ !' : '⚔️ Combat terminé — Victoire !', `
       <div class="stack-3">
         <div class="flex flex-col items-center text-center gap-1">
           ${renderCompanionSVG(newComp.speciesId, newComp.stageIdx, 108)}
@@ -2015,17 +2110,17 @@
         </div>
 
         ${bossDefeated ? `
-          <div class="surface-subtle p-3">
-            <div class="text-sm font-bold text-success">🏆 ${esc(bossDefeated.bossName)} terrassé ! (+${bossDefeated.rewardXP} XP)</div>
-            <div class="text-xs muted mt-1">${esc(bossDefeated.victoryText)}</div>
+          <div class="surface-subtle p-3 stack-2" style="border-color:var(--success);">
+            <div class="text-sm font-bold text-success">🏆 ${esc(bossDefeated.bossName)} VAINCU ! (+${bossDefeated.rewardXP} XP)</div>
+            <div class="text-xs">${esc(bossDefeated.victoryText)}</div>
+            <div class="badge badge-primary">Relique obtenue : ${bossDefeated.relic.icon} ${esc(bossDefeated.relic.name)} (${esc(bossDefeated.relic.bonus)})</div>
           </div>
         ` : ''}
 
-        <!-- DIRECT POST-WORKOUT PHOTO EVOLUTION CAPTURE -->
         <div class="surface-subtle p-3 stack-2" style="border-color:var(--primary);">
-          <div class="text-sm font-semibold">📸 Immortaliser ta congestion de fin de séance (+30 XP)</div>
-          <div class="text-xs muted">Ajoute une photo maintenant pour suivre ton évolution physique séance après séance !</div>
-          <button data-action="open-add-photo-post" data-wk-id="${completed.id}" data-wk-name="${esc(completed.name)}" class="btn-primary w-full py-2 text-xs">
+          <div class="text-sm font-semibold">📸 Immortaliser ta congestion fin de séance (+30 XP)</div>
+          <div class="text-xs muted">Enregistre une photo maintenant pour alimenter ton comparateur Avant/Après !</div>
+          <button data-action="open-add-photo-post" data-wk-id="${completed.id}" data-wk-name="${esc(completed.name)}" class="btn-primary w-full py-2-5 text-xs">
             📸 Prendre / Choisir ma photo fin de séance
           </button>
         </div>
@@ -2037,7 +2132,7 @@
 
   function openAddPhotoModal(workoutId = '', workoutName = '') {
     const lastWeight = state.bodyLogs.length ? state.bodyLogs[state.bodyLogs.length - 1].weightKg : '';
-    openModal(workoutName ? '📸 Photo fin de séance (+30 XP)' : '📸 Ajouter une photo d’évolution (+30 XP)', `
+    openModal(workoutName ? '📸 Photo fin de séance (+30 XP)' : '📸 Photo d’évolution (+30 XP)', `
       <form id="photo-form" data-wk-id="${esc(workoutId)}" data-wk-name="${esc(workoutName)}" class="stack-3">
         <div>
           <label class="text-xs muted">Appareil photo ou Galerie *</label>
@@ -2048,21 +2143,10 @@
           <img id="photo-preview-img" src="" alt="Aperçu" style="max-height:220px;border-radius:10px;border:1px solid var(--border);max-width:100%;" />
         </div>
         <div class="grid grid-2 gap-2">
-          <div>
-            <label class="text-xs muted">Angle / Pose</label>
-            <select name="pose" class="input-field mt-1">
-              ${PHOTO_POSES.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('')}
-            </select>
-          </div>
-          <div>
-            <label class="text-xs muted">Poids actuel (kg)</label>
-            <input name="weightKg" type="number" inputmode="decimal" step="0.1" value="${esc(lastWeight)}" placeholder="Ex : 76.5" class="input-field mt-1 tabular-nums" />
-          </div>
+          <div><label class="text-xs muted">Pose</label><select name="pose" class="input-field mt-1">${PHOTO_POSES.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('')}</select></div>
+          <div><label class="text-xs muted">Poids (kg)</label><input name="weightKg" type="number" inputmode="decimal" step="0.1" value="${esc(lastWeight)}" placeholder="76.5" class="input-field mt-1 tabular-nums" /></div>
         </div>
-        <div>
-          <label class="text-xs muted">Note (optionnel)</label>
-          <input name="note" class="input-field mt-1" placeholder="Ex : Congestion pecs post-Smith, lumière salle..." />
-        </div>
+        <div><label class="text-xs muted">Note (optionnel)</label><input name="note" class="input-field mt-1" placeholder="Congestion pecs post-séance..." /></div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" data-action="close-modal" class="btn-secondary px-3 py-2 text-xs">Annuler</button>
           <button type="submit" class="btn-primary px-4 py-2 text-xs">Enregistrer (+30 XP) 📸</button>
@@ -2072,14 +2156,13 @@
   }
 
   function openViewPhotoModal(photoId) {
-    const p = state.progressPhotos.find(x => x.id === photoId);
-    const src = photoCache.get(photoId);
+    const p = state.progressPhotos.find(x => x.id === photoId), src = photoCache.get(photoId);
     if (!p || !src) return;
     openModal(`${p.pose} — ${fmtDateFull(p.date)}`, `
       <div class="stack-3">
         <img src="${src}" alt="${esc(p.pose)}" style="width:100%;border-radius:10px;max-height:60vh;object-fit:contain;background:var(--content);" />
         <div class="surface-subtle p-3 text-xs stack-2">
-          <div class="flex justify-between"><span>Niveau RPG : <strong>Niv. ${p.level || '?'}</strong></span><span>${p.weightKg ? `Poids : <strong>${p.weightKg} kg</strong>` : ''}</span></div>
+          <div class="flex justify-between"><span>Niveau : <strong>Niv. ${p.level || '?'}</strong></span><span>${p.weightKg ? `Poids : <strong>${p.weightKg} kg</strong>` : ''}</span></div>
           ${p.workoutName ? `<div class="muted">Séance : ${esc(p.workoutName)}</div>` : ''}
           ${p.note ? `<div>Note : ${esc(p.note)}</div>` : ''}
         </div>
@@ -2175,8 +2258,7 @@
   }
 
   function openPickExerciseModal(mode = 'add', swapIdx = null) {
-    let cands = state.exercises.filter(isExerciseAvailable);
-    let title = 'Ajouter un exercice';
+    let cands = state.exercises.filter(isExerciseAvailable), title = 'Ajouter un exercice';
     if (mode === 'swap' && state.activeWorkout?.exercises[swapIdx]) {
       const cur = getExerciseById(state.activeWorkout.exercises[swapIdx].exerciseId);
       if (cur) { title = `Remplacer « ${cur.name} »`; const same = cands.filter(c => c.muscle === cur.muscle && c.id !== cur.id); if (same.length) cands = same; }
@@ -2192,16 +2274,13 @@
     const cur = state.settings.preferredDuration || 'medium';
     openModal('Générateur de Quête (30 min à 2h)', `
       <form id="generator-form" class="stack-3">
-        <div>
-          <label class="text-xs muted">Focus</label>
-          <select name="preset" class="input-field mt-1">
-            <option value="pecs_abs">🔥 HARD Pecs + Abdos (+ Triceps léger)</option>
-            <option value="dos_abs">🔥 HARD Dos + Abdos (+ Biceps léger)</option>
-            <option value="pecsdos_abs">🔥 Superset Pecs / Dos / Abdos</option>
-            <option value="legs">⚡ INTENSE Jambes + Core</option>
-            <option value="arms_cardio">💪 MIDDLE Bras / Épaules + Cardio</option>
-          </select>
-        </div>
+        <div><label class="text-xs muted">Focus</label><select name="preset" class="input-field mt-1">
+          <option value="pecs_abs">🔥 HARD Pecs + Abdos (+ Triceps léger)</option>
+          <option value="dos_abs">🔥 HARD Dos + Abdos (+ Biceps léger)</option>
+          <option value="pecsdos_abs">🔥 Superset Pecs / Dos / Abdos</option>
+          <option value="legs">⚡ INTENSE Jambes + Core</option>
+          <option value="arms_cardio">💪 MIDDLE Bras / Épaules + Cardio</option>
+        </select></div>
         <div><label class="text-xs muted">Temps disponible</label><select name="duration" class="input-field mt-1">${DURATION_MODES.map(d => `<option value="${d.id}" ${d.id === cur ? 'selected' : ''}>${esc(d.label)}</option>`).join('')}</select></div>
         <label class="flex items-center gap-2 text-xs"><input name="addCardioFinish" type="checkbox" /><span>Finisher Tapis LAROQ 15%</span></label>
         <div class="flex justify-end gap-2"><button type="button" data-action="close-modal" class="btn-secondary px-3 py-2 text-xs">Annuler</button><button type="submit" class="btn-primary px-4 py-2 text-xs">Générer ⚔️</button></div>
@@ -2248,7 +2327,7 @@
           <button type="submit" class="btn-primary px-4 py-2 text-xs">Sauvegarder</button>
         </form>
         <div class="divider-t pt-3 stack-2">
-          <div class="text-xs font-semibold">Sauvegarde JSON (séances, machines, objectifs)</div>
+          <div class="text-xs font-semibold">Sauvegarde JSON</div>
           <div class="flex flex-wrap gap-2">
             <button data-action="export-json" class="btn-secondary px-3 py-1-5 text-xs">⬇ Exporter JSON</button>
             <label class="btn-secondary px-3 py-1-5 text-xs" style="display:inline-block;">⬆ Importer JSON<input id="import-json-input" type="file" accept="application/json" class="hidden" /></label>
@@ -2289,24 +2368,20 @@
     const a = t.dataset.action;
 
     if (a === 'switch-tab') { ui.tab = t.dataset.tab; render(); window.scrollTo({ top: 0, behavior: 'instant' }); }
-    else if (a === 'toggle-theme') {
-      state.settings.theme = state.settings.theme === 'light' ? 'dark' : 'light';
-      applyTheme(state.settings.theme); persist(); render();
-    }
+    else if (a === 'toggle-theme') { state.settings.theme = state.settings.theme === 'light' ? 'dark' : 'light'; applyTheme(state.settings.theme); persist(); render(); }
     else if (a === 'set-duration-mode') { state.settings.preferredDuration = t.dataset.dur; persist(); render(); showToast(`Durée : ${getDurationMode(t.dataset.dur).label}`, 'info'); }
     else if (a === 'close-modal') closeModal();
     else if (a === 'open-settings') openSettingsModal();
     else if (a === 'open-companion-modal') openCompanionModal();
+    else if (a === 'open-chapter-lore') openChapterLoreModal(Number(t.dataset.idx));
     else if (a === 'open-add-goal') openAddGoalModal();
     else if (a === 'delete-goal') { state.goals = state.goals.filter(g => g.id !== t.dataset.id); persist(); render(); }
     else if (a === 'open-add-photo') openAddPhotoModal();
     else if (a === 'open-add-photo-post') openAddPhotoModal(t.dataset.wkId || '', t.dataset.wkName || '');
     else if (a === 'view-photo') openViewPhotoModal(t.dataset.id);
     else if (a === 'delete-photo') {
-      const id = t.dataset.id;
-      state.progressPhotos = state.progressPhotos.filter(p => p.id !== id);
-      await deletePhotoBlob(id);
-      persist(); closeModal(); render(); showToast('Photo supprimée', 'info');
+      const id = t.dataset.id; state.progressPhotos = state.progressPhotos.filter(p => p.id !== id);
+      await deletePhotoBlob(id); persist(); closeModal(); render(); showToast('Photo supprimée', 'info');
     }
     else if (a === 'filter-photo-pose') { ui.photoPoseFilter = t.dataset.pose; ui.compareBeforeId = ''; ui.compareAfterId = ''; render(); }
     else if (a === 'start-template') startWorkoutFromTemplate(t.dataset.id);
@@ -2317,8 +2392,7 @@
     else if (a === 'confirm-add-exercise-live') {
       const ex = getExerciseById(t.dataset.id);
       if (state.activeWorkout && ex) {
-        const isC = ex.type === 'cardio';
-        const sug = getOverloadSuggestion(ex.id, isC ? 15 : 8, isC ? 25 : 12);
+        const isC = ex.type === 'cardio', sug = getOverloadSuggestion(ex.id, isC ? 15 : 8, isC ? 25 : 12);
         state.activeWorkout.exercises.push({
           exerciseId: ex.id, repMin: isC ? 15 : 8, repMax: isC ? 25 : 12, restSec: ex.defaultRestSec || 90,
           sets: Array.from({ length: isC ? 1 : 3 }, (_, i) => ({ weight: sug.suggestedWeight, reps: isC ? sug.suggestedReps : (sug.prevSets[i]?.reps || 10), rpe: 8, done: false, isPR: false }))
@@ -2344,17 +2418,38 @@
       if (e0) { const p = e0.sets[e0.sets.length - 1] || { weight: 20, reps: 10, rpe: 8 }; e0.sets.push({ weight: p.weight, reps: p.reps, rpe: p.rpe, done: false, isPR: false }); persist(); render(); }
     }
     else if (a === 'remove-set') { state.activeWorkout?.exercises[Number(t.dataset.exIdx)]?.sets.splice(Number(t.dataset.setIdx), 1); persist(); render(); }
+    else if (a === 'step-val') {
+      const entry = state.activeWorkout?.exercises[Number(t.dataset.exIdx)];
+      if (entry) {
+        const s = entry.sets[Number(t.dataset.setIdx)];
+        const field = t.dataset.field, delta = Number(t.dataset.delta) || 0;
+        const next = Math.max(0, Math.round(((Number(s[field]) || 0) + delta) * 10) / 10);
+        s[field] = next;
+        persist(); render();
+      }
+    }
+    else if (a === 'cycle-rpe') {
+      const entry = state.activeWorkout?.exercises[Number(t.dataset.exIdx)];
+      if (entry) {
+        const s = entry.sets[Number(t.dataset.setIdx)];
+        const levels = [6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10];
+        const i = levels.indexOf(Number(s.rpe));
+        s.rpe = levels[(i + 1) % levels.length];
+        persist(); render();
+      }
+    }
     else if (a === 'toggle-set-done') {
       const entry = state.activeWorkout?.exercises[Number(t.dataset.exIdx)];
       if (entry) {
         const s = entry.sets[Number(t.dataset.setIdx)];
         s.done = !s.done;
         if (s.done) {
+          const camp = getCampaignProgress();
           s.isPR = checkSetIsPR(entry.exerciseId, s.weight, s.reps);
-          const dmg = calcSetBossDamage(entry.exerciseId, s);
+          const dmg = calcSetBossDamage(entry.exerciseId, s, camp.unlockedRelics);
           ui.bossShake = true; setTimeout(() => { ui.bossShake = false; }, 320);
-          if (s.isPR) { playSound('crit'); showToast(`💥 CRIT PR ! -${fmtNum(dmg)} PV (+35 XP)`, 'success'); }
-          else { playSound('hit'); showToast(`⚔️ -${fmtNum(dmg)} PV au Boss`, 'info'); }
+          if (s.isPR) { playSound('crit'); spawnDamagePop(`💥 CRIT -${fmtNum(dmg)} PV !`, true); showToast(`💥 COUP CRITIQUE PR ! -${fmtNum(dmg)} PV (+35 XP)`, 'success'); }
+          else { playSound('hit'); spawnDamagePop(`⚔️ -${fmtNum(dmg)} PV`, false); }
           startRestTimer(entry.restSec || state.settings.defaultRestSec || 90);
         } else s.isPR = false;
         persist(); render();
@@ -2394,9 +2489,7 @@
     const t = e.target;
     if (t.id === 'compare-range-input') {
       ui.compareSplit = Number(t.value);
-      const w = document.getElementById('compare-after-wrap');
-      const d = document.getElementById('compare-divider');
-      const k = document.getElementById('compare-knob');
+      const w = document.getElementById('compare-after-wrap'), d = document.getElementById('compare-divider'), k = document.getElementById('compare-knob');
       if (w) w.style.clipPath = `inset(0 ${100 - ui.compareSplit}% 0 0)`;
       if (d) d.style.left = ui.compareSplit + '%';
       if (k) k.style.left = ui.compareSplit + '%';
@@ -2418,8 +2511,7 @@
     else if (t.id === 'compare-after-select') { ui.compareAfterId = t.value; render(); }
     else if (t.id === 'progress-photo-file' && t.files?.[0]) {
       const previewData = await resizeImageFile(t.files[0], 600, 0.78);
-      const wrap = document.getElementById('photo-preview-wrap');
-      const img = document.getElementById('photo-preview-img');
+      const wrap = document.getElementById('photo-preview-wrap'), img = document.getElementById('photo-preview-img');
       if (previewData && wrap && img) { img.src = previewData; wrap.classList.remove('hidden'); }
     }
     else if (t.id === 'import-json-input' && t.files?.[0]) {
@@ -2452,25 +2544,16 @@
       if (!fileInput?.files?.[0]) { showToast('Choisis ou prends une photo d’abord !', 'warning'); return; }
       const dataUrl = await resizeImageFile(fileInput.files[0], 960, 0.82);
       if (!dataUrl) { showToast('Impossible de traiter cette image.', 'error'); return; }
-      const id = uid('photo');
-      const comp = getCompanionInfo();
+      const id = uid('photo'), comp = getCompanionInfo();
       await savePhotoBlob(id, dataUrl);
       state.progressPhotos.push({
-        id,
-        date: new Date().toISOString(),
-        pose: String(fd.get('pose') || 'Face / Pecs'),
-        workoutId: form.dataset.wkId || '',
-        workoutName: form.dataset.wkName || '',
-        weightKg: fd.get('weightKg') ? Number(fd.get('weightKg')) : null,
-        level: comp.level,
+        id, date: new Date().toISOString(), pose: String(fd.get('pose') || 'Face / Pecs'),
+        workoutId: form.dataset.wkId || '', workoutName: form.dataset.wkName || '',
+        weightKg: fd.get('weightKg') ? Number(fd.get('weightKg')) : null, level: comp.level,
         note: String(fd.get('note') || '').trim()
       });
-      persist();
-      closeModal();
-      ui.tab = 'photos';
-      render();
-      playSound('crit');
-      showToast('📸 Photo enregistrée dans ta galerie ! (+30 XP)', 'success');
+      persist(); closeModal(); ui.tab = 'photos'; render(); playSound('crit');
+      showToast('📸 Photo ajoutée à ta galerie ! (+30 XP)', 'success');
     } else if (form.id === 'companion-form') {
       state.rpg.species = String(fd.get('species') || 'pyrox');
       state.rpg.companionNickname = String(fd.get('nickname') || '').trim();
@@ -2505,8 +2588,7 @@
         legs: ['Jambes', 'Jambes', 'Jambes', 'Abdos & Lombaires', 'Jambes', 'Abdos & Lombaires', 'Jambes'],
         arms_cardio: ['Épaules', 'Biceps', 'Triceps', 'Abdos & Lombaires', 'Cardio', 'Biceps', 'Triceps']
       };
-      const seq = seqMap[preset] || seqMap.pecs_abs;
-      const avail = state.exercises.filter(isExerciseAvailable), picked = [];
+      const seq = seqMap[preset] || seqMap.pecs_abs, avail = state.exercises.filter(isExerciseAvailable), picked = [];
       for (let i = 0; i < count; i++) {
         const pool = avail.filter(x => x.muscle === seq[i % seq.length] && !picked.some(p => p.id === x.id));
         if (pool.length) picked.push(pool[i < 2 ? 0 : Math.floor(Math.random() * pool.length)]);
@@ -2539,6 +2621,5 @@
     }
   });
 
-  // Boot: load IndexedDB photos then render
   loadAllPhotosToCache().then(() => render());
 })();
