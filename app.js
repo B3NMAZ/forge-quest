@@ -1,0 +1,2544 @@
+(() => {
+  'use strict';
+
+  // ============================================================
+  // SERVICE WORKER REGISTRATION (Offline PWA)
+  // ============================================================
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  // ============================================================
+  // SAFE STORAGE + INDEXEDDB PHOTO VAULT (Unlimited phone photos!)
+  // ============================================================
+  const STORAGE_KEY = 'forge_quest_pwa_v1';
+  const PHOTO_DB_NAME = 'forge_quest_photos_db';
+  const PHOTO_STORE = 'photos';
+  let memoryFallback = null;
+  const photoCache = new Map(); // id -> dataURL
+
+  function saveState(s) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); }
+    catch (e) { memoryFallback = JSON.stringify(s); }
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY) || memoryFallback;
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return memoryFallback ? JSON.parse(memoryFallback) : null;
+    }
+  }
+
+  function openPhotoDB() {
+    return new Promise((resolve) => {
+      if (!('indexedDB' in window)) { resolve(null); return; }
+      try {
+        const req = indexedDB.open(PHOTO_DB_NAME, 1);
+        req.onupgradeneeded = (ev) => {
+          const db = ev.target.result;
+          if (!db.objectStoreNames.contains(PHOTO_STORE)) {
+            db.createObjectStore(PHOTO_STORE, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+  }
+
+  async function savePhotoBlob(id, dataUrl) {
+    photoCache.set(id, dataUrl);
+    const db = await openPhotoDB();
+    if (!db) return;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(PHOTO_STORE, 'readwrite');
+        tx.objectStore(PHOTO_STORE).put({ id, dataUrl });
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (e) { resolve(false); }
+    });
+  }
+
+  async function deletePhotoBlob(id) {
+    photoCache.delete(id);
+    const db = await openPhotoDB();
+    if (!db) return;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(PHOTO_STORE, 'readwrite');
+        tx.objectStore(PHOTO_STORE).delete(id);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (e) { resolve(false); }
+    });
+  }
+
+  async function loadAllPhotosToCache() {
+    const db = await openPhotoDB();
+    if (!db) return;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(PHOTO_STORE, 'readonly');
+        const req = tx.objectStore(PHOTO_STORE).getAll();
+        req.onsuccess = () => {
+          (req.result || []).forEach(row => {
+            if (row && row.id && row.dataUrl) photoCache.set(row.id, row.dataUrl);
+          });
+          resolve(true);
+        };
+        req.onerror = () => resolve(false);
+      } catch (e) { resolve(false); }
+    });
+  }
+
+  // ============================================================
+  // UTILITIES
+  // ============================================================
+  function uid(prefix = 'id') {
+    return prefix + '_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+  }
+
+  function esc(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function isoDaysAgo(daysAgo, hour = 18) {
+    const d = new Date();
+    d.setHours(hour, 0, 0, 0);
+    d.setDate(d.getDate() - daysAgo);
+    return d.toISOString();
+  }
+
+  function dateKey(iso) {
+    const d = new Date(iso);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function fmtDateShort(iso) {
+    return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  }
+
+  function fmtDateFull(iso) {
+    return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  function fmtDuration(sec) {
+    const s = Math.max(0, Math.floor(sec || 0));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const r = s % 60;
+    if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
+    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  }
+
+  function fmtNum(n, decimals = 0) {
+    const val = Number(n) || 0;
+    return val.toLocaleString('fr-FR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  }
+
+  function calcE1RM(weight, reps) {
+    const w = Number(weight) || 0;
+    const r = Number(reps) || 0;
+    if (w <= 0 || r <= 0) return 0;
+    if (r === 1) return w;
+    return Math.round(w * (1 + r / 30) * 10) / 10;
+  }
+
+  function applyTheme(theme) {
+    const t = theme === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', t === 'light' ? '#f5f6f8' : '#0d1015');
+  }
+
+  function playSound(kind = 'beep') {
+    if (!state.settings.soundEnabled) return;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const now = ctx.currentTime;
+      if (kind === 'crit') {
+        [523, 659, 784, 1046].forEach((freq, i) => {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(freq, now + i * 0.06);
+          g.gain.setValueAtTime(0.08, now + i * 0.06);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.18);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(now + i * 0.06); o.stop(now + i * 0.06 + 0.2);
+        });
+      } else {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(kind === 'hit' ? 620 : 880, now);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.24);
+      }
+    } catch (e) {}
+  }
+
+  function showToast(message, tone = 'info') {
+    const root = document.getElementById('toast-root');
+    if (!root) return;
+    const el = document.createElement('div');
+    const accent =
+      tone === 'success' ? 'var(--success)' :
+      tone === 'warning' ? 'var(--warning)' :
+      tone === 'error' ? 'var(--error)' : 'var(--primary)';
+    el.className = 'surface-card px-3 py-2-5 animate-pop flex items-center gap-2 text-sm';
+    el.style.pointerEvents = 'auto';
+    el.style.boxShadow = '0 10px 28px rgba(0,0,0,0.35)';
+    el.innerHTML = `<span style="width:8px;height:8px;border-radius:999px;background:${accent};flex-shrink:0;"></span><span>${esc(message)}</span>`;
+    root.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0';
+      el.style.transition = 'opacity 0.25s ease';
+      setTimeout(() => el.remove(), 260);
+    }, 3200);
+  }
+
+  function resizeImageFile(file, maxDim = 960, quality = 0.82) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width, h = img.height;
+          if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
+          else if (h >= w && h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(c.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = () => resolve(null);
+        img.src = reader.result;
+      };
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // ============================================================
+  // RPG WORLD: COMPANIONS, BOSSES, TIERS & POSES
+  // ============================================================
+  const PHOTO_POSES = ['Face / Pecs', 'Dos', 'Profil', 'Congestion'];
+
+  const COMPANION_SPECIES = {
+    pyrox: {
+      id: 'pyrox',
+      element: 'Feu · Poussée',
+      color: 'var(--chart-1)',
+      accent: 'var(--warning)',
+      desc: 'Spécialiste des Pecs massifs et des poussées explosives.',
+      stages: [
+        { minLvl: 1, name: 'Pyrokin', title: 'Étincelle de Forge', skill: 'Poussée Inclinée' },
+        { minLvl: 5, name: 'Pyroclaw', title: 'Guerrier du Torse', skill: 'Brise-Garde Smith' },
+        { minLvl: 10, name: 'Ignititan', title: 'Colosse Incandescent', skill: 'Nova Pectorale' },
+        { minLvl: 16, name: 'Solarius Rex', title: 'Titan Légendaire', skill: 'Supernova 1RM' }
+      ]
+    },
+    ferrox: {
+      id: 'ferrox',
+      element: 'Acier · Titan',
+      color: 'var(--chart-2)',
+      accent: 'var(--primary)',
+      desc: 'Forteresse vivante forgée par les tractions et le rowing lourd.',
+      stages: [
+        { minLvl: 1, name: 'Ferrokit', title: 'Noyau d’Acier', skill: 'Tirage Vertical' },
+        { minLvl: 5, name: 'Ferrogard', title: 'Armure Dorsale', skill: 'Ailes de Fer' },
+        { minLvl: 10, name: 'Titanfer', title: 'Seigneur du V-Taper', skill: 'Choc Tectonique' },
+        { minLvl: 16, name: 'Aegis Prime', title: 'Colosse Ultime', skill: 'Indestructible' }
+      ]
+    },
+    voltax: {
+      id: 'voltax',
+      element: 'Foudre · Hybride',
+      color: 'var(--chart-3)',
+      accent: 'var(--success)',
+      desc: 'Énergie pure : densité, abdos en béton et cardio de feu.',
+      stages: [
+        { minLvl: 1, name: 'Voltpup', title: 'Éclair Nerveux', skill: 'Ab-Surge' },
+        { minLvl: 5, name: 'Voltstrike', title: 'Sprinteur d’Élite', skill: 'Coup de Foudre' },
+        { minLvl: 10, name: 'Thunderguard', title: 'Tempête Cinétique', skill: 'Surcharge 15%' },
+        { minLvl: 16, name: 'Raijin Apex', title: 'Maître de l’Orage', skill: 'Vitesse Lumière' }
+      ]
+    }
+  };
+
+  const STORY_CHAPTERS = [
+    {
+      id: 'ch_1', num: 1, title: 'L’Éveil de la Forge', bossName: 'Golem de Rouille', bossIcon: '🪨', hp: 15000, rewardXP: 250,
+      lore: 'Ta salle s’éveille. Le Golem de Rouille bloque l’accès aux charges sérieuses. Chaque kilo soulevé, chaque série d’abdos et chaque minute cardio lui infligent des dégâts réels !',
+      victoryText: 'Le Golem s’effondre en éclats de fonte ! La route vers la Forteresse du Torse est ouverte.'
+    },
+    {
+      id: 'ch_2', num: 2, title: 'La Forteresse du Torse', bossName: 'Bastion d’Obsidienne', bossIcon: '🛡️', hp: 35000, rewardXP: 400,
+      lore: 'Le Bastion ne cède que face à une surcharge progressive implacable sur les pecs et le haut du buste (Smith Incliné + INSPIRE).',
+      victoryText: 'L’armure d’obsidienne vole en éclats ! Ton buste gagne en épaisseur et un nouveau palier s’ouvre.'
+    },
+    {
+      id: 'ch_3', num: 3, title: 'Les Ailes du Léviathan', bossName: 'Léviathan de Fer', bossIcon: '🐉', hp: 60000, rewardXP: 550,
+      lore: 'Seuls un dos massif en V (tractions BH, pullovers et rowings lourds) et un gainage d’acier peuvent le ramener au sol.',
+      victoryText: 'Le Léviathan s’incline devant ta puissance de tirage ! Tu gagnes le titre de Dompteur de Fonte.'
+    },
+    {
+      id: 'ch_4', num: 4, title: 'Le Cratère du Noyau', bossName: 'Hydre du Core', bossIcon: '🔥', hp: 90000, rewardXP: 700,
+      lore: 'Abdos brûlants sur l’AbCoaster, jambes intenses sous la Smith Machine et souffle d’acier sur le Stair Climber et le Tapis LAROQ 15%.',
+      victoryText: 'Les têtes de l’Hydre tombent une à une ! Ton centre de gravité et tes jambes sont en béton.'
+    },
+    {
+      id: 'ch_5', num: 5, title: 'L’Ascension 7 sur 7', bossName: 'Gardien du Sommet', bossIcon: '⚔️', hp: 130000, rewardXP: 900,
+      lore: 'Le Gardien du Sommet teste ta discipline semaine après semaine : volume maîtrisé, récupération intelligente et nouveaux records PR.',
+      victoryText: 'Tu franchis la porte des Maîtres ! Un dernier adversaire mythique t’attend au sommet.'
+    },
+    {
+      id: 'ch_6', num: 6, title: 'Le Trône du Titan', bossName: 'Titan Primordial', bossIcon: '👑', hp: 200000, rewardXP: 1500,
+      lore: 'L’épreuve ultime. Le Titan Primordial incarne ton propre potentiel maximal. Chaque séance forge ta légende.',
+      victoryText: 'LÉGENDE ACCOMPLIE ! Tu es Maître de la Forge — continue à monter sans limite !'
+    }
+  ];
+
+  const MUSCLES = ['Pectoraux', 'Dos', 'Abdos & Lombaires', 'Jambes', 'Épaules', 'Biceps', 'Triceps', 'Cardio'];
+  const MUSCLE_TIERS = {
+    Pectoraux: { tier: 'HARD', target: 18, color: 'var(--primary)', stat: 'ATK' },
+    Dos: { tier: 'HARD', target: 20, color: 'var(--primary)', stat: 'DEF' },
+    'Abdos & Lombaires': { tier: 'HARD', target: 14, color: 'var(--primary)', stat: 'CORE' },
+    Jambes: { tier: 'INTENSE', target: 12, color: 'var(--chart-2)', stat: 'VIT' },
+    Épaules: { tier: 'MIDDLE', target: 8, color: 'var(--chart-3)', stat: 'TEC' },
+    Biceps: { tier: 'MIDDLE', target: 6, color: 'var(--chart-3)', stat: 'TEC' },
+    Triceps: { tier: 'MIDDLE', target: 6, color: 'var(--chart-3)', stat: 'TEC' },
+    Cardio: { tier: 'MIDDLE', target: 2, color: 'var(--chart-4)', stat: 'VIT' }
+  };
+
+  const DURATION_MODES = [
+    { id: 'short', label: '30–40 min', exLimit: 4, setDelta: -1, restScale: 0.78, desc: 'Express haute densité (3–4 exos clés)' },
+    { id: 'medium', label: '60 min', exLimit: 6, setDelta: 0, restScale: 1.0, desc: 'Équilibre optimal surcharge + volume' },
+    { id: 'long', label: '90–120 min', exLimit: 8, setDelta: 1, restScale: 1.15, desc: 'Grosse séance complète (+1 série & finitions)' }
+  ];
+
+  const EQUIP_CATEGORIES = [
+    'Machines guidées & Smith',
+    'Poulies & Câbles',
+    'Poids du corps & Core',
+    'Cardio',
+    'Récup & Mobilité'
+  ];
+
+  const LOAD_TYPE_LABELS = {
+    guided: 'Charge guidée (plaques / disques)',
+    cable: 'Poulie / Câble',
+    bodyweight: 'Poids du corps',
+    cardio: 'Cardio (minutes / intensité)',
+    recovery: 'Récupération / Gainage'
+  };
+
+  // ============================================================
+  // SVG COMPANION RENDERER (4 Evolution Stages)
+  // ============================================================
+  function renderCompanionSVG(speciesId, stageIndex, sizePx = 112) {
+    const sp = COMPANION_SPECIES[speciesId] || COMPANION_SPECIES.pyrox;
+    const c1 = sp.color;
+    const c2 = sp.accent;
+    const s = Math.max(0, Math.min(3, stageIndex));
+    const auraR = 46 + s * 6;
+    const bodyScale = 0.82 + s * 0.08;
+
+    return `
+      <svg viewBox="0 0 140 140" width="${sizePx}" height="${sizePx}" class="creature-float shrink-0" role="img" aria-label="Compagnon évolutif">
+        <defs>
+          <radialGradient id="cg_${speciesId}_${sizePx}" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="${c1}" stop-opacity="0.3" />
+            <stop offset="100%" stop-color="${c1}" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        <circle cx="70" cy="72" r="${auraR}" fill="url(#cg_${speciesId}_${sizePx})" />
+        ${s >= 2 ? `<path d="M 28 74 L 10 50 L 34 58 Z M 112 74 L 130 50 L 106 58 Z" fill="${c2}" opacity="0.85" />` : ''}
+        ${s >= 3 ? `<path d="M 52 24 L 60 12 L 70 22 L 80 12 L 88 24 L 84 31 L 56 31 Z" fill="${c2}" />` : ''}
+        <g transform="translate(70,76) scale(${bodyScale}) translate(-70,-76)">
+          <ellipse cx="70" cy="116" rx="28" ry="6" fill="var(--foreground)" opacity="0.16" />
+          ${speciesId === 'pyrox'
+            ? `<path d="M 94 94 Q 116 86 112 64 Q 104 72 98 68 Q 104 82 90 88 Z" fill="${c2}" />`
+            : speciesId === 'voltax'
+            ? `<path d="M 94 92 L 112 78 L 104 78 L 120 60 L 100 74 L 107 74 Z" fill="${c2}" />`
+            : `<path d="M 92 94 L 114 86 L 108 98 Z" fill="${c2}" />`}
+          <rect x="51" y="96" width="13" height="17" rx="6" fill="${c1}" />
+          <rect x="76" y="96" width="13" height="17" rx="6" fill="${c1}" />
+          <path d="M ${42 - s * 3} 64 Q 70 ${50 - s * 2} ${98 + s * 3} 64 L ${90 + s} 100 Q 70 106 ${50 - s} 100 Z" fill="${c1}" />
+          <path d="M 53 70 L 70 66 L 87 70 L 82 92 Q 70 96 58 92 Z" fill="var(--card)" opacity="0.9" />
+          <path d="M 70 68 L 70 93 M 56 79 L 84 79" stroke="${c1}" stroke-width="2" opacity="0.55" />
+          ${s >= 1 ? `<circle cx="${40 - s * 2}" cy="69" r="${9 + s}" fill="${c2}" /><circle cx="${100 + s * 2}" cy="69" r="${9 + s}" fill="${c2}" />` : ''}
+          <rect x="${32 - s * 2}" y="70" width="12" height="24" rx="6" fill="${c1}" />
+          <rect x="${96 + s * 2}" y="70" width="12" height="24" rx="6" fill="${c1}" />
+          <rect x="48" y="34" width="44" height="34" rx="14" fill="${c1}" />
+          ${s >= 1
+            ? `<path d="M 52 38 L 44 22 L 60 34 Z M 88 38 L 96 22 L 80 34 Z" fill="${c2}" />`
+            : `<path d="M 65 34 L 70 24 L 75 34 Z" fill="${c2}" />`}
+          <ellipse cx="60" cy="50" rx="4.2" ry="${s >= 2 ? 3.2 : 4.5}" fill="var(--background)" />
+          <ellipse cx="80" cy="50" rx="4.2" ry="${s >= 2 ? 3.2 : 4.5}" fill="var(--background)" />
+          <circle cx="61" cy="50" r="2" fill="var(--foreground)" />
+          <circle cx="81" cy="50" r="2" fill="var(--foreground)" />
+          ${s >= 2 ? `<path d="M 54 45 L 65 48 M 86 45 L 75 48" stroke="var(--background)" stroke-width="2" stroke-linecap="round" />` : ''}
+          <path d="M 64 59 Q 70 63 76 59" fill="none" stroke="var(--background)" stroke-width="2" stroke-linecap="round" />
+        </g>
+      </svg>
+    `;
+  }
+
+  // ============================================================
+  // DEFAULT CATALOG (USER'S 13 REAL MACHINES + 48 EXERCISES)
+  // ============================================================
+  function createDefaultEquipment() {
+    return [
+      { id: 'eq_smith', name: 'Smith Machine (Barre guidée) + Banc inclinable', category: 'Machines guidées & Smith', loadType: 'guided', stepKg: 2.5, available: true, seatNote: 'Incliné 30° haut de pecs, plat couché, squat & rowing lourd.', photo: null },
+      { id: 'eq_inspire', name: 'Double Poulie Vis-à-Vis INSPIRE', category: 'Poulies & Câbles', loadType: 'cable', stepKg: 2.5, available: true, seatNote: 'Écartés 3 angles, pullover dos, tirages, bras & woodchopper.', photo: null },
+      { id: 'eq_multigym', name: 'Station Multifonction (Pec-Deck / Tirage / Leg Ext)', category: 'Machines guidées & Smith', loadType: 'guided', stepKg: 5, available: true, seatNote: 'Presse pecs, Pec-Deck, poulie haute/basse et Leg Extension.', photo: null },
+      { id: 'eq_bh_tower', name: 'Chaise Romaine BH (Tractions / Dips / Abdos)', category: 'Poids du corps & Core', loadType: 'bodyweight', stepKg: 2.5, available: true, seatNote: 'Tractions V-taper, Dips pecs penchés, relevés de jambes.', photo: null },
+      { id: 'eq_abcoaster', name: 'AbCoaster (Abdos sur rail courbé)', category: 'Poids du corps & Core', loadType: 'bodyweight', stepKg: 2.5, available: true, seatNote: 'Siège face (droit) ou pivoté (obliques). Disques possibles sur les côtés.', photo: null },
+      { id: 'eq_hyperext', name: 'Banc à Lombaires 45° (Hyperextension)', category: 'Poids du corps & Core', loadType: 'bodyweight', stepKg: 2.5, available: true, seatNote: 'Coussins sous les hanches pour renforcer lombaires & fessiers.', photo: null },
+      { id: 'eq_swissball', name: 'Poids du corps / Tapis / Swiss Ball', category: 'Poids du corps & Core', loadType: 'bodyweight', stepKg: 2.5, available: true, seatNote: 'Gainage, pompes et leg curl ischios au ballon.', photo: null },
+      { id: 'eq_treadmill', name: 'Tapis de course LAROQ (GTS9-LED)', category: 'Cardio', loadType: 'cardio', stepKg: 0.5, available: true, seatNote: 'Inclinaison jusqu’à 15% (ex : 6,0 km/h @ 15%).', photo: null },
+      { id: 'eq_stair', name: 'Escalier / Stair Climber', category: 'Cardio', loadType: 'cardio', stepKg: 1, available: true, seatNote: 'Cardio + fessiers/cuisses sans tenir les barres.', photo: null },
+      { id: 'eq_concept2', name: 'Rameur Concept2', category: 'Cardio', loadType: 'cardio', stepKg: 1, available: true, seatNote: 'Damper 4–6, renforce endurance du dos et souffle.', photo: null },
+      { id: 'eq_elliptical', name: 'Vélo Elliptique LAROQ', category: 'Cardio', loadType: 'cardio', stepKg: 1, available: true, seatNote: 'Récupération active sans impact.', photo: null },
+      { id: 'eq_bike', name: 'Vélo de Biking CARE (Spinning)', category: 'Cardio', loadType: 'cardio', stepKg: 1, available: true, seatNote: 'Endurance ou fractionné.', photo: null },
+      { id: 'eq_vibplate', name: 'Plateforme Vibrante (KineSlim)', category: 'Récup & Mobilité', loadType: 'recovery', stepKg: 1, available: true, seatNote: 'Échauffement, gainage vibrant ou récup.', photo: null }
+    ];
+  }
+
+  function createDefaultExercises() {
+    return [
+      { id: 'ex_smith_incline', name: 'Développé incliné 30° (Smith Machine)', muscle: 'Pectoraux', subzone: 'Haut de pecs', equipmentId: 'eq_smith', type: 'weighted', defaultRestSec: 120, cue: 'Banc 30°, descente 2–3s jusqu’en haut des pecs, omoplates serrées' },
+      { id: 'ex_smith_bench', name: 'Développé couché (Smith Machine)', muscle: 'Pectoraux', subzone: 'Masse globale', equipmentId: 'eq_smith', type: 'weighted', defaultRestSec: 120, cue: 'Banc plat centré, cage thoracique haute' },
+      { id: 'ex_multi_press', name: 'Presse pectoraux assise (Station)', muscle: 'Pectoraux', subzone: 'Épaisseur', equipmentId: 'eq_multigym', type: 'weighted', defaultRestSec: 90, cue: 'Épaules basses, contraction volontaire des pecs' },
+      { id: 'ex_bh_dips', name: 'Dips buste penché (Chaise BH)', muscle: 'Pectoraux', subzone: 'Bas & volume', equipmentId: 'eq_bh_tower', type: 'bodyweight', defaultRestSec: 105, cue: 'Buste incliné ~30° vers l’avant pour cibler pecs massifs' },
+      { id: 'ex_pec_deck', name: 'Pec Deck / Butterfly (Station)', muscle: 'Pectoraux', subzone: 'Milieu & congestion', equipmentId: 'eq_multigym', type: 'weighted', defaultRestSec: 75, cue: 'Pause 1s en contraction maximale devant le sternum' },
+      { id: 'ex_inspire_fly_low', name: 'Écartés poulies basses vers haut (INSPIRE)', muscle: 'Pectoraux', subzone: 'Haut de pecs', equipmentId: 'eq_inspire', type: 'weighted', defaultRestSec: 60, cue: 'Ramène vers les clavicules, tension constante' },
+      { id: 'ex_inspire_fly', name: 'Écartés poulies vis-à-vis milieu (INSPIRE)', muscle: 'Pectoraux', subzone: 'Milieu pecs', equipmentId: 'eq_inspire', type: 'weighted', defaultRestSec: 60, cue: 'Étirement maîtrisé et convergence complète' },
+      { id: 'ex_inspire_fly_high', name: 'Écartés poulies hautes vers bas (INSPIRE)', muscle: 'Pectoraux', subzone: 'Bas de pecs', equipmentId: 'eq_inspire', type: 'weighted', defaultRestSec: 60, cue: 'Croise légèrement devant le bas du nombril' },
+      { id: 'ex_inspire_press', name: 'Développé convergent debout poulies (INSPIRE)', muscle: 'Pectoraux', subzone: 'Convergence', equipmentId: 'eq_inspire', type: 'weighted', defaultRestSec: 75, cue: 'Rapproche les poignées en fin de poussée' },
+      { id: 'ex_pushups', name: 'Pompes amplitude complète (Poignées BH)', muscle: 'Pectoraux', subzone: 'Finisher', equipmentId: 'eq_swissball', type: 'bodyweight', defaultRestSec: 60, cue: 'Finition jusqu’à l’échec technique' },
+
+      { id: 'ex_bh_pullups', name: 'Tractions pronation large (Chaise BH)', muscle: 'Dos', subzone: 'Largeur V-taper', equipmentId: 'eq_bh_tower', type: 'bodyweight', defaultRestSec: 120, cue: 'Abaisse les épaules puis tire les coudes vers les hanches' },
+      { id: 'ex_bh_chinups', name: 'Tractions supination (Chaise BH)', muscle: 'Dos', subzone: 'Dorsal & Biceps', equipmentId: 'eq_bh_tower', type: 'bodyweight', defaultRestSec: 120, cue: 'Amplitude complète, poitrine vers la barre' },
+      { id: 'ex_multi_latpull', name: 'Tirage vertical poitrine (Station)', muscle: 'Dos', subzone: 'Largeur', equipmentId: 'eq_multigym', type: 'weighted', defaultRestSec: 90, cue: 'Barre aux clavicules, contrôle 2s en remontant' },
+      { id: 'ex_inspire_lat', name: 'Tirage vertical unilatéral à genoux (INSPIRE)', muscle: 'Dos', subzone: 'Grand dorsal', equipmentId: 'eq_inspire', type: 'weighted', defaultRestSec: 75, cue: 'Un bras à la fois, coude collé à la hanche' },
+      { id: 'ex_inspire_pullover', name: 'Pullover bras tendus poulie haute (INSPIRE)', muscle: 'Dos', subzone: 'Isolation dorsal', equipmentId: 'eq_inspire', type: 'weighted', defaultRestSec: 60, cue: 'Tire vers les cuisses bras quasi tendus — isolation pure !' },
+      { id: 'ex_smith_row', name: 'Rowing buste penché lourd (Smith Machine)', muscle: 'Dos', subzone: 'Épaisseur totale', equipmentId: 'eq_smith', type: 'weighted', defaultRestSec: 105, cue: 'Dos plat à 45°, tire vers le bas du ventre' },
+      { id: 'ex_inspire_row', name: 'Tirage horizontal bilatéral poulies (INSPIRE)', muscle: 'Dos', subzone: 'Épaisseur milieu', equipmentId: 'eq_inspire', type: 'weighted', defaultRestSec: 90, cue: 'Étire les omoplates devant, serre fort 1s derrière' },
+      { id: 'ex_inspire_1arm_row', name: 'Rowing unilatéral poulie (INSPIRE)', muscle: 'Dos', subzone: 'Épaisseur & symétrie', equipmentId: 'eq_inspire', type: 'weighted', defaultRestSec: 60, cue: 'Tire le coude vers la hanche, contrôle l’étirement' },
+      { id: 'ex_multi_lowrow', name: 'Rowing assis poulie basse (Station)', muscle: 'Dos', subzone: 'Épaisseur', equipmentId: 'eq_multigym', type: 'weighted', defaultRestSec: 90, cue: 'Poitrine sortie, coudes serrés au corps' },
+      { id: 'ex_smith_shrugs', name: 'Shrugs trapèzes (Smith Machine)', muscle: 'Dos', subzone: 'Trapèzes sup.', equipmentId: 'eq_smith', type: 'weighted', defaultRestSec: 60, cue: 'Monte verticalement, bloque 1s en haut' },
+
+      { id: 'ex_abcoaster_front', name: 'AbCoaster — Crunch glissé droit', muscle: 'Abdos & Lombaires', subzone: 'Grand droit', equipmentId: 'eq_abcoaster', type: 'bodyweight', defaultRestSec: 60, cue: 'Enroule le bassin vers les côtes sans tirer avec les bras' },
+      { id: 'ex_abcoaster_oblique', name: 'AbCoaster — Obliques (siège pivoté)', muscle: 'Abdos & Lombaires', subzone: 'Obliques', equipmentId: 'eq_abcoaster', type: 'bodyweight', defaultRestSec: 60, cue: 'Contrôle total sur le rail, alterne gauche et droite' },
+      { id: 'ex_bh_legraise', name: 'Relevés de jambes / genoux (Chaise BH)', muscle: 'Abdos & Lombaires', subzone: 'Bas des abdos', equipmentId: 'eq_bh_tower', type: 'bodyweight', defaultRestSec: 60, cue: 'Enroule le bas du dos en haut, zéro balancier' },
+      { id: 'ex_inspire_woodchop', name: 'Woodchopper / Rotation poulie (INSPIRE)', muscle: 'Abdos & Lombaires', subzone: 'Obliques & gainage', equipmentId: 'eq_inspire', type: 'weighted', defaultRestSec: 60, cue: 'Rotation puissante et contrôlée du tronc' },
+      { id: 'ex_inspire_crunch', name: 'Crunch poulie haute à genoux (INSPIRE)', muscle: 'Abdos & Lombaires', subzone: 'Abdos chargés', equipmentId: 'eq_inspire', type: 'weighted', defaultRestSec: 60, cue: 'Hanches fixes, enroule la colonne en expirant fort' },
+      { id: 'ex_hyperext_back', name: 'Extensions lombaires 45° (Banc lombaire)', muscle: 'Abdos & Lombaires', subzone: 'Lombaires & posture', equipmentId: 'eq_hyperext', type: 'bodyweight', defaultRestSec: 60, cue: 'Monte jusqu’à l’alignement, contracte dos & fessiers' },
+      { id: 'ex_vib_plank', name: 'Gainage planche (Sol / Plateforme vibrante)', muscle: 'Abdos & Lombaires', subzone: 'Transverse', equipmentId: 'eq_vibplate', type: 'cardio', defaultRestSec: 45, cue: 'Durée en min — corps ultra gainé', metricLabel: 'Intensité', durationLabel: 'Durée (min)' },
+
+      { id: 'ex_smith_squat', name: 'Squat guidé (Smith Machine)', muscle: 'Jambes', subzone: 'Quadriceps & Fessiers', equipmentId: 'eq_smith', type: 'weighted', defaultRestSec: 120, cue: 'Pieds légèrement avancés, amplitude complète' },
+      { id: 'ex_smith_rdl', name: 'Soulevé de terre jambes tendues (Smith)', muscle: 'Jambes', subzone: 'Ischios & Fessiers', equipmentId: 'eq_smith', type: 'weighted', defaultRestSec: 105, cue: 'Hanches vers l’arrière, fort étirement ischios' },
+      { id: 'ex_multi_legext', name: 'Leg Extension (Station)', muscle: 'Jambes', subzone: 'Quadriceps', equipmentId: 'eq_multigym', type: 'weighted', defaultRestSec: 75, cue: 'Pause 1s jambe tendue, descente 2s' },
+      { id: 'ex_smith_lunge', name: 'Fentes bulgares / statiques (Smith)', muscle: 'Jambes', subzone: 'Unilatéral', equipmentId: 'eq_smith', type: 'weighted', defaultRestSec: 90, cue: 'Pied arrière sur le banc, buste droit' },
+      { id: 'ex_smith_hipthrust', name: 'Hip Thrust sur banc (Smith Machine)', muscle: 'Jambes', subzone: 'Fessiers', equipmentId: 'eq_smith', type: 'weighted', defaultRestSec: 90, cue: 'Manchon mousse sur la barre, pause 1s en haut' },
+      { id: 'ex_smith_calves', name: 'Mollets debout (Smith Machine)', muscle: 'Jambes', subzone: 'Mollets', equipmentId: 'eq_smith', type: 'weighted', defaultRestSec: 60, cue: 'Pause 1s en bas et en pointe' },
+      { id: 'ex_swiss_legcurl', name: 'Leg Curl ischios (Swiss Ball)', muscle: 'Jambes', subzone: 'Ischios', equipmentId: 'eq_swissball', type: 'bodyweight', defaultRestSec: 60, cue: 'Hanches levées, ramène le ballon avec les talons' },
+
+      { id: 'ex_inspire_latraise', name: 'Élévations latérales poulie basse (INSPIRE)', muscle: 'Épaules', subzone: 'Largeur', equipmentId: 'eq_inspire', type: 'weighted', defaultRestSec: 60, cue: 'Tension constante pour élargir la silhouette' },
+      { id: 'ex_inspire_facepull', name: 'Face Pull poulie haute (INSPIRE)', muscle: 'Épaules', subzone: 'Santé & arrière', equipmentId: 'eq_inspire', type: 'weighted', defaultRestSec: 60, cue: 'Rotation externe vers le front' },
+      { id: 'ex_smith_ohp', name: 'Développé militaire assis (Smith Machine)', muscle: 'Épaules', subzone: 'Global', equipmentId: 'eq_smith', type: 'weighted', defaultRestSec: 90, cue: 'Banc 75–80°, abdos gainés' },
+      { id: 'ex_inspire_reardelt', name: 'Oiseau croisé poulies hautes (INSPIRE)', muscle: 'Épaules', subzone: 'Deltoïde post.', equipmentId: 'eq_inspire', type: 'weighted', defaultRestSec: 60, cue: 'Ouvre en croix sans hausser les épaules' },
+
+      { id: 'ex_inspire_curl', name: 'Curl biceps poulie basse (INSPIRE)', muscle: 'Biceps', equipmentId: 'eq_inspire', type: 'weighted', defaultRestSec: 60, cue: 'Coudes fixes, tension continue' },
+      { id: 'ex_inspire_bayesian', name: 'Curl Bayesian dos à la poulie (INSPIRE)', muscle: 'Biceps', equipmentId: 'eq_inspire', type: 'weighted', defaultRestSec: 60, cue: 'Fort étirement en bas, montée contrôlée' },
+      { id: 'ex_inspire_pushdown', name: 'Extension triceps poulie haute (INSPIRE)', muscle: 'Triceps', equipmentId: 'eq_inspire', type: 'weighted', defaultRestSec: 60, cue: 'Coudes collés au buste' },
+      { id: 'ex_inspire_overhead', name: 'Extension triceps au-dessus tête (INSPIRE)', muscle: 'Triceps', equipmentId: 'eq_inspire', type: 'weighted', defaultRestSec: 60, cue: 'Étire la longue portion du triceps' },
+      { id: 'ex_multi_triceps', name: 'Pushdown triceps barre haute (Station)', muscle: 'Triceps', equipmentId: 'eq_multigym', type: 'weighted', defaultRestSec: 60, cue: 'Avant-bras seuls en mouvement' },
+
+      { id: 'ex_tread_incline', name: 'Marche inclinée (Tapis LAROQ 15%)', muscle: 'Cardio', equipmentId: 'eq_treadmill', type: 'cardio', defaultRestSec: 60, cue: 'Inclinaison 15% à 6,0 km/h sans tenir les poignées', metricLabel: 'Vitesse (km/h)', durationLabel: 'Durée (min)' },
+      { id: 'ex_stair_climb', name: 'Montée d’escaliers (Stair Climber)', muscle: 'Cardio', equipmentId: 'eq_stair', type: 'cardio', defaultRestSec: 60, cue: 'Posture droite, augmente niveau ou durée', metricLabel: 'Niveau', durationLabel: 'Durée (min)' },
+      { id: 'ex_concept2_row', name: 'Rameur Endurance / 2000m (Concept2)', muscle: 'Cardio', equipmentId: 'eq_concept2', type: 'cardio', defaultRestSec: 90, cue: 'Cardio + endurance dos', metricLabel: 'Watts / Niv', durationLabel: 'Durée (min)' },
+      { id: 'ex_elliptical_z2', name: 'Elliptique Zone 2 (LAROQ)', muscle: 'Cardio', equipmentId: 'eq_elliptical', type: 'cardio', defaultRestSec: 60, cue: 'Récup active sans impact', metricLabel: 'Niveau', durationLabel: 'Durée (min)' },
+      { id: 'ex_bike_care', name: 'Vélo Biking / Spinning (CARE)', muscle: 'Cardio', equipmentId: 'eq_bike', type: 'cardio', defaultRestSec: 60, cue: 'Endurance ou fractionné', metricLabel: 'Résistance', durationLabel: 'Durée (min)' }
+    ];
+  }
+
+  function createDefaultTemplates() {
+    return [
+      {
+        id: 'tpl_pecs_abdos_a', daySlot: 1, tag: '🔥 HARD Pecs + Abdos', name: 'Pecs Massifs A + Abdos Acier (Triceps léger)', focus: 'Haut de pecs Smith, Dips BH, AbCoaster & finition triceps',
+        exercises: [
+          { exerciseId: 'ex_smith_incline', targetSets: 4, repMin: 6, repMax: 10, restSec: 120 },
+          { exerciseId: 'ex_smith_bench', targetSets: 4, repMin: 8, repMax: 12, restSec: 120 },
+          { exerciseId: 'ex_bh_dips', targetSets: 3, repMin: 8, repMax: 12, restSec: 105 },
+          { exerciseId: 'ex_inspire_fly_low', targetSets: 3, repMin: 12, repMax: 15, restSec: 60 },
+          { exerciseId: 'ex_abcoaster_front', targetSets: 4, repMin: 15, repMax: 20, restSec: 60 },
+          { exerciseId: 'ex_inspire_pushdown', targetSets: 2, repMin: 10, repMax: 14, restSec: 60 },
+          { exerciseId: 'ex_inspire_crunch', targetSets: 3, repMin: 12, repMax: 16, restSec: 60 }
+        ]
+      },
+      {
+        id: 'tpl_dos_abdos_a', daySlot: 2, tag: '🔥 HARD Dos + Abdos', name: 'Dos Largeur V-Taper A + Core (Biceps léger)', focus: 'Tractions BH, Tirage vertical, Pullover INSPIRE & Relevés jambes',
+        exercises: [
+          { exerciseId: 'ex_bh_pullups', targetSets: 4, repMin: 6, repMax: 10, restSec: 120 },
+          { exerciseId: 'ex_multi_latpull', targetSets: 4, repMin: 8, repMax: 12, restSec: 90 },
+          { exerciseId: 'ex_inspire_row', targetSets: 3, repMin: 10, repMax: 12, restSec: 90 },
+          { exerciseId: 'ex_inspire_pullover', targetSets: 3, repMin: 12, repMax: 16, restSec: 60 },
+          { exerciseId: 'ex_bh_legraise', targetSets: 4, repMin: 12, repMax: 16, restSec: 60 },
+          { exerciseId: 'ex_inspire_bayesian', targetSets: 2, repMin: 10, repMax: 14, restSec: 60 },
+          { exerciseId: 'ex_inspire_facepull', targetSets: 3, repMin: 15, repMax: 20, restSec: 60 }
+        ]
+      },
+      {
+        id: 'tpl_jambes_intense', daySlot: 3, tag: '⚡ INTENSE Jambes + Core', name: 'Jambes Intenses + Obliques & Lombaires', focus: 'Squat & RDL Smith, Leg Ext Station, AbCoaster obliques & 45°',
+        exercises: [
+          { exerciseId: 'ex_smith_squat', targetSets: 4, repMin: 8, repMax: 12, restSec: 120 },
+          { exerciseId: 'ex_smith_rdl', targetSets: 4, repMin: 8, repMax: 12, restSec: 105 },
+          { exerciseId: 'ex_multi_legext', targetSets: 3, repMin: 12, repMax: 15, restSec: 75 },
+          { exerciseId: 'ex_abcoaster_oblique', targetSets: 3, repMin: 15, repMax: 20, restSec: 60 },
+          { exerciseId: 'ex_smith_lunge', targetSets: 3, repMin: 10, repMax: 12, restSec: 90 },
+          { exerciseId: 'ex_hyperext_back', targetSets: 3, repMin: 12, repMax: 15, restSec: 60 },
+          { exerciseId: 'ex_smith_calves', targetSets: 3, repMin: 12, repMax: 16, restSec: 60 }
+        ]
+      },
+      {
+        id: 'tpl_pecs_b', daySlot: 4, tag: '🔥 HARD Pecs B + Épaules', name: 'Pecs Congestion B + Épaules Middle & Abdos', focus: 'Presse Station, Incliné Smith, Pec-Deck, INSPIRE & Épaules',
+        exercises: [
+          { exerciseId: 'ex_multi_press', targetSets: 4, repMin: 10, repMax: 14, restSec: 90 },
+          { exerciseId: 'ex_smith_incline', targetSets: 3, repMin: 10, repMax: 12, restSec: 90 },
+          { exerciseId: 'ex_pec_deck', targetSets: 3, repMin: 12, repMax: 16, restSec: 75 },
+          { exerciseId: 'ex_inspire_fly_high', targetSets: 3, repMin: 12, repMax: 16, restSec: 60 },
+          { exerciseId: 'ex_inspire_latraise', targetSets: 3, repMin: 14, repMax: 18, restSec: 60 },
+          { exerciseId: 'ex_inspire_woodchop', targetSets: 3, repMin: 12, repMax: 16, restSec: 60 },
+          { exerciseId: 'ex_multi_triceps', targetSets: 2, repMin: 12, repMax: 15, restSec: 60 }
+        ]
+      },
+      {
+        id: 'tpl_dos_b', daySlot: 5, tag: '🔥 HARD Dos B + Bras', name: 'Dos Épaisseur B + Bras Middle & Lombaires', focus: 'Rowing lourd Smith, Tirage bas, Unilatéral INSPIRE & Bras',
+        exercises: [
+          { exerciseId: 'ex_smith_row', targetSets: 4, repMin: 8, repMax: 12, restSec: 105 },
+          { exerciseId: 'ex_multi_lowrow', targetSets: 3, repMin: 10, repMax: 12, restSec: 90 },
+          { exerciseId: 'ex_inspire_lat', targetSets: 3, repMin: 10, repMax: 14, restSec: 75 },
+          { exerciseId: 'ex_inspire_1arm_row', targetSets: 3, repMin: 10, repMax: 14, restSec: 60 },
+          { exerciseId: 'ex_inspire_curl', targetSets: 3, repMin: 10, repMax: 14, restSec: 60 },
+          { exerciseId: 'ex_inspire_overhead', targetSets: 2, repMin: 10, repMax: 14, restSec: 60 },
+          { exerciseId: 'ex_hyperext_back', targetSets: 3, repMin: 12, repMax: 15, restSec: 60 }
+        ]
+      },
+      {
+        id: 'tpl_rappel_hard', daySlot: 6, tag: '🔥 Rappel Pecs/Dos/Abdos', name: 'Rappel Pump Pecs / Dos / Abdos + Bras léger', focus: 'Tension continue zéro fatigue nerveuse — idéal 35–60 min',
+        exercises: [
+          { exerciseId: 'ex_inspire_fly', targetSets: 3, repMin: 12, repMax: 16, restSec: 60 },
+          { exerciseId: 'ex_inspire_pullover', targetSets: 3, repMin: 12, repMax: 16, restSec: 60 },
+          { exerciseId: 'ex_abcoaster_front', targetSets: 4, repMin: 16, repMax: 22, restSec: 60 },
+          { exerciseId: 'ex_inspire_reardelt', targetSets: 3, repMin: 14, repMax: 18, restSec: 60 },
+          { exerciseId: 'ex_inspire_curl', targetSets: 2, repMin: 12, repMax: 15, restSec: 60 },
+          { exerciseId: 'ex_inspire_pushdown', targetSets: 2, repMin: 12, repMax: 15, restSec: 60 }
+        ]
+      },
+      {
+        id: 'tpl_cardio_core', daySlot: 7, tag: '❤️ Cardio & Abdos (J7)', name: 'Cardio Métabolique & Core (Récup Active)', focus: 'Tapis LAROQ 15%, Stair Climber, Concept2 & Abdos',
+        exercises: [
+          { exerciseId: 'ex_tread_incline', targetSets: 1, repMin: 20, repMax: 30, restSec: 60 },
+          { exerciseId: 'ex_abcoaster_oblique', targetSets: 3, repMin: 15, repMax: 20, restSec: 60 },
+          { exerciseId: 'ex_stair_climb', targetSets: 1, repMin: 10, repMax: 15, restSec: 60 },
+          { exerciseId: 'ex_vib_plank', targetSets: 2, repMin: 1.5, repMax: 2, restSec: 45 },
+          { exerciseId: 'ex_concept2_row', targetSets: 1, repMin: 10, repMax: 15, restSec: 60 }
+        ]
+      }
+    ];
+  }
+
+  function createDefaultGoals() {
+    return [
+      { id: 'goal_incline', title: 'Développé incliné Smith → 70 kg (1RM est.)', exerciseId: 'ex_smith_incline', metric: 'e1rm', targetValue: 70, unit: 'kg', xpReward: 250 },
+      { id: 'goal_pullups', title: 'Tractions pronation BH → 12 reps strictes', exerciseId: 'ex_bh_pullups', metric: 'maxReps', targetValue: 12, unit: 'reps', xpReward: 250 },
+      { id: 'goal_row', title: 'Rowing buste penché Smith → 75 kg (1RM est.)', exerciseId: 'ex_smith_row', metric: 'e1rm', targetValue: 75, unit: 'kg', xpReward: 220 },
+      { id: 'goal_abcoaster', title: 'AbCoaster droit → 25 reps propres', exerciseId: 'ex_abcoaster_front', metric: 'maxReps', targetValue: 25, unit: 'reps', xpReward: 180 },
+      { id: 'goal_squat', title: 'Squat Smith Machine → 85 kg (1RM est.)', exerciseId: 'ex_smith_squat', metric: 'e1rm', targetValue: 85, unit: 'kg', xpReward: 220 },
+      { id: 'goal_tread', title: 'Tapis LAROQ 15% → 30 min en continu', exerciseId: 'ex_tread_incline', metric: 'maxReps', targetValue: 30, unit: 'min', xpReward: 180 }
+    ];
+  }
+
+  function createDemoWorkouts() {
+    return [
+      {
+        id: 'wk_demo_1', date: isoDaysAgo(8), name: 'Pecs Massifs A + Abdos Acier (Triceps léger)', durationSec: 3300, notes: 'Première offensive contre le Golem !', xpEarned: 260,
+        exercises: [
+          { exerciseId: 'ex_smith_incline', sets: [{ weight: 45, reps: 10, rpe: 8, done: true }, { weight: 45, reps: 9, rpe: 8.5, done: true }, { weight: 45, reps: 9, rpe: 9, done: true }, { weight: 45, reps: 8, rpe: 9, done: true }] },
+          { exerciseId: 'ex_smith_bench', sets: [{ weight: 55, reps: 10, rpe: 8, done: true }, { weight: 55, reps: 9, rpe: 8.5, done: true }, { weight: 55, reps: 8, rpe: 9, done: true }] },
+          { exerciseId: 'ex_abcoaster_front', sets: [{ weight: 0, reps: 16, rpe: 8, done: true }, { weight: 0, reps: 16, rpe: 8.5, done: true }, { weight: 0, reps: 15, rpe: 9, done: true }, { weight: 0, reps: 15, rpe: 9, done: true }] },
+          { exerciseId: 'ex_inspire_pushdown', sets: [{ weight: 17.5, reps: 12, rpe: 8, done: true }, { weight: 17.5, reps: 12, rpe: 8.5, done: true }] }
+        ]
+      },
+      {
+        id: 'wk_demo_2', date: isoDaysAgo(6), name: 'Dos Largeur V-Taper A + Core (Biceps léger)', durationSec: 3180, notes: 'Tractions propres + Pullover INSPIRE.', xpEarned: 255,
+        exercises: [
+          { exerciseId: 'ex_bh_pullups', sets: [{ weight: 0, reps: 7, rpe: 8, done: true }, { weight: 0, reps: 7, rpe: 8.5, done: true }, { weight: 0, reps: 6, rpe: 9, done: true }] },
+          { exerciseId: 'ex_multi_latpull', sets: [{ weight: 45, reps: 10, rpe: 8, done: true }, { weight: 45, reps: 10, rpe: 8.5, done: true }, { weight: 45, reps: 9, rpe: 9, done: true }] },
+          { exerciseId: 'ex_inspire_pullover', sets: [{ weight: 17.5, reps: 14, rpe: 8, done: true }, { weight: 17.5, reps: 14, rpe: 8.5, done: true }, { weight: 17.5, reps: 13, rpe: 9, done: true }] },
+          { exerciseId: 'ex_bh_legraise', sets: [{ weight: 0, reps: 14, rpe: 8, done: true }, { weight: 0, reps: 13, rpe: 8.5, done: true }, { weight: 0, reps: 12, rpe: 9, done: true }] },
+          { exerciseId: 'ex_inspire_bayesian', sets: [{ weight: 12.5, reps: 12, rpe: 8, done: true }, { weight: 12.5, reps: 11, rpe: 8.5, done: true }] }
+        ]
+      },
+      {
+        id: 'wk_demo_3', date: isoDaysAgo(4), name: 'Jambes Intenses + Obliques & Lombaires', durationSec: 2940, notes: 'Bon Squat Smith + obliques AbCoaster.', xpEarned: 245,
+        exercises: [
+          { exerciseId: 'ex_smith_squat', sets: [{ weight: 55, reps: 10, rpe: 8, done: true }, { weight: 55, reps: 10, rpe: 8, done: true }, { weight: 55, reps: 9, rpe: 8.5, done: true }, { weight: 55, reps: 9, rpe: 9, done: true }] },
+          { exerciseId: 'ex_smith_rdl', sets: [{ weight: 50, reps: 10, rpe: 8, done: true }, { weight: 50, reps: 10, rpe: 8.5, done: true }, { weight: 50, reps: 10, rpe: 8.5, done: true }] },
+          { exerciseId: 'ex_multi_legext', sets: [{ weight: 40, reps: 12, rpe: 8, done: true }, { weight: 40, reps: 12, rpe: 8.5, done: true }, { weight: 40, reps: 11, rpe: 9, done: true }] },
+          { exerciseId: 'ex_abcoaster_oblique', sets: [{ weight: 0, reps: 16, rpe: 8, done: true }, { weight: 0, reps: 16, rpe: 8.5, done: true }, { weight: 0, reps: 15, rpe: 9, done: true }] }
+        ]
+      },
+      {
+        id: 'wk_demo_4', date: isoDaysAgo(2), name: 'Pecs Massifs A + Abdos Acier (Triceps léger)', durationSec: 3420, notes: 'PR sur l’incliné 50 kg et l’AbCoaster 19 reps !', xpEarned: 315,
+        exercises: [
+          { exerciseId: 'ex_smith_incline', sets: [{ weight: 50, reps: 10, rpe: 8, done: true, isPR: true }, { weight: 50, reps: 9, rpe: 8.5, done: true }, { weight: 50, reps: 9, rpe: 9, done: true }, { weight: 50, reps: 8, rpe: 9, done: true }] },
+          { exerciseId: 'ex_smith_bench', sets: [{ weight: 57.5, reps: 10, rpe: 8, done: true, isPR: true }, { weight: 57.5, reps: 9, rpe: 8.5, done: true }, { weight: 57.5, reps: 9, rpe: 9, done: true }] },
+          { exerciseId: 'ex_abcoaster_front', sets: [{ weight: 0, reps: 19, rpe: 8, done: true, isPR: true }, { weight: 0, reps: 18, rpe: 8.5, done: true }, { weight: 0, reps: 18, rpe: 9, done: true }, { weight: 0, reps: 16, rpe: 9, done: true }] },
+          { exerciseId: 'ex_tread_incline', sets: [{ weight: 6.0, reps: 20, rpe: 7.5, done: true }] }
+        ]
+      }
+    ];
+  }
+
+  function createDemoBodyLogs() {
+    return [
+      { id: 'bl_1', date: isoDaysAgo(14), weightKg: 76.2, energy: 4, note: 'Début de l’aventure' },
+      { id: 'bl_2', date: isoDaysAgo(7), weightKg: 76.5, energy: 4, note: 'Bonne congestion' },
+      { id: 'bl_3', date: isoDaysAgo(1), weightKg: 76.8, energy: 5, note: 'Prêt pour le Boss !' }
+    ];
+  }
+
+  function createInitialState(withDemo = true) {
+    return {
+      equipment: createDefaultEquipment(),
+      exercises: createDefaultExercises(),
+      templates: createDefaultTemplates(),
+      goals: createDefaultGoals(),
+      workouts: withDemo ? createDemoWorkouts() : [],
+      bodyLogs: withDemo ? createDemoBodyLogs() : [],
+      progressPhotos: [], // [{ id, date, pose, workoutId, workoutName, weightKg, level, note }]
+      activeWorkout: null,
+      rpg: { species: 'pyrox', companionNickname: '' },
+      settings: {
+        weeklyGoal: 6,
+        defaultRestSec: 90,
+        preferredDuration: 'medium',
+        soundEnabled: true,
+        theme: 'dark',
+        isDemoData: withDemo
+      }
+    };
+  }
+
+  // ============================================================
+  // STATE & UI STATE
+  // ============================================================
+  let state = loadState() || createInitialState(true);
+  if (!state.rpg) state.rpg = { species: 'pyrox', companionNickname: '' };
+  if (!state.goals) state.goals = createDefaultGoals();
+  if (!state.progressPhotos) state.progressPhotos = [];
+  if (!state.settings.preferredDuration) state.settings.preferredDuration = 'medium';
+  if (!state.settings.theme) state.settings.theme = 'dark';
+  applyTheme(state.settings.theme);
+
+  const ui = {
+    tab: state.activeWorkout ? 'workout' : 'adventure',
+    equipCategory: 'Toutes',
+    exMuscleFilter: 'Tous',
+    exOnlyAvailable: true,
+    exSearch: '',
+    progExerciseId: state.exercises[0]?.id || '',
+    progMetric: 'e1rm',
+    photoPoseFilter: 'Toutes',
+    compareBeforeId: '',
+    compareAfterId: '',
+    compareSplit: 50,
+    bossShake: false,
+    restTimer: { running: false, remaining: 0, total: 90, intervalId: null },
+    elapsedIntervalId: null
+  };
+
+  function persist() { saveState(state); }
+
+  // ============================================================
+  // RPG & ANALYTICS ENGINE
+  // ============================================================
+  function getEquipmentById(id) { return state.equipment.find(e => e.id === id); }
+  function getExerciseById(id) { return state.exercises.find(e => e.id === id); }
+  function getDurationMode(id) { return DURATION_MODES.find(d => d.id === id) || DURATION_MODES[1]; }
+  function isExerciseAvailable(ex) { const eq = getEquipmentById(ex.equipmentId); return eq ? !!eq.available : true; }
+
+  function calcSetBossDamage(exerciseId, setObj) {
+    if (!setObj || setObj.done === false) return 0;
+    const ex = getExerciseById(exerciseId);
+    const w = Number(setObj.weight) || 0;
+    const r = Number(setObj.reps) || 0;
+    if (r <= 0) return 0;
+    let dmg = ex && ex.type === 'cardio' ? Math.round(r * 160) : ex && ex.type === 'bodyweight' ? Math.round(220 + r * 14 + w * r) : Math.round(w * r);
+    if (setObj.isPR) dmg = Math.round(dmg * 1.5 + 500);
+    return Math.max(50, dmg);
+  }
+
+  function calcWorkoutBossDamage(wk) {
+    let total = 0;
+    for (const e of wk.exercises || []) for (const s of e.sets || []) total += calcSetBossDamage(e.exerciseId, s);
+    return total;
+  }
+
+  function getCampaignProgress() {
+    let totalDmg = state.workouts.reduce((acc, w) => acc + calcWorkoutBossDamage(w), 0);
+    if (state.activeWorkout) totalDmg += calcWorkoutBossDamage(state.activeWorkout);
+    let remaining = totalDmg, currentIdx = 0, defeatedCount = 0, bossBonusXP = 0;
+    for (let i = 0; i < STORY_CHAPTERS.length; i++) {
+      const ch = STORY_CHAPTERS[i];
+      if (remaining >= ch.hp) {
+        remaining -= ch.hp;
+        defeatedCount++;
+        bossBonusXP += ch.rewardXP;
+        currentIdx = Math.min(STORY_CHAPTERS.length - 1, i + 1);
+      } else { currentIdx = i; break; }
+    }
+    const allCleared = defeatedCount >= STORY_CHAPTERS.length;
+    const chapter = STORY_CHAPTERS[currentIdx];
+    const bossHpLeft = allCleared ? 0 : Math.max(0, chapter.hp - remaining);
+    const bossHpPct = allCleared ? 0 : Math.round((bossHpLeft / chapter.hp) * 100);
+    return { totalDmg, chapter, currentIdx, defeatedCount, bossHpLeft, bossHpPct, allCleared, bossBonusXP };
+  }
+
+  function getGoalCurrentValue(goal) {
+    const hist = getExerciseHistory(goal.exerciseId);
+    if (!hist.length) return 0;
+    if (goal.metric === 'e1rm') return Math.max(...hist.map(h => h.maxE1RM));
+    if (goal.metric === 'maxWeight') return Math.max(...hist.map(h => h.maxWeight));
+    if (goal.metric === 'maxReps') return Math.max(...hist.map(h => h.maxReps));
+    return Math.max(...hist.map(h => h.volume));
+  }
+
+  function computeTotalXP() {
+    let xp = 0;
+    for (const wk of state.workouts) {
+      if (typeof wk.xpEarned === 'number') xp += wk.xpEarned;
+      else {
+        const sets = getWorkoutSetCount(wk);
+        let prs = 0;
+        for (const e of wk.exercises || []) for (const s of e.sets || []) if (s.isPR) prs++;
+        xp += 60 + sets * 12 + prs * 35;
+      }
+    }
+    xp += getCampaignProgress().bossBonusXP;
+    for (const g of state.goals || []) if (getGoalCurrentValue(g) >= g.targetValue) xp += (Number(g.xpReward) || 200);
+    xp += (state.progressPhotos || []).length * 30; // +30 XP per evolution photo logged!
+    return xp;
+  }
+
+  function getCompanionInfo() {
+    const xp = computeTotalXP();
+    const level = Math.floor(Math.sqrt(xp / 140)) + 1;
+    const currFloor = Math.pow(level - 1, 2) * 140;
+    const nextFloor = Math.pow(level, 2) * 140;
+    const pct = Math.min(100, Math.round(((xp - currFloor) / (nextFloor - currFloor)) * 100));
+    const sp = COMPANION_SPECIES[state.rpg.species] || COMPANION_SPECIES.pyrox;
+    let stageIdx = 0;
+    for (let i = 0; i < sp.stages.length; i++) if (level >= sp.stages[i].minLvl) stageIdx = i;
+    const stage = sp.stages[stageIdx];
+    const nextStage = sp.stages[stageIdx + 1] || null;
+    const displayName = (state.rpg.companionNickname || '').trim() || stage.name;
+
+    const raw = { ATK: 12, DEF: 12, CORE: 12, VIT: 12, TEC: 10 };
+    for (const wk of state.workouts) {
+      for (const e of wk.exercises || []) {
+        const ex = getExerciseById(e.exerciseId);
+        if (!ex) continue;
+        const statKey = (MUSCLE_TIERS[ex.muscle] && MUSCLE_TIERS[ex.muscle].stat) || 'TEC';
+        const done = (e.sets || []).filter(s => s.done !== false);
+        raw[statKey] += done.length * 1.4 + done.filter(s => s.isPR).length * 4;
+      }
+    }
+    const stats = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Math.min(99, Math.round(v))]));
+    return { species: sp, speciesId: sp.id, displayName, stageIdx, stage, nextStage, level, xp, pct, toNext: Math.max(0, nextFloor - xp), stats, learnedSkills: sp.stages.slice(0, stageIdx + 1).map(st => st.skill) };
+  }
+
+  function getWorkoutVolume(wk) {
+    let total = 0;
+    for (const e of wk.exercises || []) {
+      const ex = getExerciseById(e.exerciseId);
+      if (ex && ex.type === 'cardio') continue;
+      for (const s of e.sets || []) if (s.done !== false) total += (Number(s.weight) || 0) * (Number(s.reps) || 0);
+    }
+    return Math.round(total);
+  }
+
+  function getWorkoutSetCount(wk) {
+    let c = 0;
+    for (const e of wk.exercises || []) for (const s of e.sets || []) if (s.done !== false) c++;
+    return c;
+  }
+
+  function getHoursSinceMuscle(muscleName) {
+    const sorted = [...state.workouts].sort((a, b) => new Date(b.date) - new Date(a.date));
+    for (const wk of sorted) {
+      const hit = (wk.exercises || []).some(e => {
+        const ex = getExerciseById(e.exerciseId);
+        return ex && ex.muscle === muscleName && (e.sets || []).some(s => s.done !== false);
+      });
+      if (hit) return Math.max(0, Math.round((Date.now() - new Date(wk.date).getTime()) / 3600000));
+    }
+    return null;
+  }
+
+  function getSuggestedTodayTemplate() {
+    const pecsH = getHoursSinceMuscle('Pectoraux');
+    const dosH = getHoursSinceMuscle('Dos');
+    const legsH = getHoursSinceMuscle('Jambes');
+    const pecsReady = pecsH === null || pecsH >= 42;
+    const dosReady = dosH === null || dosH >= 42;
+    const sorted = [...state.workouts].sort((a, b) => new Date(b.date) - new Date(a.date));
+    const lastPecs = sorted.find(w => (w.name || '').includes('Pecs'));
+    const lastDos = sorted.find(w => (w.name || '').includes('Dos'));
+    const nextPecsId = lastPecs && lastPecs.name.includes(' A ') ? 'tpl_pecs_b' : 'tpl_pecs_abdos_a';
+    const nextDosId = lastDos && lastDos.name.includes(' A ') ? 'tpl_dos_b' : 'tpl_dos_abdos_a';
+
+    if (dosReady && (!pecsReady || (dosH !== null && pecsH !== null && dosH > pecsH))) {
+      return { tpl: state.templates.find(t => t.id === nextDosId) || state.templates[1], reason: `Dos récupéré (${dosH}h) — feu vert pour largeur/épaisseur + Abdos !` };
+    }
+    if (pecsReady) {
+      return { tpl: state.templates.find(t => t.id === nextPecsId) || state.templates[0], reason: pecsH === null ? 'Quête prioritaire HARD : Pecs massifs & Abdos !' : `Pecs récupérés (${pecsH}h) — prêt pour une grosse surcharge !` };
+    }
+    if (legsH === null || legsH >= 72) {
+      return { tpl: state.templates.find(t => t.id === 'tpl_jambes_intense') || state.templates[2], reason: `Pecs (${pecsH}h) & Dos (${dosH}h) en construction → idéal pour Jambes Intenses + Obliques !` };
+    }
+    return { tpl: state.templates.find(t => t.id === 'tpl_cardio_core') || state.templates[state.templates.length - 1], reason: 'Récup active Cardio & Abdos pour maximiser ta croissance.' };
+  }
+
+  function estimateTemplateMinutes(tpl, durationId) {
+    const mode = getDurationMode(durationId);
+    let mins = 6;
+    for (const it of tpl.exercises.slice(0, mode.exLimit)) {
+      const ex = getExerciseById(it.exerciseId);
+      if (ex && ex.type === 'cardio') mins += Math.round((it.repMin + it.repMax) / 2);
+      else mins += Math.max(2, (it.targetSets || 3) + mode.setDelta) * (0.75 + Math.round((it.restSec || 90) * mode.restScale) / 60);
+    }
+    return Math.round(mins / 5) * 5;
+  }
+
+  function getExerciseHistory(exerciseId) {
+    const ex = getExerciseById(exerciseId);
+    const rows = [];
+    for (const wk of [...state.workouts].sort((a, b) => new Date(a.date) - new Date(b.date))) {
+      const found = (wk.exercises || []).find(e => e.exerciseId === exerciseId);
+      if (!found) continue;
+      const doneSets = (found.sets || []).filter(s => s.done !== false && (Number(s.reps) || 0) > 0);
+      if (!doneSets.length) continue;
+      let maxWeight = 0, maxE1RM = 0, maxReps = 0, volume = 0;
+      for (const s of doneSets) {
+        const w = Number(s.weight) || 0, r = Number(s.reps) || 0;
+        maxWeight = Math.max(maxWeight, w);
+        maxReps = Math.max(maxReps, r);
+        if (ex && ex.type === 'cardio') { volume += Math.round(w * r); maxE1RM = Math.max(maxE1RM, r); }
+        else { maxE1RM = Math.max(maxE1RM, calcE1RM(w, r)); volume += w * r; }
+      }
+      rows.push({ workoutId: wk.id, date: wk.date, sets: doneSets, maxWeight, maxE1RM, maxReps, volume: Math.round(volume) });
+    }
+    return rows;
+  }
+
+  function getExerciseBestRecord(exerciseId) {
+    const ex = getExerciseById(exerciseId);
+    const hist = getExerciseHistory(exerciseId);
+    if (!hist.length) return null;
+    let bestE1RM = 0, bestWeight = 0, bestReps = 0;
+    for (const h of hist) {
+      if (ex && (ex.type === 'cardio' || ex.type === 'bodyweight')) {
+        if (h.maxReps > bestReps) bestReps = h.maxReps;
+        if (h.maxWeight > bestWeight) bestWeight = h.maxWeight;
+      } else {
+        if (h.maxE1RM > bestE1RM) bestE1RM = h.maxE1RM;
+        if (h.maxWeight > bestWeight) bestWeight = h.maxWeight;
+      }
+    }
+    return { bestE1RM, bestWeight, bestReps };
+  }
+
+  function getOverloadSuggestion(exerciseId, repMin = 8, repMax = 12) {
+    const ex = getExerciseById(exerciseId);
+    const eq = ex ? getEquipmentById(ex.equipmentId) : null;
+    const step = (eq && eq.stepKg) ? eq.stepKg : 2.5;
+    const hist = getExerciseHistory(exerciseId);
+
+    if (ex && ex.type === 'cardio') {
+      if (!hist.length) return { hasPrev: false, label: 'Fixe ta première référence cardio.', suggestedWeight: ex.id === 'ex_tread_incline' ? 6.0 : 5, suggestedReps: repMin || 15, prevSets: [] };
+      const last = hist[hist.length - 1];
+      const prevW = last.sets[0].weight || 5, prevMin = last.sets[0].reps || 15;
+      return { hasPrev: true, label: `Précédent : ${prevMin}m @ ${prevW} → Vise ${prevMin + 2} min ou ${Math.round((prevW + step) * 10) / 10}.`, suggestedWeight: prevW, suggestedReps: prevMin + 2, prevSets: last.sets };
+    }
+    if (!hist.length) return { hasPrev: false, label: 'Première mesure : charge modérée (RPE 7–8).', suggestedWeight: ex && ex.type === 'bodyweight' ? 0 : 35, suggestedReps: repMin, prevSets: [] };
+    const sets = hist[hist.length - 1].sets;
+    const avgW = sets[0].weight || 0;
+    const minR = Math.min(...sets.map(s => Number(s.reps) || 0));
+    const maxR = Math.max(...sets.map(s => Number(s.reps) || 0));
+    const avgRpe = sets.reduce((a, s) => a + (Number(s.rpe) || 8), 0) / sets.length;
+
+    if (ex && ex.type === 'bodyweight') return { hasPrev: true, label: `Précédent : max ${maxR} reps → Vise ${maxR + 1} reps (+1 rep) !`, suggestedWeight: avgW, suggestedReps: maxR + 1, prevSets: sets };
+    if (minR >= repMax || (maxR >= repMax && avgRpe <= 8.2)) {
+      const nextW = Math.round((avgW + step) * 10) / 10;
+      return { hasPrev: true, label: `Palier validé (${avgW} kg × ${maxR}) → Passe à ${nextW} kg (+${step} kg) !`, suggestedWeight: nextW, suggestedReps: repMin, prevSets: sets };
+    }
+    return { hasPrev: true, label: `Précédent : ${sets.length}×${sets.map(s => s.reps).join('/')} @ ${avgW} kg → Vise +1 rep (${Math.min(repMax, maxR + 1)}).`, suggestedWeight: avgW, suggestedReps: Math.max(repMin, sets[0].reps), prevSets: sets };
+  }
+
+  function getWeekStart(d0) {
+    const d = new Date(d0); d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() + (d.getDay() === 0 ? -6 : 1 - d.getDay()));
+    return d;
+  }
+
+  function getWeeklyStreakAndCount() {
+    const tw = getWeekStart(new Date());
+    const wc = {};
+    for (const wk of state.workouts) { const k = dateKey(getWeekStart(new Date(wk.date)).toISOString()); wc[k] = (wc[k] || 0) + 1; }
+    const thisWeekCount = wc[dateKey(tw.toISOString())] || 0;
+    let streak = 0;
+    const goal = state.settings.weeklyGoal || 6;
+    const cur = new Date(tw);
+    if (thisWeekCount >= Math.min(goal, 3)) { streak = 1; cur.setDate(cur.getDate() - 7); } else cur.setDate(cur.getDate() - 7);
+    while ((wc[dateKey(cur.toISOString())] || 0) >= Math.max(2, goal - 3)) { streak++; cur.setDate(cur.getDate() - 7); }
+    return { thisWeekCount, streak, goal };
+  }
+
+  function getMuscleSetsLast7Days() {
+    const cutoff = Date.now() - 7 * 86400000;
+    const map = {}; MUSCLES.forEach(m => map[m] = 0);
+    for (const wk of state.workouts) {
+      if (new Date(wk.date).getTime() < cutoff) continue;
+      for (const e of wk.exercises || []) {
+        const ex = getExerciseById(e.exerciseId);
+        if (ex) map[ex.muscle] = (map[ex.muscle] || 0) + (e.sets || []).filter(s => s.done !== false).length;
+      }
+    }
+    return map;
+  }
+
+  function getWeeklyQuests() {
+    const m7 = getMuscleSetsLast7Days();
+    const cutoff = Date.now() - 7 * 86400000;
+    let prs7 = 0;
+    for (const wk of state.workouts) {
+      if (new Date(wk.date).getTime() < cutoff) continue;
+      for (const e of wk.exercises || []) for (const s of e.sets || []) if (s.isPR) prs7++;
+    }
+    const photos7 = (state.progressPhotos || []).filter(p => new Date(p.date).getTime() >= cutoff).length;
+    return [
+      { title: 'Forge des Pecs (18 sér.)', tier: 'HARD', current: m7['Pectoraux'] || 0, target: 18, xp: 150, icon: '🛡️' },
+      { title: 'Ailes du Dos (20 sér.)', tier: 'HARD', current: m7['Dos'] || 0, target: 20, xp: 150, icon: '🦅' },
+      { title: 'Noyau Abdos (14 sér.)', tier: 'HARD', current: m7['Abdos & Lombaires'] || 0, target: 14, xp: 120, icon: '🔥' },
+      { title: 'Piliers Jambes (12 sér.)', tier: 'INTENSE', current: m7['Jambes'] || 0, target: 12, xp: 110, icon: '⚡' },
+      { title: 'Bras & Épaules (14 sér.)', tier: 'MIDDLE', current: (m7['Biceps'] || 0) + (m7['Triceps'] || 0) + (m7['Épaules'] || 0), target: 14, xp: 90, icon: '💪' },
+      { title: 'Suivi Photo Évolution (1/sem)', tier: 'BONUS', current: photos7, target: 1, xp: 60, icon: '📸' },
+      { title: 'Coups Critiques (2 PR/sem)', tier: 'CRIT', current: prs7, target: 2, xp: 130, icon: '🏆' }
+    ];
+  }
+
+  // ============================================================
+  // LIVE WORKOUT & TIMERS
+  // ============================================================
+  function startRestTimer(seconds) {
+    stopRestTimer();
+    const sec = Number(seconds) || state.settings.defaultRestSec || 90;
+    ui.restTimer.total = sec; ui.restTimer.remaining = sec; ui.restTimer.running = true;
+    ui.restTimer.intervalId = setInterval(() => {
+      ui.restTimer.remaining -= 1;
+      if (ui.restTimer.remaining <= 0) { stopRestTimer(); playSound('beep'); showToast('Repos terminé ! Série suivante ⚔️', 'success'); }
+      updateTimerDOM();
+    }, 1000);
+    updateTimerDOM();
+  }
+
+  function stopRestTimer() {
+    if (ui.restTimer.intervalId) clearInterval(ui.restTimer.intervalId);
+    ui.restTimer.intervalId = null; ui.restTimer.running = false; ui.restTimer.remaining = 0;
+    updateTimerDOM();
+  }
+
+  function adjustRestTimer(delta) {
+    if (!ui.restTimer.running) { startRestTimer(Math.max(15, (state.settings.defaultRestSec || 90) + delta)); return; }
+    ui.restTimer.remaining = Math.max(5, ui.restTimer.remaining + delta);
+    ui.restTimer.total = Math.max(ui.restTimer.total, ui.restTimer.remaining);
+    updateTimerDOM();
+  }
+
+  function ensureElapsedTicker() {
+    if (ui.elapsedIntervalId) clearInterval(ui.elapsedIntervalId);
+    if (!state.activeWorkout) return;
+    ui.elapsedIntervalId = setInterval(() => {
+      const el = document.getElementById('live-elapsed');
+      if (el && state.activeWorkout) el.textContent = fmtDuration(Math.floor((Date.now() - state.activeWorkout.startedAt) / 1000));
+    }, 1000);
+  }
+
+  function updateTimerDOM() {
+    const bar = document.getElementById('rest-timer-bar');
+    if (!bar) return;
+    if (!ui.restTimer.running) { bar.classList.add('hidden'); return; }
+    bar.classList.remove('hidden');
+    const txt = document.getElementById('rest-timer-text');
+    const fill = document.getElementById('rest-timer-fill');
+    if (txt) txt.textContent = fmtDuration(ui.restTimer.remaining);
+    if (fill) fill.style.width = Math.max(0, Math.min(100, Math.round((ui.restTimer.remaining / Math.max(1, ui.restTimer.total)) * 100))) + '%';
+  }
+
+  function startWorkoutFromTemplate(templateId, durationId = null) {
+    const tpl = state.templates.find(t => t.id === templateId);
+    if (!tpl) return;
+    const durMode = getDurationMode(durationId || state.settings.preferredDuration || 'medium');
+    const exercises = [];
+    for (const item of tpl.exercises.slice(0, durMode.exLimit)) {
+      const ex = getExerciseById(item.exerciseId);
+      if (!ex) continue;
+      let chosen = ex;
+      if (!isExerciseAvailable(ex)) {
+        const alt = state.exercises.find(c => c.muscle === ex.muscle && isExerciseAvailable(c) && !exercises.some(e => e.exerciseId === c.id));
+        if (alt) chosen = alt; else continue;
+      }
+      const sug = getOverloadSuggestion(chosen.id, item.repMin, item.repMax);
+      const count = chosen.type === 'cardio' ? (item.targetSets || 1) : Math.max(2, Math.min(6, (item.targetSets || 3) + durMode.setDelta));
+      const restSec = Math.max(45, Math.round(((item.restSec || chosen.defaultRestSec || 90) * durMode.restScale) / 15) * 15);
+      const sets = Array.from({ length: count }, (_, i) => ({
+        weight: sug.suggestedWeight,
+        reps: chosen.type === 'cardio' ? sug.suggestedReps : (sug.prevSets[i]?.reps || item.repMin || 10),
+        rpe: 8, done: false, isPR: false
+      }));
+      exercises.push({ exerciseId: chosen.id, repMin: item.repMin || 8, repMax: item.repMax || 12, restSec, sets });
+    }
+    state.activeWorkout = { id: uid('wk'), name: tpl.name, durationPreset: durMode.label, startedAt: Date.now(), notes: '', exercises };
+    persist(); ui.tab = 'workout'; ensureElapsedTicker(); render();
+    showToast(`⚔️ Combat lancé : ${tpl.name} (${durMode.label})`, 'success');
+  }
+
+  function startFreeWorkout(name = 'Séance Libre', preset = []) {
+    state.activeWorkout = { id: uid('wk'), name, startedAt: Date.now(), notes: '', exercises: preset };
+    persist(); ui.tab = 'workout'; ensureElapsedTicker(); render();
+  }
+
+  function checkSetIsPR(exerciseId, weight, reps) {
+    const ex = getExerciseById(exerciseId);
+    const rec = getExerciseBestRecord(exerciseId);
+    const w = Number(weight) || 0, r = Number(reps) || 0;
+    if (r <= 0 || !rec) return false;
+    if (ex && ex.type === 'cardio') return r > rec.bestReps || (r >= rec.bestReps && w > rec.bestWeight);
+    if (ex && ex.type === 'bodyweight') return r > rec.bestReps;
+    return calcE1RM(w, r) > rec.bestE1RM && w > 0;
+  }
+
+  function finishActiveWorkout() {
+    const aw = state.activeWorkout;
+    if (!aw) return;
+    const cleaned = aw.exercises.map(e => ({ exerciseId: e.exerciseId, sets: e.sets.filter(s => s.done && (Number(s.reps) || 0) > 0) })).filter(e => e.sets.length > 0);
+    if (!cleaned.length) { showToast('Valide au moins une série (✓) avant de terminer !', 'warning'); return; }
+
+    const prevComp = getCompanionInfo();
+    const prevCamp = (() => { const t = state.activeWorkout; state.activeWorkout = null; const c = getCampaignProgress(); state.activeWorkout = t; return c; })();
+
+    const durationSec = Math.max(60, Math.floor((Date.now() - aw.startedAt) / 1000));
+    let setCount = 0, prCount = 0;
+    cleaned.forEach(e => e.sets.forEach(s => { setCount++; if (s.isPR) prCount++; }));
+    const xpEarned = 60 + setCount * 12 + prCount * 35;
+
+    const completed = { id: aw.id, date: new Date().toISOString(), name: aw.name || 'Séance', durationSec, notes: aw.notes || '', exercises: cleaned, xpEarned };
+    const dmgDealt = calcWorkoutBossDamage(completed);
+
+    state.workouts.push(completed);
+    state.activeWorkout = null;
+    stopRestTimer();
+    if (ui.elapsedIntervalId) clearInterval(ui.elapsedIntervalId);
+    persist();
+
+    const newComp = getCompanionInfo();
+    const newCamp = getCampaignProgress();
+    const leveledUp = newComp.level > prevComp.level;
+    const evolved = newComp.stageIdx > prevComp.stageIdx;
+    const bossDefeated = newCamp.defeatedCount > prevCamp.defeatedCount ? STORY_CHAPTERS[prevCamp.currentIdx] : null;
+    if (leveledUp || bossDefeated) playSound('crit');
+
+    ui.tab = 'adventure';
+    render();
+    openVictoryModal({ completed, dmgDealt, xpEarned, prCount, prevComp, newComp, leveledUp, evolved, bossDefeated });
+  }
+
+  // ============================================================
+  // SVG CHARTS
+  // ============================================================
+  function renderLineChartSVG(points, unit = 'kg') {
+    if (!points || !points.length) return `<div class="text-sm muted text-center p-4">Pas encore assez de données pour tracer la courbe.</div>`;
+    const W = 580, H = 200, padL = 46, padR = 16, padT = 18, padB = 32;
+    const vals = points.map(p => p.value);
+    let minV = Math.min(...vals), maxV = Math.max(...vals);
+    if (minV === maxV) { minV = Math.max(0, minV - 5); maxV += 5; }
+    else { const m = (maxV - minV) * 0.14; minV = Math.max(0, minV - m); maxV += m; }
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const coords = points.map((p, i) => ({
+      x: points.length === 1 ? padL + plotW / 2 : padL + (i / (points.length - 1)) * plotW,
+      y: padT + plotH - ((p.value - minV) / (maxV - minV)) * plotH,
+      ...p
+    }));
+    const poly = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+    const area = `M ${coords[0].x.toFixed(1)},${(padT + plotH).toFixed(1)} ` + coords.map(c => `L ${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ') + ` L ${coords[coords.length - 1].x.toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
+    let grid = '';
+    for (let i = 0; i <= 4; i++) {
+      const f = i / 4, y = padT + plotH - f * plotH, val = minV + f * (maxV - minV);
+      grid += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-dasharray="3 3" /><text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="12" fill="var(--muted-foreground)">${fmtNum(val, val < 20 ? 1 : 0)}</text>`;
+    }
+    const step = Math.max(1, Math.ceil(coords.length / 6));
+    const xLbl = coords.map((c, i) => (i % step === 0 || i === coords.length - 1) ? `<text x="${c.x.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">${esc(c.label)}</text>` : '').join('');
+    const dots = coords.map(c => `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4.5" fill="var(--card)" stroke="var(--chart-1)" stroke-width="2.5"><title>${esc(c.label)} : ${fmtNum(c.value, 1)} ${esc(unit)}</title></circle>`).join('');
+    return `<div style="overflow-x:auto;"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:300px;height:auto;"><defs><linearGradient id="lcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--chart-1)" stop-opacity="0.24"/><stop offset="100%" stop-color="var(--chart-1)" stop-opacity="0.01"/></linearGradient></defs>${grid}<path d="${area}" fill="url(#lcg)"/><polyline fill="none" stroke="var(--chart-1)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${poly}"/>${dots}${xLbl}</svg></div>`;
+  }
+
+  function renderWeeklyVolumeBarsSVG() {
+    const weeks = [], nowStart = getWeekStart(new Date());
+    for (let i = 7; i >= 0; i--) {
+      const ws = new Date(nowStart); ws.setDate(ws.getDate() - i * 7);
+      const we = new Date(ws); we.setDate(we.getDate() + 7);
+      let vol = 0;
+      for (const wk of state.workouts) { const t = new Date(wk.date).getTime(); if (t >= ws.getTime() && t < we.getTime()) vol += getWorkoutVolume(wk); }
+      weeks.push({ label: ws.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }), vol });
+    }
+    const maxVol = Math.max(1000, ...weeks.map(w => w.vol));
+    const W = 560, H = 170, padL = 46, padR = 14, padT = 18, padB = 30, plotW = W - padL - padR, plotH = H - padT - padB, barW = Math.min(38, (plotW / weeks.length) * 0.56);
+    const bars = weeks.map((w, i) => {
+      const cx = padL + (i + 0.5) * (plotW / weeks.length), bh = (w.vol / maxVol) * plotH, y = padT + plotH - bh;
+      return `<rect x="${(cx - barW / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(2, bh).toFixed(1)}" rx="5" fill="${i === 7 ? 'var(--primary)' : 'var(--chart-2)'}" opacity="${w.vol > 0 ? '0.9' : '0.25'}"/>${w.vol > 0 ? `<text x="${cx.toFixed(1)}" y="${Math.max(13, y - 5).toFixed(1)}" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">${(w.vol / 1000).toFixed(1)}t</text>` : ''}<text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">${esc(w.label.split(' ')[0])}</text>`;
+    }).join('');
+    return `<div style="overflow-x:auto;"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:300px;height:auto;"><line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="var(--border)"/><text x="${padL - 8}" y="${padT + 4}" text-anchor="end" font-size="12" fill="var(--muted-foreground)">${(maxVol / 1000).toFixed(1)}t</text><text x="${padL - 8}" y="${padT + plotH}" text-anchor="end" font-size="12" fill="var(--muted-foreground)">0</text>${bars}</svg></div>`;
+  }
+
+  function renderDurationSelector() {
+    const curr = state.settings.preferredDuration || 'medium';
+    return `<div class="flex items-center gap-1-5 flex-wrap"><span class="text-xs muted">Durée :</span>${DURATION_MODES.map(d => `<button data-action="set-duration-mode" data-dur="${d.id}" class="${curr === d.id ? 'btn-primary' : 'btn-secondary'} px-2 py-1 text-xs">⏱ ${esc(d.label)}</button>`).join('')}</div>`;
+  }
+
+  // ============================================================
+  // HEADER & MOBILE BOTTOM NAV
+  // ============================================================
+  function renderHeader() {
+    const comp = getCompanionInfo();
+    const { thisWeekCount, streak, goal } = getWeeklyStreakAndCount();
+    const tabs = [
+      { id: 'adventure', label: 'Aventure', mob: 'QG', ico: '🛡️' },
+      { id: 'workout', label: state.activeWorkout ? 'Combat ●' : 'Séance', mob: state.activeWorkout ? 'Combat' : 'Séance', ico: '⚔️' },
+      { id: 'quests', label: 'Quêtes & Objectifs', mob: 'Quêtes', ico: '🎯' },
+      { id: 'photos', label: `Évolution (${state.progressPhotos.length})`, mob: 'Photos', ico: '📸' },
+      { id: 'library', label: 'Salle & Exos', mob: 'Salle', ico: '🏋️' },
+      { id: 'progress', label: 'Courbes', mob: 'Courbes', ico: '📈' }
+    ];
+
+    return `
+      <header class="mb-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2-5 min-w-0">
+            <div style="width:36px;height:36px;border-radius:10px;background:var(--primary);color:var(--primary-foreground);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">⚔️</div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h1 class="text-lg font-bold" style="margin:0;">FORGE QUEST</h1>
+                <span class="badge">Niv. ${comp.level} · ${esc(comp.displayName)}</span>
+              </div>
+              <div class="text-xs muted">HARD Pecs/Dos/Abdos · INTENSE Jambes · MIDDLE Bras</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1-5 flex-wrap">
+            <div class="surface-subtle px-2 py-1 text-xs tabular-nums flex items-center gap-1-5">
+              <span>🔥 <strong>${streak}</strong></span>
+              <span class="muted">|</span>
+              <span>🎯 <strong>${thisWeekCount}/${goal}</strong></span>
+            </div>
+            <button data-action="toggle-theme" class="btn-secondary px-2 py-1 text-xs" title="Thème clair/sombre">${state.settings.theme === 'light' ? '🌙' : '☀️'}</button>
+            <button data-action="open-settings" class="btn-secondary px-2 py-1 text-xs">⚙️</button>
+          </div>
+        </div>
+
+        ${state.settings.isDemoData ? `
+          <div class="surface-subtle px-3 py-2 mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="muted"><strong style="color:var(--foreground);">Mode Aperçu :</strong> 4 séances exemples pour tester l’appli.</span>
+            <button data-action="reset-real" class="btn-primary px-2 py-1 text-xs">Nouvelle Partie à zéro (Niv. 1)</button>
+          </div>
+        ` : ''}
+
+        <nav class="desktop-nav no-scrollbar">
+          ${tabs.map(t => `<button data-action="switch-tab" data-tab="${t.id}" class="tab-btn ${ui.tab === t.id ? 'active' : ''}">${esc(t.label)}</button>`).join('')}
+        </nav>
+
+        <nav class="mobile-bottom-nav" aria-label="Navigation principale">
+          ${tabs.map(t => `<button data-action="switch-tab" data-tab="${t.id}" class="mob-tab ${ui.tab === t.id ? 'active' : ''}"><span class="mob-ico">${t.ico}</span><span>${esc(t.mob)}</span></button>`).join('')}
+        </nav>
+      </header>
+    `;
+  }
+
+  // ============================================================
+  // TAB 1: AVENTURE & QG
+  // ============================================================
+  function renderAdventureTab() {
+    const comp = getCompanionInfo();
+    const camp = getCampaignProgress();
+    const muscleSets = getMuscleSetsLast7Days();
+    const todayRec = getSuggestedTodayTemplate();
+    const currDur = state.settings.preferredDuration || 'medium';
+    const estMins = todayRec.tpl ? estimateTemplateMinutes(todayRec.tpl, currDur) : 60;
+    const pecsH = getHoursSinceMuscle('Pectoraux');
+    const dosH = getHoursSinceMuscle('Dos');
+    const absH = getHoursSinceMuscle('Abdos & Lombaires');
+
+    const statDefs = [
+      { label: 'ATK · Pecs', val: comp.stats.ATK, color: 'var(--chart-1)' },
+      { label: 'DEF · Dos', val: comp.stats.DEF, color: 'var(--chart-2)' },
+      { label: 'CORE · Abdos', val: comp.stats.CORE, color: 'var(--warning)' },
+      { label: 'VIT · Jambes/Cardio', val: comp.stats.VIT, color: 'var(--success)' },
+      { label: 'TEC · Bras/Épaules', val: comp.stats.TEC, color: 'var(--chart-4)' }
+    ];
+
+    return `
+      <div class="stack-4">
+        <section class="grid grid-hero gap-4">
+          <!-- Companion Card -->
+          <div class="surface-card p-4 flex flex-col justify-between gap-3">
+            <div class="flex flex-col sm-row-start gap-3 items-center">
+              <div class="surface-subtle p-2 flex flex-col items-center">
+                ${renderCompanionSVG(comp.speciesId, comp.stageIdx, 114)}
+                <span class="badge mt-1">Stade ${comp.stageIdx + 1}/4</span>
+              </div>
+
+              <div class="flex-1 min-w-0 w-full stack-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <h2 class="text-base font-bold" style="margin:0;">${esc(comp.displayName)}</h2>
+                      <span class="badge" style="background:var(--primary);color:var(--primary-foreground);">Niv. ${comp.level}</span>
+                    </div>
+                    <div class="text-xs muted mt-1">${esc(comp.stage.title)} · ${esc(comp.species.element)}</div>
+                  </div>
+                  <button data-action="open-companion-modal" class="text-link text-xs">Changer</button>
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-xs mb-1 tabular-nums">
+                    <span class="font-semibold">EXP : ${fmtNum(comp.xp)}</span>
+                    <span class="muted">${comp.nextStage ? `Évolue Niv. ${comp.nextStage.minLvl}` : 'Stade Ultime !'}</span>
+                  </div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${comp.pct}%;background:var(--primary);"></div></div>
+                  <div class="text-xs muted mt-1 tabular-nums">Encore ${fmtNum(comp.toNext)} XP → Niv. ${comp.level + 1}</div>
+                </div>
+
+                <div class="stack-2 pt-2">
+                  ${statDefs.map(st => `
+                    <div class="flex items-center gap-2 text-xs">
+                      <span style="width:118px;" class="muted truncate">${esc(st.label)}</span>
+                      <div class="bar-track bar-track-sm flex-1"><div class="bar-fill" style="width:${st.val}%;background:${st.color};"></div></div>
+                      <span style="width:24px;" class="text-right font-semibold tabular-nums">${st.val}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <div class="divider-t pt-2 flex flex-wrap items-center gap-1-5">
+              <span class="text-xs muted">Attaques :</span>
+              ${comp.learnedSkills.map(sk => `<span class="badge">✦ ${esc(sk)}</span>`).join('')}
+            </div>
+          </div>
+
+          <!-- Boss Story Card -->
+          <div class="surface-card p-4 flex flex-col justify-between gap-3">
+            <div class="stack-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="badge" style="color:var(--primary);">Chapitre ${camp.chapter.num} / ${STORY_CHAPTERS.length}</span>
+                <button data-action="switch-tab" data-tab="quests" class="text-link text-xs">Histoire →</button>
+              </div>
+              <div class="flex items-center gap-3">
+                <div class="surface-subtle flex items-center justify-center text-2xl shrink-0" style="width:48px;height:48px;">${camp.chapter.bossIcon}</div>
+                <div class="min-w-0">
+                  <h3 class="text-sm font-bold" style="margin:0;">${esc(camp.chapter.title)}</h3>
+                  <div class="text-xs muted">Boss : <strong style="color:var(--foreground);">${esc(camp.chapter.bossName)}</strong></div>
+                </div>
+              </div>
+
+              <div class="surface-subtle p-3 stack-2">
+                <div class="flex justify-between text-xs tabular-nums">
+                  <span class="font-semibold">PV du Boss</span>
+                  <span>${camp.allCleared ? 'VAINCU 👑' : `${fmtNum(camp.bossHpLeft)} / ${fmtNum(camp.chapter.hp)} PV`}</span>
+                </div>
+                <div class="bar-track bar-track-lg bar-track-bg"><div class="bar-fill" style="width:${camp.bossHpPct}%;background:var(--error);"></div></div>
+                <div class="text-xs muted">Victoire : <strong>+${camp.chapter.rewardXP} XP</strong> · 1 kg = 1 dégât (PR = Critique ×1,5)</div>
+              </div>
+
+              <p class="text-xs muted" style="margin:0;">« ${esc(camp.allCleared ? camp.chapter.victoryText : camp.chapter.lore)} »</p>
+            </div>
+
+            <div class="divider-t pt-2 flex justify-between text-xs muted tabular-nums">
+              <span>Dégâts totaux : <strong style="color:var(--foreground);">${fmtNum(camp.totalDmg)}</strong></span>
+              <span>Boss vaincus : <strong style="color:var(--foreground);">${camp.defeatedCount}/${STORY_CHAPTERS.length}</strong></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Today Quest + Duration -->
+        <section class="surface-card p-4 stack-3">
+          <div class="flex flex-col sm-row justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-primary">⚔️ Quête du Jour recommandée</div>
+              <h2 class="text-base font-bold mt-1" style="margin-bottom:4px;">${state.activeWorkout ? `Combat en cours : ${esc(state.activeWorkout.name)}` : esc(todayRec.tpl?.name || '')}</h2>
+              <div class="text-xs muted">${state.activeWorkout ? 'Chaque série validée frappe le Boss en direct !' : esc(todayRec.reason)}</div>
+            </div>
+            <div class="flex flex-wrap gap-2 shrink-0">
+              ${state.activeWorkout
+                ? `<button data-action="switch-tab" data-tab="workout" class="btn-primary px-4 py-2-5 text-sm">Retour au combat →</button>`
+                : `<button data-action="start-template" data-id="${todayRec.tpl?.id || 'tpl_pecs_abdos_a'}" class="btn-primary px-4 py-2-5 text-sm">Attaquer (~${estMins}m) ⚔️</button>
+                   <button data-action="open-generator" class="btn-secondary px-3 py-2-5 text-sm">⚡ Sur-mesure</button>`}
+            </div>
+          </div>
+
+          <div class="divider-t pt-3 flex flex-col sm-row justify-between gap-2">
+            ${renderDurationSelector()}
+            <div class="flex flex-wrap gap-1-5 text-xs">
+              <span class="surface-subtle px-2 py-1">Pecs : <strong>${pecsH === null ? 'Prêt' : `${pecsH}h`}</strong></span>
+              <span class="surface-subtle px-2 py-1">Dos : <strong>${dosH === null ? 'Prêt' : `${dosH}h`}</strong></span>
+              <span class="surface-subtle px-2 py-1">Abdos : <strong>${absH === null ? 'Prêt' : `${absH}h`}</strong></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Weekly Tiered Volume + Quick Photo Evolution Banner -->
+        <section class="grid grid-auto-2 gap-4">
+          <div class="surface-card p-4 stack-3">
+            <div class="flex justify-between items-center">
+              <h3 class="text-sm font-semibold" style="margin:0;">Volume 7j (HARD / INTENSE / MIDDLE)</h3>
+              <span class="text-xs muted">Séries / cible</span>
+            </div>
+            <div class="stack-2">
+              ${MUSCLES.map(m => {
+                const info = MUSCLE_TIERS[m], done = muscleSets[m] || 0, pct = Math.min(100, Math.round((done / info.target) * 100));
+                return `
+                  <div>
+                    <div class="flex justify-between items-center text-xs mb-1">
+                      <span class="flex items-center gap-1-5">
+                        <span class="badge" style="color:${info.tier === 'HARD' ? 'var(--primary)' : info.tier === 'INTENSE' ? 'var(--chart-2)' : 'var(--muted-foreground)'};">${info.tier}</span>
+                        <span class="${info.tier === 'HARD' ? 'font-semibold' : ''}">${esc(m)}</span>
+                      </span>
+                      <span class="tabular-nums muted"><strong style="color:var(--foreground);">${done}</strong> / ${info.target}</span>
+                    </div>
+                    <div class="bar-track bar-track-sm"><div class="bar-fill" style="width:${pct}%;background:${done >= info.target ? 'var(--success)' : info.color};"></div></div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="surface-card p-4 flex flex-col justify-between gap-3">
+            <div class="stack-3">
+              <div class="flex justify-between items-center">
+                <h3 class="text-sm font-semibold" style="margin:0;">📸 Suivi Photo Évolution</h3>
+                <button data-action="switch-tab" data-tab="photos" class="text-link text-xs">Galerie &amp; Avant/Après →</button>
+              </div>
+              ${state.progressPhotos.length === 0 ? `
+                <div class="surface-subtle p-4 text-center stack-2">
+                  <div class="text-2xl">📸</div>
+                  <div class="text-sm font-medium">Prends ta 1re photo repère !</div>
+                  <div class="text-xs muted">En fin de séance (congestion) ou à froid : stockée en privé sur ton téléphone, avec comparateur Avant/Après et +30 XP par photo.</div>
+                </div>
+              ` : `
+                <div class="grid grid-2 gap-2">
+                  ${state.progressPhotos.slice(-2).map(p => {
+                    const src = photoCache.get(p.id);
+                    return `
+                      <div class="photo-card">
+                        ${src ? `<img src="${src}" alt="${esc(p.pose)}" class="photo-thumb" data-action="view-photo" data-id="${p.id}" />` : `<div class="p-4 text-center text-xs muted">Chargement...</div>`}
+                        <div class="p-2 text-xs">
+                          <div class="font-semibold truncate">${esc(p.pose)}</div>
+                          <div class="muted">${fmtDateShort(p.date)} · Niv.${p.level || '?'}</div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+            </div>
+            <button data-action="open-add-photo" class="btn-primary w-full py-2 text-xs">📸 Ajouter une photo d’évolution (+30 XP)</button>
+          </div>
+        </section>
+      </div>
+    `;
+  }
+
+  // ============================================================
+  // TAB 2: LIVE WORKOUT / COMBAT DE BOSS
+  // ============================================================
+  function renderWorkoutTab() {
+    const aw = state.activeWorkout;
+    if (!aw) {
+      const currDur = state.settings.preferredDuration || 'medium';
+      const durObj = getDurationMode(currDur);
+      return `
+        <div class="stack-4">
+          <div class="surface-card p-4 stack-3">
+            <div class="flex flex-wrap justify-between items-center gap-2">
+              <div>
+                <h2 class="text-base font-bold" style="margin:0;">Choisis ta durée &amp; lance le combat</h2>
+                <div class="text-xs muted mt-1">${esc(durObj.desc)}</div>
+              </div>
+              <div class="flex gap-2">
+                <button data-action="start-free" class="btn-secondary px-3 py-2 text-xs">+ Séance libre</button>
+                <button data-action="open-generator" class="btn-primary px-3 py-2 text-xs">⚡ Générateur</button>
+              </div>
+            </div>
+            ${renderDurationSelector()}
+          </div>
+
+          <div class="grid grid-auto-3 gap-3">
+            ${state.templates.map(tpl => {
+              const exSlice = tpl.exercises.slice(0, durObj.exLimit);
+              const estMin = estimateTemplateMinutes(tpl, currDur);
+              return `
+                <div class="surface-card p-4 flex flex-col justify-between gap-3">
+                  <div>
+                    <div class="flex justify-between items-start gap-2">
+                      <div>
+                        ${tpl.tag ? `<div class="text-xs font-semibold" style="color:${tpl.tag.includes('HARD') ? 'var(--primary)' : 'var(--muted-foreground)'};">${tpl.daySlot ? `J${tpl.daySlot} · ` : ''}${esc(tpl.tag)}</div>` : ''}
+                        <h3 class="text-sm font-bold mt-1" style="margin-bottom:2px;">${esc(tpl.name)}</h3>
+                      </div>
+                      <span class="badge tabular-nums">~${estMin}m</span>
+                    </div>
+                    <div class="text-xs muted">${esc(tpl.focus)}</div>
+                    <div class="stack-2 mt-2 text-xs muted">
+                      ${exSlice.map(it => {
+                        const ex = getExerciseById(it.exerciseId);
+                        const sets = ex && ex.type === 'cardio' ? it.targetSets : Math.max(2, Math.min(6, (it.targetSets || 3) + durObj.setDelta));
+                        const suf = ex && ex.type === 'cardio' ? `(${it.repMin}-${it.repMax}m)` : `(${sets}×${it.repMin}-${it.repMax})`;
+                        return `<div class="truncate">• ${ex ? esc(ex.name) : 'Exo'} ${suf}</div>`;
+                      }).join('')}
+                    </div>
+                  </div>
+                  <button data-action="start-template" data-id="${tpl.id}" class="btn-primary w-full py-2 text-sm">Lancer (${esc(durObj.label)}) ⚔️</button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    const elapsed = Math.floor((Date.now() - aw.startedAt) / 1000);
+    const liveVol = getWorkoutVolume(aw);
+    const liveSets = getWorkoutSetCount(aw);
+    const liveDmg = calcWorkoutBossDamage(aw);
+    const camp = getCampaignProgress();
+
+    return `
+      <div class="stack-4">
+        <div class="surface-card p-3 sticky-live stack-2">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <div class="min-w-0 flex-1">
+              <input id="live-workout-name" type="text" value="${esc(aw.name)}" style="background:transparent;border:none;color:var(--foreground);font-weight:700;font-size:15px;width:100%;outline:none;" />
+              <div class="flex items-center gap-2 text-xs muted tabular-nums flex-wrap mt-1">
+                <span>⏱ <strong id="live-elapsed" style="color:var(--foreground);">${fmtDuration(elapsed)}</strong></span>
+                <span>•</span>
+                <span><strong style="color:var(--foreground);">${liveSets}</strong> sér.</span>
+                <span>•</span>
+                <span>⚔️ <strong class="text-primary">${fmtNum(liveDmg)}</strong> dég.</span>
+                ${liveVol > 0 ? `<span>(${fmtNum(liveVol)} kg)</span>` : ''}
+              </div>
+            </div>
+            <div class="flex gap-1-5 shrink-0">
+              <button data-action="cancel-workout" class="btn-secondary px-2-5 py-2 text-xs">Fuir</button>
+              <button data-action="finish-workout" class="btn-primary px-3 py-2 text-xs">Terminer ✓</button>
+            </div>
+          </div>
+
+          <div class="surface-subtle px-3 py-2 flex items-center gap-2-5 ${ui.bossShake ? 'boss-shake' : ''}">
+            <span class="text-lg shrink-0">${camp.chapter.bossIcon}</span>
+            <div class="flex-1 min-w-0">
+              <div class="flex justify-between text-xs mb-1 tabular-nums">
+                <span class="font-semibold truncate">${esc(camp.chapter.bossName)}</span>
+                <span>${camp.allCleared ? 'VAINCU !' : `${fmtNum(camp.bossHpLeft)} PV`}</span>
+              </div>
+              <div class="bar-track bar-track-sm bar-track-bg"><div class="bar-fill" style="width:${camp.bossHpPct}%;background:var(--error);"></div></div>
+            </div>
+          </div>
+
+          <div id="rest-timer-bar" class="${ui.restTimer.running ? '' : 'hidden'} divider-t pt-2">
+            <div class="flex justify-between items-center text-xs mb-1">
+              <span class="font-semibold">Repos : <strong id="rest-timer-text" class="tabular-nums text-sm">${fmtDuration(ui.restTimer.remaining)}</strong></span>
+              <div class="flex gap-1">
+                <button data-action="rest-adjust" data-delta="-15" class="btn-secondary px-2 py-1 text-xs">-15s</button>
+                <button data-action="rest-adjust" data-delta="15" class="btn-secondary px-2 py-1 text-xs">+15s</button>
+                <button data-action="rest-stop" class="btn-secondary px-2 py-1 text-xs">Passer</button>
+              </div>
+            </div>
+            <div class="bar-track bar-track-sm"><div id="rest-timer-fill" class="bar-fill" style="width:${ui.restTimer.total ? Math.round((ui.restTimer.remaining / ui.restTimer.total) * 100) : 0}%;background:var(--primary);"></div></div>
+          </div>
+        </div>
+
+        ${aw.exercises.length === 0 ? `
+          <div class="surface-card p-4 text-center stack-3">
+            <div class="text-sm muted">Ajoute ton premier exercice pour démarrer.</div>
+            <button data-action="open-add-exercise-live" class="btn-primary px-4 py-2 text-sm">+ Ajouter un exercice</button>
+          </div>
+        ` : aw.exercises.map((entry, exIdx) => {
+          const ex = getExerciseById(entry.exerciseId);
+          if (!ex) return '';
+          const eq = getEquipmentById(ex.equipmentId);
+          const sug = getOverloadSuggestion(ex.id, entry.repMin || 8, entry.repMax || 12);
+          const isBW = ex.type === 'bodyweight', isC = ex.type === 'cardio';
+          const c1 = isC ? (ex.metricLabel || 'Niv/Vit') : isBW ? 'Lest (kg)' : 'Kg';
+          const c2 = isC ? 'Min' : 'Reps';
+
+          return `
+            <div class="surface-card p-3 stack-2">
+              <div class="flex flex-wrap justify-between items-start gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1-5 flex-wrap">
+                    <h3 class="text-sm font-bold" style="margin:0;">${esc(ex.name)}</h3>
+                    <span class="badge">${esc(ex.muscle)}</span>
+                  </div>
+                  <div class="text-xs muted mt-1">${eq ? esc(eq.name) : ''} ${ex.cue ? `· <em>${esc(ex.cue)}</em>` : ''}</div>
+                </div>
+                <div class="flex gap-1 shrink-0">
+                  <button data-action="start-rest" data-sec="${entry.restSec || 90}" class="btn-secondary px-2 py-1 text-xs">⏱ ${entry.restSec || 90}s</button>
+                  <button data-action="open-swap-exercise" data-ex-idx="${exIdx}" class="btn-secondary px-2 py-1 text-xs">⇄</button>
+                  <button data-action="remove-live-exercise" data-ex-idx="${exIdx}" class="btn-secondary px-2 py-1 text-xs text-error">✕</button>
+                </div>
+              </div>
+
+              <div class="surface-subtle px-3 py-2 text-xs muted">🎯 <strong style="color:var(--foreground);">Surcharge :</strong> ${esc(sug.label)}</div>
+
+              <div style="overflow-x:auto;">
+                <table class="sets-table">
+                  <thead><tr><th style="width:24px;">#</th><th>Préc.</th><th style="width:78px;">${esc(c1)}</th><th style="width:66px;">${esc(c2)}</th><th style="width:58px;">RPE</th><th class="text-right" style="width:74px;">OK</th></tr></thead>
+                  <tbody>
+                    ${entry.sets.map((s, sIdx) => {
+                      const prev = sug.prevSets[sIdx];
+                      const pTxt = prev ? (isC ? `${prev.reps}m@${prev.weight}` : isBW ? `${prev.reps}r` : `${prev.weight}×${prev.reps}`) : '—';
+                      return `
+                        <tr style="${s.done ? 'background:var(--content);' : ''}">
+                          <td class="font-semibold tabular-nums">${sIdx + 1}</td>
+                          <td class="text-xs muted tabular-nums">${esc(pTxt)}</td>
+                          <td><input type="number" inputmode="decimal" step="${isC ? '0.1' : '0.5'}" min="0" value="${s.weight}" data-live-input="weight" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="input-field input-compact tabular-nums" /></td>
+                          <td><input type="number" inputmode="decimal" step="${isC ? '0.5' : '1'}" min="0" value="${s.reps}" data-live-input="reps" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="input-field input-compact tabular-nums" /></td>
+                          <td><input type="number" inputmode="decimal" step="0.5" min="5" max="10" value="${s.rpe}" data-live-input="rpe" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="input-field input-compact tabular-nums" /></td>
+                          <td class="text-right">
+                            <div class="inline-flex items-center gap-1">
+                              ${s.isPR ? '<span title="Coup Critique PR !">💥</span>' : ''}
+                              <button data-action="toggle-set-done" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="${s.done ? 'btn-primary' : 'btn-secondary'} px-2 py-1 text-xs" style="${s.done ? 'background:var(--success);' : ''}">✓</button>
+                              <button data-action="remove-set" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="text-link text-xs muted">−</button>
+                            </div>
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+              <button data-action="add-set" data-ex-idx="${exIdx}" class="btn-secondary w-full py-1-5 text-xs">+ Ajouter ${isC ? 'un bloc' : 'une série'}</button>
+            </div>
+          `;
+        }).join('')}
+
+        <div class="surface-card p-3 stack-2">
+          <button data-action="open-add-exercise-live" class="btn-secondary w-full py-2 text-sm">+ Ajouter un exercice</button>
+          <textarea id="live-workout-notes" rows="2" class="input-field" placeholder="Notes de séance (congestion, crans de banc, ressenti)...">${esc(aw.notes)}</textarea>
+        </div>
+      </div>
+    `;
+  }
+
+  // ============================================================
+  // TAB 3: QUÊTES, OBJECTIFS & HISTOIRE
+  // ============================================================
+  function renderQuestsTab() {
+    const weeklyQuests = getWeeklyQuests();
+    const camp = getCampaignProgress();
+
+    return `
+      <div class="stack-4">
+        <section class="surface-card p-4 stack-3">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <div>
+              <h2 class="text-base font-bold" style="margin:0;">Mes Objectifs Chiffrés</h2>
+              <div class="text-xs muted">Reliés à tes vraies séances — gros bonus d’XP à chaque palier atteint</div>
+            </div>
+            <button data-action="open-add-goal" class="btn-primary px-3 py-1-5 text-xs">+ Nouvel objectif</button>
+          </div>
+          <div class="grid grid-auto-2 gap-3">
+            ${state.goals.map(g => {
+              const curr = getGoalCurrentValue(g), pct = Math.min(100, Math.round((curr / Math.max(1, g.targetValue)) * 100)), done = curr >= g.targetValue;
+              return `
+                <div class="surface-subtle p-3 stack-2">
+                  <div class="flex justify-between items-start gap-2">
+                    <div class="min-w-0">
+                      <div class="text-sm font-semibold">${done ? '✅ ' : '🎯 '}${esc(g.title)}</div>
+                      <div class="text-xs muted">Récompense : +${g.xpReward} XP</div>
+                    </div>
+                    <button data-action="delete-goal" data-id="${g.id}" class="text-link text-xs muted">✕</button>
+                  </div>
+                  <div class="flex justify-between text-xs tabular-nums">
+                    <strong>${fmtNum(curr, curr % 1 ? 1 : 0)} ${esc(g.unit)}</strong>
+                    <span class="muted">Cible : ${g.targetValue} ${esc(g.unit)} (${pct}%)</span>
+                  </div>
+                  <div class="bar-track bar-track-sm bar-track-bg"><div class="bar-fill" style="width:${pct}%;background:${done ? 'var(--success)' : 'var(--primary)'};"></div></div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+
+        <section class="surface-card p-4 stack-3">
+          <div class="flex justify-between items-center">
+            <h2 class="text-base font-bold" style="margin:0;">Quêtes de la Semaine (7j)</h2>
+            <span class="text-xs font-semibold tabular-nums">${weeklyQuests.filter(q => q.current >= q.target).length}/${weeklyQuests.length}</span>
+          </div>
+          <div class="grid grid-auto-3 gap-2-5">
+            ${weeklyQuests.map(q => {
+              const done = q.current >= q.target, pct = Math.min(100, Math.round((q.current / q.target) * 100));
+              return `
+                <div class="surface-subtle p-3 stack-2">
+                  <div class="flex justify-between items-start gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="text-lg">${q.icon}</span>
+                      <div class="min-w-0">
+                        <div class="text-xs font-semibold truncate">${esc(q.title)}</div>
+                        <div class="text-xs muted">${q.tier} · +${q.xp} XP</div>
+                      </div>
+                    </div>
+                    ${done ? '<span class="text-success font-bold">✓</span>' : ''}
+                  </div>
+                  <div class="flex justify-between text-xs muted tabular-nums"><span>${q.current} / ${q.target}</span><span>${pct}%</span></div>
+                  <div class="bar-track bar-track-sm bar-track-bg"><div class="bar-fill" style="width:${pct}%;background:${done ? 'var(--success)' : 'var(--primary)'};"></div></div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+
+        <section class="surface-card p-4 stack-3">
+          <h2 class="text-base font-bold" style="margin:0;">Campagne Histoire — Les 6 Gardiens</h2>
+          <div class="stack-2">
+            ${STORY_CHAPTERS.map((ch, idx) => {
+              const defeated = idx < camp.defeatedCount, active = idx === camp.currentIdx && !camp.allCleared, locked = idx > camp.currentIdx;
+              return `
+                <div class="surface-subtle p-3" style="${active ? 'border-color:var(--primary);' : ''}${locked ? 'opacity:0.55;' : ''}">
+                  <div class="flex flex-wrap justify-between items-center gap-2 mb-1">
+                    <div class="flex items-center gap-2">
+                      <span class="text-xl">${locked ? '🔒' : ch.bossIcon}</span>
+                      <div>
+                        <div class="text-sm font-semibold">Ch.${ch.num} — ${esc(ch.title)}</div>
+                        <div class="text-xs muted">${esc(ch.bossName)} (${fmtNum(ch.hp)} PV) · +${ch.rewardXP} XP</div>
+                      </div>
+                    </div>
+                    <span class="badge" style="color:${defeated ? 'var(--success)' : active ? 'var(--primary)' : 'var(--muted-foreground)'};">
+                      ${defeated ? 'Vaincu ✓' : active ? `En cours (${camp.bossHpPct}%)` : 'Verrouillé'}
+                    </span>
+                  </div>
+                  <div class="text-xs muted">${defeated ? esc(ch.victoryText) : locked ? 'Terrasse le Boss précédent pour débloquer.' : esc(ch.lore)}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      </div>
+    `;
+  }
+
+  // ============================================================
+  // TAB 4: 📸 GALERIE PHOTOS D'ÉVOLUTION + COMPARATEUR AVANT/APRÈS
+  // ============================================================
+  function renderPhotosTab() {
+    const poses = ['Toutes', ...PHOTO_POSES];
+    const sorted = [...state.progressPhotos].sort((a, b) => new Date(a.date) - new Date(b.date));
+    const filtered = sorted.filter(p => ui.photoPoseFilter === 'Toutes' || p.pose === ui.photoPoseFilter);
+
+    // Ensure valid compare IDs when >= 2 photos exist
+    let beforePhoto = null, afterPhoto = null;
+    if (filtered.length >= 2) {
+      beforePhoto = filtered.find(p => p.id === ui.compareBeforeId) || filtered[0];
+      afterPhoto = filtered.find(p => p.id === ui.compareAfterId) || filtered[filtered.length - 1];
+      if (beforePhoto.id === afterPhoto.id) afterPhoto = filtered[filtered.length - 1];
+      ui.compareBeforeId = beforePhoto.id;
+      ui.compareAfterId = afterPhoto.id;
+    }
+
+    const beforeSrc = beforePhoto ? photoCache.get(beforePhoto.id) : null;
+    const afterSrc = afterPhoto ? photoCache.get(afterPhoto.id) : null;
+    const daysDiff = (beforePhoto && afterPhoto) ? Math.max(0, Math.round((new Date(afterPhoto.date) - new Date(beforePhoto.date)) / 86400000)) : 0;
+
+    return `
+      <div class="stack-4">
+        <section class="surface-card p-4 flex flex-col sm-row justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold" style="margin:0;">📸 Journal Photo Évolution</h2>
+            <div class="text-xs muted mt-1">Stockées en local 100 % privé dans ton téléphone (IndexedDB) · +30 XP par photo ajoutée !</div>
+          </div>
+          <button data-action="open-add-photo" class="btn-primary px-4 py-2-5 text-sm shrink-0">+ Prendre / Ajouter une photo</button>
+        </section>
+
+        <!-- Pose Filter Pills -->
+        <div class="flex gap-1-5 no-scrollbar" style="overflow-x:auto;">
+          ${poses.map(p => `<button data-action="filter-photo-pose" data-pose="${esc(p)}" class="btn-pill ${ui.photoPoseFilter === p ? 'btn-primary' : 'btn-secondary'}">${esc(p)}</button>`).join('')}
+        </div>
+
+        <!-- Interactive Before / After Slider -->
+        ${filtered.length >= 2 && beforeSrc && afterSrc ? `
+          <section class="surface-card p-4 stack-3">
+            <div class="flex flex-wrap justify-between items-center gap-2">
+              <div>
+                <h3 class="text-sm font-bold" style="margin:0;">Comparateur Avant / Après</h3>
+                <div class="text-xs muted">Glisse le curseur pour comparer ton évolution (${daysDiff} jour(s) d’écart)</div>
+              </div>
+              <span class="badge" style="color:var(--success);">+${daysDiff} jours</span>
+            </div>
+
+            <div class="grid grid-2 gap-2">
+              <div>
+                <label class="text-xs muted">Photo AVANT</label>
+                <select id="compare-before-select" class="input-field mt-1">
+                  ${filtered.map(p => `<option value="${p.id}" ${p.id === beforePhoto.id ? 'selected' : ''}>${fmtDateShort(p.date)} — ${esc(p.pose)}${p.weightKg ? ` (${p.weightKg} kg)` : ''}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="text-xs muted">Photo APRÈS</label>
+                <select id="compare-after-select" class="input-field mt-1">
+                  ${filtered.map(p => `<option value="${p.id}" ${p.id === afterPhoto.id ? 'selected' : ''}>${fmtDateShort(p.date)} — ${esc(p.pose)}${p.weightKg ? ` (${p.weightKg} kg)` : ''}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+
+            <div class="compare-box">
+              <img src="${afterSrc}" alt="Après" />
+              <div id="compare-after-wrap" class="compare-after-wrap" style="clip-path: inset(0 ${100 - ui.compareSplit}% 0 0);">
+                <img src="${beforeSrc}" alt="Avant" />
+              </div>
+              <div id="compare-divider" class="compare-divider" style="left:${ui.compareSplit}%;"></div>
+              <div id="compare-knob" class="compare-knob" style="left:${ui.compareSplit}%;">⇄</div>
+              <span class="compare-tag" style="left:10px;">AVANT · ${fmtDateShort(beforePhoto.date)}</span>
+              <span class="compare-tag" style="right:10px;">APRÈS · ${fmtDateShort(afterPhoto.date)}</span>
+              <input id="compare-range-input" type="range" min="0" max="100" value="${ui.compareSplit}" class="compare-range" aria-label="Curseur Avant Après" />
+            </div>
+
+            <div class="grid grid-2 gap-2 text-xs text-center">
+              <div class="surface-subtle p-2">
+                <div class="font-semibold">Avant : ${fmtDateFull(beforePhoto.date)}</div>
+                <div class="muted">Niv. ${beforePhoto.level || '?'} ${beforePhoto.weightKg ? `· ${beforePhoto.weightKg} kg` : ''}</div>
+              </div>
+              <div class="surface-subtle p-2">
+                <div class="font-semibold">Après : ${fmtDateFull(afterPhoto.date)}</div>
+                <div class="muted">Niv. ${afterPhoto.level || '?'} ${afterPhoto.weightKg ? `· ${afterPhoto.weightKg} kg` : ''}</div>
+              </div>
+            </div>
+          </section>
+        ` : filtered.length === 1 ? `
+          <div class="surface-subtle p-3 text-xs muted text-center">
+            Ajoute une 2e photo (ex. dans 1 ou 2 semaines sur le même angle) pour débloquer le <strong>Comparateur Avant / Après interactif</strong> !
+          </div>
+        ` : ''}
+
+        <!-- Chronological Photo Gallery -->
+        <section class="surface-card p-4 stack-3">
+          <h3 class="text-sm font-bold" style="margin:0;">Galerie chronologique (${filtered.length})</h3>
+          ${filtered.length === 0 ? `
+            <div class="text-center p-4 stack-2">
+              <div class="text-2xl">💪📸</div>
+              <div class="text-sm font-semibold">Aucune photo enregistrée pour l’instant</div>
+              <div class="text-xs muted">Astuce : prends 1 photo <strong>Face / Pecs</strong> et 1 photo <strong>Dos</strong> à la fin de ta séance sous la même lumière pour voir ta vraie transformation mois après mois !</div>
+            </div>
+          ` : `
+            <div class="photo-grid">
+              ${[...filtered].reverse().map(p => {
+                const src = photoCache.get(p.id);
+                return `
+                  <div class="photo-card">
+                    ${src ? `<img src="${src}" alt="${esc(p.pose)}" class="photo-thumb" data-action="view-photo" data-id="${p.id}" />` : `<div class="p-4 text-center text-xs muted">Image...</div>`}
+                    <div class="p-2 text-xs stack-2">
+                      <div class="flex justify-between items-center gap-1">
+                        <span class="font-semibold truncate">${esc(p.pose)}</span>
+                        <button data-action="delete-photo" data-id="${p.id}" class="text-link muted" title="Supprimer">✕</button>
+                      </div>
+                      <div class="muted">${fmtDateShort(p.date)} ${p.weightKg ? `· ${p.weightKg} kg` : ''}</div>
+                      ${p.workoutName ? `<div class="muted truncate">${esc(p.workoutName)}</div>` : ''}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </section>
+      </div>
+    `;
+  }
+
+  // ============================================================
+  // TAB 5: MA SALLE + EXOS & ROTATION
+  // ============================================================
+  function renderLibraryTab() {
+    const muscles = ['Tous', ...MUSCLES];
+    const filteredEx = state.exercises.filter(ex => {
+      if (ui.exOnlyAvailable && !isExerciseAvailable(ex)) return false;
+      if (ui.exMuscleFilter !== 'Tous' && ex.muscle !== ui.exMuscleFilter) return false;
+      if (ui.exSearch.trim()) {
+        const q = ui.exSearch.trim().toLowerCase();
+        const eq = getEquipmentById(ex.equipmentId);
+        if (!`${ex.name} ${ex.muscle} ${ex.subzone || ''} ${eq ? eq.name : ''}`.toLowerCase().includes(q)) return false;
+      }
+      return true;
+    });
+
+    return `
+      <div class="stack-4">
+        <!-- Equipment Compact Manager -->
+        <section class="surface-card p-4 stack-3">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <div>
+              <h2 class="text-base font-bold" style="margin:0;">Ma Salle (${state.equipment.filter(e => e.available).length}/${state.equipment.length} machines actives)</h2>
+              <div class="text-xs muted">Ton parc exact issu des photos — active/désactive ou ajoute tes réglages</div>
+            </div>
+            <button data-action="open-add-equipment" class="btn-primary px-3 py-1-5 text-xs">+ Ajouter un matos</button>
+          </div>
+          <div class="grid grid-auto-2 gap-2">
+            ${state.equipment.map(eq => `
+              <div class="surface-subtle p-2-5 flex items-center justify-between gap-2" style="${eq.available ? '' : 'opacity:0.55;'}">
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold truncate">${esc(eq.name)}</div>
+                  <div class="text-xs muted truncate">${esc(eq.seatNote || eq.category)}</div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button data-action="open-edit-equipment" data-id="${eq.id}" class="text-link text-xs">Éditer</button>
+                  <button data-action="toggle-equipment" data-id="${eq.id}" class="toggle-track ${eq.available ? 'on' : ''}"><span class="toggle-thumb"></span></button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+
+        <!-- 7-Day Rotation -->
+        <section class="surface-card p-4 stack-3">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <h2 class="text-base font-bold" style="margin:0;">Rotation 7j/7 (35m / 60m / 90m+)</h2>
+            <button data-action="open-create-template" class="btn-secondary px-3 py-1-5 text-xs">+ Nouveau programme</button>
+          </div>
+          <div class="grid grid-auto-3 gap-3">
+            ${state.templates.map(tpl => `
+              <div class="surface-subtle p-3 flex flex-col justify-between gap-2">
+                <div>
+                  <div class="flex justify-between items-start gap-2">
+                    <div>
+                      ${tpl.tag ? `<div class="text-xs font-semibold" style="color:${tpl.tag.includes('HARD') ? 'var(--primary)' : 'var(--muted-foreground)'};">${tpl.daySlot ? `J${tpl.daySlot} · ` : ''}${esc(tpl.tag)}</div>` : ''}
+                      <div class="text-sm font-bold">${esc(tpl.name)}</div>
+                    </div>
+                    <button data-action="delete-template" data-id="${tpl.id}" class="text-link text-xs muted">✕</button>
+                  </div>
+                  <div class="text-xs muted mt-1">${tpl.exercises.length} exos · ${esc(tpl.focus)}</div>
+                </div>
+                <div class="grid grid-3 gap-1">
+                  <button data-action="start-template-dur" data-id="${tpl.id}" data-dur="short" class="btn-secondary py-1 text-xs">35m</button>
+                  <button data-action="start-template-dur" data-id="${tpl.id}" data-dur="medium" class="btn-primary py-1 text-xs">60m</button>
+                  <button data-action="start-template-dur" data-id="${tpl.id}" data-dur="long" class="btn-secondary py-1 text-xs">90m+</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+
+        <!-- Exercise Catalog -->
+        <section class="surface-card p-4 stack-3">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <h2 class="text-base font-bold" style="margin:0;">Catalogue d’exercices (${filteredEx.length})</h2>
+            <button data-action="open-add-exercise-catalog" class="btn-primary px-3 py-1-5 text-xs">+ Créer un exo</button>
+          </div>
+          <input id="ex-search-input" type="search" value="${esc(ui.exSearch)}" placeholder="Rechercher : Smith, INSPIRE, AbCoaster..." class="input-field sm-w-72" />
+          <div class="flex gap-1-5 no-scrollbar" style="overflow-x:auto;">
+            ${muscles.map(m => `<button data-action="filter-ex-muscle" data-muscle="${esc(m)}" class="btn-pill ${ui.exMuscleFilter === m ? 'btn-primary' : 'btn-secondary'}">${esc(m)}</button>`).join('')}
+          </div>
+          <div class="divide-y">
+            ${filteredEx.map(ex => {
+              const rec = getExerciseBestRecord(ex.id);
+              return `
+                <div class="py-2 flex flex-wrap justify-between items-center gap-2">
+                  <div class="min-w-0 flex-1">
+                    <div class="text-sm font-semibold">${esc(ex.name)}</div>
+                    <div class="text-xs muted">${esc(ex.muscle)}${ex.subzone ? ` · ${esc(ex.subzone)}` : ''} ${ex.cue ? `— ${esc(ex.cue)}` : ''}</div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0 text-xs tabular-nums">
+                    <span>${rec ? (ex.type === 'cardio' ? `${rec.bestReps}m` : ex.type === 'bodyweight' ? `${rec.bestReps}r` : `1RM ${fmtNum(rec.bestE1RM, 1)} kg`) : '—'}</span>
+                    <button data-action="inspect-exercise-progress" data-id="${ex.id}" class="btn-secondary px-2 py-1 text-xs">Courbe</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      </div>
+    `;
+  }
+
+  // ============================================================
+  // TAB 6: COURBES & HISTORIQUE
+  // ============================================================
+  function renderProgressTab() {
+    const withHist = state.exercises.filter(ex => getExerciseHistory(ex.id).length > 0);
+    if (!state.exercises.some(e => e.id === ui.progExerciseId)) ui.progExerciseId = (withHist[0] || state.exercises[0])?.id || '';
+    const ex = getExerciseById(ui.progExerciseId);
+    const isC = ex && ex.type === 'cardio';
+    const hist = ex ? getExerciseHistory(ex.id) : [];
+
+    const metrics = isC
+      ? [{ id: 'maxReps', label: 'Durée (min)' }, { id: 'maxWeight', label: ex.metricLabel || 'Vitesse / Niv' }]
+      : [{ id: 'e1rm', label: '1RM estimé' }, { id: 'maxWeight', label: 'Charge max' }, { id: 'volume', label: 'Volume' }, { id: 'maxReps', label: 'Reps max' }];
+    if (!metrics.some(m => m.id === ui.progMetric)) ui.progMetric = metrics[0].id;
+
+    const points = hist.map(h => ({ label: fmtDateShort(h.date), value: ui.progMetric === 'maxWeight' ? h.maxWeight : ui.progMetric === 'volume' ? h.volume : ui.progMetric === 'maxReps' ? h.maxReps : h.maxE1RM }));
+    const unit = isC ? (ui.progMetric === 'maxReps' ? 'min' : '') : (ui.progMetric === 'maxReps' ? 'reps' : 'kg');
+    const fV = points.length ? points[0].value : null, lV = points.length ? points[points.length - 1].value : null;
+    const dV = (fV !== null && lV !== null && points.length > 1) ? (lV - fV) : null;
+    const bodyPoints = [...state.bodyLogs].sort((a, b) => new Date(a.date) - new Date(b.date)).map(b => ({ label: fmtDateShort(b.date), value: Number(b.weightKg) || 0 }));
+    const recent = [...state.workouts].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 8);
+
+    return `
+      <div class="stack-4">
+        <section class="surface-card p-4 stack-3">
+          <div class="flex flex-col sm-row justify-between gap-2">
+            <h2 class="text-base font-bold" style="margin:0;">Progression par exercice</h2>
+            <select id="prog-ex-select" class="input-field sm-w-72">
+              ${state.exercises.map(e => `<option value="${e.id}" ${e.id === ui.progExerciseId ? 'selected' : ''}>${esc(e.name)} (${getExerciseHistory(e.id).length})</option>`).join('')}
+            </select>
+          </div>
+          <div class="flex gap-1-5 no-scrollbar" style="overflow-x:auto;">
+            ${metrics.map(m => `<button data-action="select-prog-metric" data-metric="${m.id}" class="btn-pill ${ui.progMetric === m.id ? 'btn-primary' : 'btn-secondary'}">${esc(m.label)}</button>`).join('')}
+          </div>
+          ${points.length ? `
+            <div class="grid grid-3 gap-2 text-center">
+              <div class="surface-subtle p-2"><div class="text-xs muted">Départ</div><div class="font-bold tabular-nums">${fmtNum(fV, 1)} ${unit}</div></div>
+              <div class="surface-subtle p-2"><div class="text-xs muted">Actuel</div><div class="font-bold tabular-nums">${fmtNum(lV, 1)} ${unit}</div></div>
+              <div class="surface-subtle p-2"><div class="text-xs muted">Évolution</div><div class="font-bold tabular-nums ${dV !== null && dV >= 0 ? 'text-success' : ''}">${dV === null ? '1 mes.' : `${dV >= 0 ? '+' : ''}${fmtNum(dV, 1)} ${unit}`}</div></div>
+            </div>
+          ` : ''}
+          ${renderLineChartSVG(points, unit)}
+        </section>
+
+        <div class="grid grid-auto-2 gap-4">
+          <section class="surface-card p-4 stack-2">
+            <h3 class="text-sm font-bold" style="margin:0;">Tonnage hebdomadaire (8 sem.)</h3>
+            ${renderWeeklyVolumeBarsSVG()}
+          </section>
+          <section class="surface-card p-4 stack-2">
+            <div class="flex justify-between items-center">
+              <h3 class="text-sm font-bold" style="margin:0;">Poids du corps</h3>
+              <button data-action="open-add-bodylog" class="btn-secondary px-2 py-1 text-xs">+ Mesure</button>
+            </div>
+            ${renderLineChartSVG(bodyPoints, 'kg')}
+          </section>
+        </div>
+
+        <section class="surface-card p-4 stack-2">
+          <h3 class="text-sm font-bold" style="margin:0;">Historique des séances</h3>
+          ${!recent.length ? `<div class="text-xs muted text-center p-4">Aucune séance enregistrée.</div>` : `
+            <div class="divide-y">
+              ${recent.map(wk => `
+                <div class="py-2 flex flex-wrap justify-between items-center gap-2 text-xs">
+                  <div class="min-w-0">
+                    <div class="text-sm font-medium">${esc(wk.name)} <span class="text-xs muted">· ${fmtDateShort(wk.date)}</span></div>
+                    ${wk.notes ? `<div class="muted truncate">${esc(wk.notes)}</div>` : ''}
+                  </div>
+                  <div class="flex items-center gap-2 tabular-nums muted">
+                    <span>⚔️ <strong style="color:var(--foreground);">${fmtNum(calcWorkoutBossDamage(wk))}</strong></span>
+                    <span>${getWorkoutSetCount(wk)} sér.</span>
+                    <button data-action="delete-workout" data-id="${wk.id}" class="text-link text-error">✕</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </section>
+      </div>
+    `;
+  }
+
+  // ============================================================
+  // MODALS (INCLUDING VICTORY + POST-WORKOUT PHOTO CAPTURE!)
+  // ============================================================
+  function openModal(title, bodyHtml) {
+    document.getElementById('modal-root').innerHTML = `
+      <div id="modal-backdrop" class="modal-backdrop">
+        <div class="surface-card modal-sheet animate-pop">
+          <div class="px-4 py-3 divider-b flex justify-between items-center gap-2">
+            <h3 class="text-sm font-bold" style="margin:0;">${esc(title)}</h3>
+            <button data-action="close-modal" class="text-link muted px-2">✕</button>
+          </div>
+          <div class="modal-body stack-3">${bodyHtml}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function closeModal() {
+    const r = document.getElementById('modal-root');
+    if (r) r.innerHTML = '';
+  }
+
+  function openVictoryModal({ completed, dmgDealt, xpEarned, prCount, prevComp, newComp, leveledUp, evolved, bossDefeated }) {
+    openModal(evolved ? '✨ ÉVOLUTION !' : bossDefeated ? '👑 BOSS VAINCU !' : '⚔️ Combat terminé — Victoire !', `
+      <div class="stack-3">
+        <div class="flex flex-col items-center text-center gap-1">
+          ${renderCompanionSVG(newComp.speciesId, newComp.stageIdx, 108)}
+          <div class="text-base font-bold">${esc(newComp.displayName)} — Niveau ${newComp.level}</div>
+          ${evolved ? `<div class="text-sm font-semibold text-primary">Évolution en ${esc(newComp.stage.name)} !</div>` : ''}
+          ${leveledUp && !evolved ? `<div class="text-sm font-semibold text-success">⬆️ LEVEL UP ! Niv. ${prevComp.level} → Niv. ${newComp.level}</div>` : ''}
+        </div>
+
+        <div class="grid grid-3 gap-2 text-center">
+          <div class="surface-subtle p-2"><div class="text-xs muted">Dégâts</div><div class="font-bold tabular-nums text-error">-${fmtNum(dmgDealt)}</div></div>
+          <div class="surface-subtle p-2"><div class="text-xs muted">XP</div><div class="font-bold tabular-nums text-primary">+${xpEarned}</div></div>
+          <div class="surface-subtle p-2"><div class="text-xs muted">PR Crit.</div><div class="font-bold tabular-nums">${prCount}</div></div>
+        </div>
+
+        ${bossDefeated ? `
+          <div class="surface-subtle p-3">
+            <div class="text-sm font-bold text-success">🏆 ${esc(bossDefeated.bossName)} terrassé ! (+${bossDefeated.rewardXP} XP)</div>
+            <div class="text-xs muted mt-1">${esc(bossDefeated.victoryText)}</div>
+          </div>
+        ` : ''}
+
+        <!-- DIRECT POST-WORKOUT PHOTO EVOLUTION CAPTURE -->
+        <div class="surface-subtle p-3 stack-2" style="border-color:var(--primary);">
+          <div class="text-sm font-semibold">📸 Immortaliser ta congestion de fin de séance (+30 XP)</div>
+          <div class="text-xs muted">Ajoute une photo maintenant pour suivre ton évolution physique séance après séance !</div>
+          <button data-action="open-add-photo-post" data-wk-id="${completed.id}" data-wk-name="${esc(completed.name)}" class="btn-primary w-full py-2 text-xs">
+            📸 Prendre / Choisir ma photo fin de séance
+          </button>
+        </div>
+
+        <button data-action="close-modal" class="btn-secondary w-full py-2 text-sm">Passer et retourner au QG</button>
+      </div>
+    `);
+  }
+
+  function openAddPhotoModal(workoutId = '', workoutName = '') {
+    const lastWeight = state.bodyLogs.length ? state.bodyLogs[state.bodyLogs.length - 1].weightKg : '';
+    openModal(workoutName ? '📸 Photo fin de séance (+30 XP)' : '📸 Ajouter une photo d’évolution (+30 XP)', `
+      <form id="photo-form" data-wk-id="${esc(workoutId)}" data-wk-name="${esc(workoutName)}" class="stack-3">
+        <div>
+          <label class="text-xs muted">Appareil photo ou Galerie *</label>
+          <input id="progress-photo-file" type="file" accept="image/*" required class="input-field mt-1" />
+          <div class="text-xs muted mt-1">100 % privé : stocké uniquement sur ton téléphone.</div>
+        </div>
+        <div id="photo-preview-wrap" class="hidden text-center">
+          <img id="photo-preview-img" src="" alt="Aperçu" style="max-height:220px;border-radius:10px;border:1px solid var(--border);max-width:100%;" />
+        </div>
+        <div class="grid grid-2 gap-2">
+          <div>
+            <label class="text-xs muted">Angle / Pose</label>
+            <select name="pose" class="input-field mt-1">
+              ${PHOTO_POSES.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="text-xs muted">Poids actuel (kg)</label>
+            <input name="weightKg" type="number" inputmode="decimal" step="0.1" value="${esc(lastWeight)}" placeholder="Ex : 76.5" class="input-field mt-1 tabular-nums" />
+          </div>
+        </div>
+        <div>
+          <label class="text-xs muted">Note (optionnel)</label>
+          <input name="note" class="input-field mt-1" placeholder="Ex : Congestion pecs post-Smith, lumière salle..." />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-action="close-modal" class="btn-secondary px-3 py-2 text-xs">Annuler</button>
+          <button type="submit" class="btn-primary px-4 py-2 text-xs">Enregistrer (+30 XP) 📸</button>
+        </div>
+      </form>
+    `);
+  }
+
+  function openViewPhotoModal(photoId) {
+    const p = state.progressPhotos.find(x => x.id === photoId);
+    const src = photoCache.get(photoId);
+    if (!p || !src) return;
+    openModal(`${p.pose} — ${fmtDateFull(p.date)}`, `
+      <div class="stack-3">
+        <img src="${src}" alt="${esc(p.pose)}" style="width:100%;border-radius:10px;max-height:60vh;object-fit:contain;background:var(--content);" />
+        <div class="surface-subtle p-3 text-xs stack-2">
+          <div class="flex justify-between"><span>Niveau RPG : <strong>Niv. ${p.level || '?'}</strong></span><span>${p.weightKg ? `Poids : <strong>${p.weightKg} kg</strong>` : ''}</span></div>
+          ${p.workoutName ? `<div class="muted">Séance : ${esc(p.workoutName)}</div>` : ''}
+          ${p.note ? `<div>Note : ${esc(p.note)}</div>` : ''}
+        </div>
+        <div class="flex justify-between gap-2">
+          <button data-action="delete-photo" data-id="${p.id}" class="btn-secondary px-3 py-2 text-xs text-error">Supprimer</button>
+          <button data-action="close-modal" class="btn-primary px-4 py-2 text-xs">Fermer</button>
+        </div>
+      </div>
+    `);
+  }
+
+  function openCompanionModal() {
+    const curr = state.rpg.species || 'pyrox', comp = getCompanionInfo();
+    openModal('Mon Partenaire Évolutif', `
+      <form id="companion-form" class="stack-3">
+        <div><label class="text-xs muted">Surnom (optionnel)</label><input name="nickname" value="${esc(state.rpg.companionNickname || '')}" placeholder="Ex : Rex, Forge..." class="input-field mt-1" /></div>
+        <div class="stack-2">
+          ${Object.values(COMPANION_SPECIES).map(sp => `
+            <label class="surface-subtle p-2-5 flex items-center gap-3" style="cursor:pointer;${curr === sp.id ? 'border-color:var(--primary);' : ''}">
+              <input type="radio" name="species" value="${sp.id}" ${curr === sp.id ? 'checked' : ''} />
+              ${renderCompanionSVG(sp.id, comp.stageIdx, 60)}
+              <div class="min-w-0">
+                <div class="text-sm font-bold">${esc(sp.stages[0].name)} → ${esc(sp.stages[3].name)}</div>
+                <div class="text-xs" style="color:${sp.color};">${esc(sp.element)}</div>
+                <div class="text-xs muted">${esc(sp.desc)}</div>
+              </div>
+            </label>
+          `).join('')}
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" data-action="close-modal" class="btn-secondary px-3 py-2 text-xs">Annuler</button>
+          <button type="submit" class="btn-primary px-4 py-2 text-xs">Valider</button>
+        </div>
+      </form>
+    `);
+  }
+
+  function openAddGoalModal() {
+    openModal('Nouvel objectif chiffré', `
+      <form id="goal-form" class="stack-3">
+        <div><label class="text-xs muted">Titre *</label><input name="title" required class="input-field mt-1" placeholder="Ex : Développé couché Smith → 80 kg" /></div>
+        <div><label class="text-xs muted">Exercice</label><select name="exerciseId" class="input-field mt-1">${state.exercises.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join('')}</select></div>
+        <div class="grid grid-2 gap-2">
+          <div><label class="text-xs muted">Métrique</label><select name="metric" class="input-field mt-1"><option value="e1rm">1RM estimé</option><option value="maxWeight">Charge max</option><option value="maxReps">Reps / Min</option></select></div>
+          <div><label class="text-xs muted">Cible *</label><input name="targetValue" type="number" step="0.5" required value="70" class="input-field mt-1 tabular-nums" /></div>
+        </div>
+        <div class="grid grid-2 gap-2">
+          <div><label class="text-xs muted">Unité</label><input name="unit" value="kg" class="input-field mt-1" /></div>
+          <div><label class="text-xs muted">XP</label><input name="xpReward" type="number" step="50" value="250" class="input-field mt-1 tabular-nums" /></div>
+        </div>
+        <div class="flex justify-end gap-2"><button type="button" data-action="close-modal" class="btn-secondary px-3 py-2 text-xs">Annuler</button><button type="submit" class="btn-primary px-4 py-2 text-xs">Créer 🎯</button></div>
+      </form>
+    `);
+  }
+
+  function openEquipmentModal(editId = null) {
+    const eq = editId ? getEquipmentById(editId) : null;
+    openModal(eq ? `Modifier : ${eq.name}` : 'Ajouter un matériel', `
+      <form id="equipment-form" data-edit-id="${eq ? eq.id : ''}" class="stack-3">
+        <div><label class="text-xs muted">Nom *</label><input name="name" required value="${eq ? esc(eq.name) : ''}" class="input-field mt-1" /></div>
+        <div class="grid grid-2 gap-2">
+          <div><label class="text-xs muted">Catégorie</label><select name="category" class="input-field mt-1">${EQUIP_CATEGORIES.map(c => `<option value="${esc(c)}" ${eq && eq.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+          <div><label class="text-xs muted">Type</label><select name="loadType" class="input-field mt-1">${Object.entries(LOAD_TYPE_LABELS).map(([k, v]) => `<option value="${k}" ${eq && eq.loadType === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></div>
+        </div>
+        <div class="grid grid-2 gap-2">
+          <div><label class="text-xs muted">Palier</label><input name="stepKg" type="number" step="0.5" value="${eq ? eq.stepKg : 2.5}" class="input-field mt-1 tabular-nums" /></div>
+          <div><label class="text-xs muted">Réglage / Mémo</label><input name="seatNote" value="${eq ? esc(eq.seatNote || '') : ''}" class="input-field mt-1" /></div>
+        </div>
+        <div class="flex justify-between pt-2">
+          ${eq ? `<button type="button" data-action="delete-equipment" data-id="${eq.id}" class="btn-secondary px-3 py-2 text-xs text-error">Supprimer</button>` : '<span></span>'}
+          <div class="flex gap-2"><button type="button" data-action="close-modal" class="btn-secondary px-3 py-2 text-xs">Annuler</button><button type="submit" class="btn-primary px-4 py-2 text-xs">Enregistrer</button></div>
+        </div>
+      </form>
+    `);
+  }
+
+  function openAddExerciseCatalogModal() {
+    openModal('Créer un exercice', `
+      <form id="exercise-form" class="stack-3">
+        <div><label class="text-xs muted">Nom *</label><input name="name" required class="input-field mt-1" /></div>
+        <div class="grid grid-2 gap-2">
+          <div><label class="text-xs muted">Zone</label><select name="muscle" class="input-field mt-1">${MUSCLES.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('')}</select></div>
+          <div><label class="text-xs muted">Machine</label><select name="equipmentId" class="input-field mt-1">${state.equipment.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join('')}</select></div>
+        </div>
+        <div class="grid grid-2 gap-2">
+          <div><label class="text-xs muted">Type</label><select name="type" class="input-field mt-1"><option value="weighted">Charge × Reps</option><option value="bodyweight">Poids du corps</option><option value="cardio">Cardio (min)</option></select></div>
+          <div><label class="text-xs muted">Repos (sec)</label><input name="defaultRestSec" type="number" step="15" value="90" class="input-field mt-1 tabular-nums" /></div>
+        </div>
+        <div><label class="text-xs muted">Consigne</label><input name="cue" class="input-field mt-1" /></div>
+        <div class="flex justify-end gap-2"><button type="button" data-action="close-modal" class="btn-secondary px-3 py-2 text-xs">Annuler</button><button type="submit" class="btn-primary px-4 py-2 text-xs">Ajouter</button></div>
+      </form>
+    `);
+  }
+
+  function openPickExerciseModal(mode = 'add', swapIdx = null) {
+    let cands = state.exercises.filter(isExerciseAvailable);
+    let title = 'Ajouter un exercice';
+    if (mode === 'swap' && state.activeWorkout?.exercises[swapIdx]) {
+      const cur = getExerciseById(state.activeWorkout.exercises[swapIdx].exerciseId);
+      if (cur) { title = `Remplacer « ${cur.name} »`; const same = cands.filter(c => c.muscle === cur.muscle && c.id !== cur.id); if (same.length) cands = same; }
+    }
+    openModal(title, `<div class="stack-2">${cands.map(ex => `
+      <button data-action="${mode === 'swap' ? 'confirm-swap-exercise' : 'confirm-add-exercise-live'}" data-id="${ex.id}" data-ex-idx="${swapIdx !== null ? swapIdx : ''}" class="surface-subtle w-full text-left px-3 py-2 flex justify-between items-center gap-2" style="cursor:pointer;">
+        <div class="min-w-0"><div class="text-sm font-medium truncate">${esc(ex.name)}</div><div class="text-xs muted">${esc(ex.muscle)}</div></div>
+        <span class="text-xs text-primary font-semibold">${mode === 'swap' ? 'Choisir' : '+'}</span>
+      </button>`).join('')}</div>`);
+  }
+
+  function openGeneratorModal() {
+    const cur = state.settings.preferredDuration || 'medium';
+    openModal('Générateur de Quête (30 min à 2h)', `
+      <form id="generator-form" class="stack-3">
+        <div>
+          <label class="text-xs muted">Focus</label>
+          <select name="preset" class="input-field mt-1">
+            <option value="pecs_abs">🔥 HARD Pecs + Abdos (+ Triceps léger)</option>
+            <option value="dos_abs">🔥 HARD Dos + Abdos (+ Biceps léger)</option>
+            <option value="pecsdos_abs">🔥 Superset Pecs / Dos / Abdos</option>
+            <option value="legs">⚡ INTENSE Jambes + Core</option>
+            <option value="arms_cardio">💪 MIDDLE Bras / Épaules + Cardio</option>
+          </select>
+        </div>
+        <div><label class="text-xs muted">Temps disponible</label><select name="duration" class="input-field mt-1">${DURATION_MODES.map(d => `<option value="${d.id}" ${d.id === cur ? 'selected' : ''}>${esc(d.label)}</option>`).join('')}</select></div>
+        <label class="flex items-center gap-2 text-xs"><input name="addCardioFinish" type="checkbox" /><span>Finisher Tapis LAROQ 15%</span></label>
+        <div class="flex justify-end gap-2"><button type="button" data-action="close-modal" class="btn-secondary px-3 py-2 text-xs">Annuler</button><button type="submit" class="btn-primary px-4 py-2 text-xs">Générer ⚔️</button></div>
+      </form>
+    `);
+  }
+
+  function openCreateTemplateModal() {
+    openModal('Créer un programme', `
+      <form id="template-form" class="stack-3">
+        <div><label class="text-xs muted">Nom *</label><input name="name" required class="input-field mt-1" /></div>
+        <div><label class="text-xs muted">Focus</label><input name="focus" class="input-field mt-1" /></div>
+        <div style="max-height:220px;overflow-y:auto;" class="stack-2">
+          ${state.exercises.filter(isExerciseAvailable).map(ex => `<label class="surface-subtle px-2 py-1-5 flex items-center gap-2 text-xs"><input type="checkbox" name="exIds" value="${ex.id}" /><span class="font-medium">${esc(ex.name)}</span><span class="muted" style="margin-left:auto;">${esc(ex.muscle)}</span></label>`).join('')}
+        </div>
+        <div class="flex justify-end gap-2"><button type="button" data-action="close-modal" class="btn-secondary px-3 py-2 text-xs">Annuler</button><button type="submit" class="btn-primary px-4 py-2 text-xs">Créer</button></div>
+      </form>
+    `);
+  }
+
+  function openAddBodyLogModal() {
+    const last = state.bodyLogs[state.bodyLogs.length - 1];
+    openModal('Mesure corporelle', `
+      <form id="bodylog-form" class="stack-3">
+        <div class="grid grid-2 gap-2">
+          <div><label class="text-xs muted">Poids (kg) *</label><input name="weightKg" type="number" inputmode="decimal" step="0.1" required value="${last ? last.weightKg : 76}" class="input-field mt-1 tabular-nums" /></div>
+          <div><label class="text-xs muted">Énergie (1–5)</label><input name="energy" type="number" min="1" max="5" value="4" class="input-field mt-1 tabular-nums" /></div>
+        </div>
+        <div><label class="text-xs muted">Note</label><input name="note" class="input-field mt-1" /></div>
+        <div class="flex justify-end gap-2"><button type="button" data-action="close-modal" class="btn-secondary px-3 py-2 text-xs">Annuler</button><button type="submit" class="btn-primary px-4 py-2 text-xs">Enregistrer</button></div>
+      </form>
+    `);
+  }
+
+  function openSettingsModal() {
+    openModal('Options & Sauvegarde', `
+      <div class="stack-4">
+        <form id="settings-form" class="stack-3">
+          <div class="grid grid-2 gap-2">
+            <div><label class="text-xs muted">Séances / sem (1–7)</label><input name="weeklyGoal" type="number" min="1" max="7" value="${state.settings.weeklyGoal}" class="input-field mt-1 tabular-nums" /></div>
+            <div><label class="text-xs muted">Repos défaut (sec)</label><input name="defaultRestSec" type="number" step="15" value="${state.settings.defaultRestSec}" class="input-field mt-1 tabular-nums" /></div>
+          </div>
+          <label class="flex items-center gap-2 text-xs"><input name="soundEnabled" type="checkbox" ${state.settings.soundEnabled ? 'checked' : ''} /><span>Effets sonores (chrono &amp; PR)</span></label>
+          <button type="submit" class="btn-primary px-4 py-2 text-xs">Sauvegarder</button>
+        </form>
+        <div class="divider-t pt-3 stack-2">
+          <div class="text-xs font-semibold">Sauvegarde JSON (séances, machines, objectifs)</div>
+          <div class="flex flex-wrap gap-2">
+            <button data-action="export-json" class="btn-secondary px-3 py-1-5 text-xs">⬇ Exporter JSON</button>
+            <label class="btn-secondary px-3 py-1-5 text-xs" style="display:inline-block;">⬆ Importer JSON<input id="import-json-input" type="file" accept="application/json" class="hidden" /></label>
+          </div>
+        </div>
+        <div class="divider-t pt-3 stack-2">
+          <div class="text-xs font-semibold">Partie</div>
+          <div class="flex flex-wrap gap-2">
+            <button data-action="reset-real" class="btn-secondary px-3 py-1-5 text-xs">Nouvelle Partie à zéro (Niv. 1)</button>
+            <button data-action="reset-demo" class="btn-secondary px-3 py-1-5 text-xs">Recharger l’aperçu</button>
+          </div>
+        </div>
+      </div>
+    `);
+  }
+
+  // ============================================================
+  // RENDER & EVENT DELEGATION
+  // ============================================================
+  function render() {
+    const root = document.getElementById('app');
+    if (!root) return;
+    let body = '';
+    if (ui.tab === 'adventure') body = renderAdventureTab();
+    else if (ui.tab === 'workout') body = renderWorkoutTab();
+    else if (ui.tab === 'quests') body = renderQuestsTab();
+    else if (ui.tab === 'photos') body = renderPhotosTab();
+    else if (ui.tab === 'library') body = renderLibraryTab();
+    else if (ui.tab === 'progress') body = renderProgressTab();
+
+    root.innerHTML = renderHeader() + `<main>${body}</main>`;
+    if (state.activeWorkout && ui.tab === 'workout') ensureElapsedTicker();
+  }
+
+  document.addEventListener('click', async (e) => {
+    const t = e.target.closest('[data-action]');
+    if (!t) { if (e.target?.id === 'modal-backdrop') closeModal(); return; }
+    const a = t.dataset.action;
+
+    if (a === 'switch-tab') { ui.tab = t.dataset.tab; render(); window.scrollTo({ top: 0, behavior: 'instant' }); }
+    else if (a === 'toggle-theme') {
+      state.settings.theme = state.settings.theme === 'light' ? 'dark' : 'light';
+      applyTheme(state.settings.theme); persist(); render();
+    }
+    else if (a === 'set-duration-mode') { state.settings.preferredDuration = t.dataset.dur; persist(); render(); showToast(`Durée : ${getDurationMode(t.dataset.dur).label}`, 'info'); }
+    else if (a === 'close-modal') closeModal();
+    else if (a === 'open-settings') openSettingsModal();
+    else if (a === 'open-companion-modal') openCompanionModal();
+    else if (a === 'open-add-goal') openAddGoalModal();
+    else if (a === 'delete-goal') { state.goals = state.goals.filter(g => g.id !== t.dataset.id); persist(); render(); }
+    else if (a === 'open-add-photo') openAddPhotoModal();
+    else if (a === 'open-add-photo-post') openAddPhotoModal(t.dataset.wkId || '', t.dataset.wkName || '');
+    else if (a === 'view-photo') openViewPhotoModal(t.dataset.id);
+    else if (a === 'delete-photo') {
+      const id = t.dataset.id;
+      state.progressPhotos = state.progressPhotos.filter(p => p.id !== id);
+      await deletePhotoBlob(id);
+      persist(); closeModal(); render(); showToast('Photo supprimée', 'info');
+    }
+    else if (a === 'filter-photo-pose') { ui.photoPoseFilter = t.dataset.pose; ui.compareBeforeId = ''; ui.compareAfterId = ''; render(); }
+    else if (a === 'start-template') startWorkoutFromTemplate(t.dataset.id);
+    else if (a === 'start-template-dur') startWorkoutFromTemplate(t.dataset.id, t.dataset.dur);
+    else if (a === 'start-free') startFreeWorkout('Séance Libre', []);
+    else if (a === 'open-generator') openGeneratorModal();
+    else if (a === 'open-add-exercise-live') openPickExerciseModal('add');
+    else if (a === 'confirm-add-exercise-live') {
+      const ex = getExerciseById(t.dataset.id);
+      if (state.activeWorkout && ex) {
+        const isC = ex.type === 'cardio';
+        const sug = getOverloadSuggestion(ex.id, isC ? 15 : 8, isC ? 25 : 12);
+        state.activeWorkout.exercises.push({
+          exerciseId: ex.id, repMin: isC ? 15 : 8, repMax: isC ? 25 : 12, restSec: ex.defaultRestSec || 90,
+          sets: Array.from({ length: isC ? 1 : 3 }, (_, i) => ({ weight: sug.suggestedWeight, reps: isC ? sug.suggestedReps : (sug.prevSets[i]?.reps || 10), rpe: 8, done: false, isPR: false }))
+        });
+        persist(); closeModal(); render();
+      }
+    }
+    else if (a === 'open-swap-exercise') openPickExerciseModal('swap', Number(t.dataset.exIdx));
+    else if (a === 'confirm-swap-exercise') {
+      const idx = Number(t.dataset.exIdx), newEx = getExerciseById(t.dataset.id);
+      if (state.activeWorkout?.exercises[idx] && newEx) {
+        const isC = newEx.type === 'cardio', sug = getOverloadSuggestion(newEx.id, isC ? 15 : 8, isC ? 25 : 12);
+        state.activeWorkout.exercises[idx] = {
+          exerciseId: newEx.id, repMin: isC ? 15 : 8, repMax: isC ? 25 : 12, restSec: newEx.defaultRestSec || 90,
+          sets: Array.from({ length: isC ? 1 : state.activeWorkout.exercises[idx].sets.length }, (_, i) => ({ weight: sug.suggestedWeight, reps: isC ? sug.suggestedReps : (sug.prevSets[i]?.reps || 10), rpe: 8, done: false, isPR: false }))
+        };
+        persist(); closeModal(); render();
+      }
+    }
+    else if (a === 'remove-live-exercise') { state.activeWorkout?.exercises.splice(Number(t.dataset.exIdx), 1); persist(); render(); }
+    else if (a === 'add-set') {
+      const e0 = state.activeWorkout?.exercises[Number(t.dataset.exIdx)];
+      if (e0) { const p = e0.sets[e0.sets.length - 1] || { weight: 20, reps: 10, rpe: 8 }; e0.sets.push({ weight: p.weight, reps: p.reps, rpe: p.rpe, done: false, isPR: false }); persist(); render(); }
+    }
+    else if (a === 'remove-set') { state.activeWorkout?.exercises[Number(t.dataset.exIdx)]?.sets.splice(Number(t.dataset.setIdx), 1); persist(); render(); }
+    else if (a === 'toggle-set-done') {
+      const entry = state.activeWorkout?.exercises[Number(t.dataset.exIdx)];
+      if (entry) {
+        const s = entry.sets[Number(t.dataset.setIdx)];
+        s.done = !s.done;
+        if (s.done) {
+          s.isPR = checkSetIsPR(entry.exerciseId, s.weight, s.reps);
+          const dmg = calcSetBossDamage(entry.exerciseId, s);
+          ui.bossShake = true; setTimeout(() => { ui.bossShake = false; }, 320);
+          if (s.isPR) { playSound('crit'); showToast(`💥 CRIT PR ! -${fmtNum(dmg)} PV (+35 XP)`, 'success'); }
+          else { playSound('hit'); showToast(`⚔️ -${fmtNum(dmg)} PV au Boss`, 'info'); }
+          startRestTimer(entry.restSec || state.settings.defaultRestSec || 90);
+        } else s.isPR = false;
+        persist(); render();
+      }
+    }
+    else if (a === 'start-rest') startRestTimer(Number(t.dataset.sec) || 90);
+    else if (a === 'rest-adjust') adjustRestTimer(Number(t.dataset.delta) || 0);
+    else if (a === 'rest-stop') stopRestTimer();
+    else if (a === 'finish-workout') finishActiveWorkout();
+    else if (a === 'cancel-workout') { state.activeWorkout = null; stopRestTimer(); if (ui.elapsedIntervalId) clearInterval(ui.elapsedIntervalId); persist(); render(); }
+    else if (a === 'delete-workout') { state.workouts = state.workouts.filter(w => w.id !== t.dataset.id); persist(); render(); }
+    else if (a === 'toggle-equipment') { const eq = getEquipmentById(t.dataset.id); if (eq) { eq.available = !eq.available; persist(); render(); } }
+    else if (a === 'open-add-equipment') openEquipmentModal(null);
+    else if (a === 'open-edit-equipment') openEquipmentModal(t.dataset.id);
+    else if (a === 'delete-equipment') { state.equipment = state.equipment.filter(x => x.id !== t.dataset.id); persist(); closeModal(); render(); }
+    else if (a === 'filter-ex-muscle') { ui.exMuscleFilter = t.dataset.muscle; render(); }
+    else if (a === 'open-add-exercise-catalog') openAddExerciseCatalogModal();
+    else if (a === 'open-create-template') openCreateTemplateModal();
+    else if (a === 'delete-template') { state.templates = state.templates.filter(x => x.id !== t.dataset.id); persist(); render(); }
+    else if (a === 'inspect-exercise-progress') { ui.progExerciseId = t.dataset.id; ui.tab = 'progress'; render(); }
+    else if (a === 'select-prog-metric') { ui.progMetric = t.dataset.metric; render(); }
+    else if (a === 'open-add-bodylog') openAddBodyLogModal();
+    else if (a === 'export-json') {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a'); link.href = url; link.download = `forge-quest-${dateKey(new Date().toISOString())}.json`; link.click(); URL.revokeObjectURL(url);
+      showToast('Sauvegarde JSON exportée !', 'success');
+    }
+    else if (a === 'reset-real') {
+      state.workouts = []; state.bodyLogs = []; state.activeWorkout = null; state.settings.isDemoData = false;
+      persist(); closeModal(); render(); showToast('Nouvelle Partie lancée au Niveau 1 ⚔️', 'success');
+    }
+    else if (a === 'reset-demo') { state = createInitialState(true); applyTheme(state.settings.theme); persist(); closeModal(); render(); }
+  });
+
+  document.addEventListener('input', (e) => {
+    const t = e.target;
+    if (t.id === 'compare-range-input') {
+      ui.compareSplit = Number(t.value);
+      const w = document.getElementById('compare-after-wrap');
+      const d = document.getElementById('compare-divider');
+      const k = document.getElementById('compare-knob');
+      if (w) w.style.clipPath = `inset(0 ${100 - ui.compareSplit}% 0 0)`;
+      if (d) d.style.left = ui.compareSplit + '%';
+      if (k) k.style.left = ui.compareSplit + '%';
+    } else if (t.dataset?.liveInput && state.activeWorkout) {
+      const entry = state.activeWorkout.exercises[Number(t.dataset.exIdx)];
+      if (entry?.sets[Number(t.dataset.setIdx)]) { entry.sets[Number(t.dataset.setIdx)][t.dataset.liveInput] = Number(t.value) || 0; persist(); }
+    } else if (t.id === 'live-workout-name' && state.activeWorkout) { state.activeWorkout.name = t.value; persist(); }
+    else if (t.id === 'live-workout-notes' && state.activeWorkout) { state.activeWorkout.notes = t.value; persist(); }
+    else if (t.id === 'ex-search-input') {
+      ui.exSearch = t.value; const pos = t.selectionStart; render();
+      const inp = document.getElementById('ex-search-input'); if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
+    }
+  });
+
+  document.addEventListener('change', async (e) => {
+    const t = e.target;
+    if (t.id === 'prog-ex-select') { ui.progExerciseId = t.value; render(); }
+    else if (t.id === 'compare-before-select') { ui.compareBeforeId = t.value; render(); }
+    else if (t.id === 'compare-after-select') { ui.compareAfterId = t.value; render(); }
+    else if (t.id === 'progress-photo-file' && t.files?.[0]) {
+      const previewData = await resizeImageFile(t.files[0], 600, 0.78);
+      const wrap = document.getElementById('photo-preview-wrap');
+      const img = document.getElementById('photo-preview-img');
+      if (previewData && wrap && img) { img.src = previewData; wrap.classList.remove('hidden'); }
+    }
+    else if (t.id === 'import-json-input' && t.files?.[0]) {
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const p = JSON.parse(r.result);
+          if (p && Array.isArray(p.equipment) && Array.isArray(p.exercises)) {
+            state = p;
+            if (!state.rpg) state.rpg = { species: 'pyrox', companionNickname: '' };
+            if (!state.goals) state.goals = createDefaultGoals();
+            if (!state.progressPhotos) state.progressPhotos = [];
+            applyTheme(state.settings?.theme || 'dark');
+            persist(); closeModal(); render(); showToast('Sauvegarde importée !', 'success');
+          } else showToast('Fichier invalide', 'error');
+        } catch { showToast('Erreur JSON', 'error'); }
+      };
+      r.readAsText(t.files[0]);
+    }
+  });
+
+  document.addEventListener('submit', async (e) => {
+    const form = e.target;
+    if (!form?.id) return;
+    e.preventDefault();
+    const fd = new FormData(form);
+
+    if (form.id === 'photo-form') {
+      const fileInput = document.getElementById('progress-photo-file');
+      if (!fileInput?.files?.[0]) { showToast('Choisis ou prends une photo d’abord !', 'warning'); return; }
+      const dataUrl = await resizeImageFile(fileInput.files[0], 960, 0.82);
+      if (!dataUrl) { showToast('Impossible de traiter cette image.', 'error'); return; }
+      const id = uid('photo');
+      const comp = getCompanionInfo();
+      await savePhotoBlob(id, dataUrl);
+      state.progressPhotos.push({
+        id,
+        date: new Date().toISOString(),
+        pose: String(fd.get('pose') || 'Face / Pecs'),
+        workoutId: form.dataset.wkId || '',
+        workoutName: form.dataset.wkName || '',
+        weightKg: fd.get('weightKg') ? Number(fd.get('weightKg')) : null,
+        level: comp.level,
+        note: String(fd.get('note') || '').trim()
+      });
+      persist();
+      closeModal();
+      ui.tab = 'photos';
+      render();
+      playSound('crit');
+      showToast('📸 Photo enregistrée dans ta galerie ! (+30 XP)', 'success');
+    } else if (form.id === 'companion-form') {
+      state.rpg.species = String(fd.get('species') || 'pyrox');
+      state.rpg.companionNickname = String(fd.get('nickname') || '').trim();
+      persist(); closeModal(); render();
+    } else if (form.id === 'goal-form') {
+      state.goals.unshift({
+        id: uid('goal'), title: String(fd.get('title')).trim(), exerciseId: String(fd.get('exerciseId')),
+        metric: String(fd.get('metric')), targetValue: Number(fd.get('targetValue')) || 50,
+        unit: String(fd.get('unit') || 'kg').trim(), xpReward: Number(fd.get('xpReward')) || 200
+      });
+      persist(); closeModal(); render();
+    } else if (form.id === 'equipment-form') {
+      const editId = form.dataset.editId;
+      if (editId) {
+        const eq = getEquipmentById(editId);
+        if (eq) { eq.name = String(fd.get('name')).trim(); eq.category = String(fd.get('category')); eq.loadType = String(fd.get('loadType')); eq.stepKg = Number(fd.get('stepKg')) || 2.5; eq.seatNote = String(fd.get('seatNote') || '').trim(); }
+      } else {
+        state.equipment.unshift({ id: uid('eq'), name: String(fd.get('name')).trim(), category: String(fd.get('category')), loadType: String(fd.get('loadType')), stepKg: Number(fd.get('stepKg')) || 2.5, available: true, seatNote: String(fd.get('seatNote') || '').trim(), photo: null });
+      }
+      persist(); closeModal(); render();
+    } else if (form.id === 'exercise-form') {
+      state.exercises.unshift({ id: uid('ex'), name: String(fd.get('name')).trim(), muscle: String(fd.get('muscle')), equipmentId: String(fd.get('equipmentId')), type: String(fd.get('type')), defaultRestSec: Number(fd.get('defaultRestSec')) || 90, cue: String(fd.get('cue') || '').trim() });
+      persist(); closeModal(); render();
+    } else if (form.id === 'generator-form') {
+      const preset = String(fd.get('preset')), durId = String(fd.get('duration') || 'medium'), addC = fd.get('addCardioFinish') === 'on';
+      const dm = getDurationMode(durId); state.settings.preferredDuration = durId;
+      const count = durId === 'short' ? 4 : durId === 'medium' ? 6 : 8;
+      const seqMap = {
+        pecs_abs: ['Pectoraux', 'Pectoraux', 'Pectoraux', 'Abdos & Lombaires', 'Pectoraux', 'Triceps', 'Abdos & Lombaires', 'Épaules'],
+        dos_abs: ['Dos', 'Dos', 'Dos', 'Abdos & Lombaires', 'Dos', 'Biceps', 'Abdos & Lombaires', 'Épaules'],
+        pecsdos_abs: ['Pectoraux', 'Dos', 'Pectoraux', 'Dos', 'Abdos & Lombaires', 'Pectoraux', 'Dos', 'Abdos & Lombaires'],
+        legs: ['Jambes', 'Jambes', 'Jambes', 'Abdos & Lombaires', 'Jambes', 'Abdos & Lombaires', 'Jambes'],
+        arms_cardio: ['Épaules', 'Biceps', 'Triceps', 'Abdos & Lombaires', 'Cardio', 'Biceps', 'Triceps']
+      };
+      const seq = seqMap[preset] || seqMap.pecs_abs;
+      const avail = state.exercises.filter(isExerciseAvailable), picked = [];
+      for (let i = 0; i < count; i++) {
+        const pool = avail.filter(x => x.muscle === seq[i % seq.length] && !picked.some(p => p.id === x.id));
+        if (pool.length) picked.push(pool[i < 2 ? 0 : Math.floor(Math.random() * pool.length)]);
+      }
+      if (addC) { const c = avail.find(x => x.id === 'ex_tread_incline') || avail.find(x => x.type === 'cardio'); if (c && !picked.some(p => p.id === c.id)) picked.push(c); }
+      const liveExs = picked.map(ex => {
+        const isC = ex.type === 'cardio', sug = getOverloadSuggestion(ex.id, isC ? 15 : 8, isC ? 25 : 12);
+        return {
+          exerciseId: ex.id, repMin: isC ? 15 : 8, repMax: isC ? 25 : 12, restSec: Math.max(45, Math.round(((ex.defaultRestSec || 90) * dm.restScale) / 15) * 15),
+          sets: Array.from({ length: isC ? 1 : Math.max(2, Math.min(5, 3 + dm.setDelta)) }, (_, i) => ({ weight: sug.suggestedWeight, reps: isC ? sug.suggestedReps : (sug.prevSets[i]?.reps || 10), rpe: 8, done: false, isPR: false }))
+        };
+      });
+      closeModal(); startFreeWorkout(`Quête Générée (${dm.label})`, liveExs);
+    } else if (form.id === 'template-form') {
+      const exIds = fd.getAll('exIds');
+      if (!exIds.length) { showToast('Sélectionne au moins 1 exo', 'warning'); return; }
+      state.templates.push({
+        id: uid('tpl'), name: String(fd.get('name')).trim(), focus: String(fd.get('focus') || 'Perso').trim(),
+        exercises: exIds.map(id => { const ex = getExerciseById(String(id)), isC = ex?.type === 'cardio'; return { exerciseId: String(id), targetSets: isC ? 1 : 3, repMin: isC ? 15 : 8, repMax: isC ? 25 : 12, restSec: ex?.defaultRestSec || 90 }; })
+      });
+      persist(); closeModal(); render();
+    } else if (form.id === 'bodylog-form') {
+      state.bodyLogs.push({ id: uid('bl'), date: new Date().toISOString(), weightKg: Number(fd.get('weightKg')), energy: Number(fd.get('energy')) || 4, note: String(fd.get('note') || '').trim() });
+      persist(); closeModal(); render();
+    } else if (form.id === 'settings-form') {
+      state.settings.weeklyGoal = Math.max(1, Math.min(7, Number(fd.get('weeklyGoal')) || 6));
+      state.settings.defaultRestSec = Math.max(30, Math.min(300, Number(fd.get('defaultRestSec')) || 90));
+      state.settings.soundEnabled = fd.get('soundEnabled') === 'on';
+      persist(); closeModal(); render(); showToast('Préférences enregistrées', 'success');
+    }
+  });
+
+  // Boot: load IndexedDB photos then render
+  loadAllPhotosToCache().then(() => render());
+})();
