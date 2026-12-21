@@ -618,9 +618,9 @@
 
   function createDemoBodyLogs() {
     return [
-      { id: 'bl_1', date: isoDaysAgo(14), weightKg: 76.2, energy: 4, note: 'Début des Chroniques' },
-      { id: 'bl_2', date: isoDaysAgo(7), weightKg: 76.5, energy: 4, note: 'Bonne congestion' },
-      { id: 'bl_3', date: isoDaysAgo(1), weightKg: 76.8, energy: 5, note: 'Prêt à faire tomber VEXAR !' }
+      { id: 'bl_1', date: isoDaysAgo(14), weightKg: 79.6, energy: 4, note: 'Début des Chroniques (1m77)' },
+      { id: 'bl_2', date: isoDaysAgo(7), weightKg: 79.9, energy: 4, note: 'Bonne congestion' },
+      { id: 'bl_3', date: isoDaysAgo(1), weightKg: 80.1, energy: 5, note: 'Prêt à faire tomber VEXAR !' }
     ];
   }
 
@@ -635,7 +635,7 @@
       progressPhotos: [],
       activeWorkout: null,
       rpg: { species: 'pyrox', companionNickname: '' },
-      settings: { weeklyGoal: 6, defaultRestSec: 90, preferredDuration: 'medium', soundEnabled: true, theme: 'dark', isDemoData: withDemo }
+      settings: { weeklyGoal: 6, defaultRestSec: 90, preferredDuration: 'medium', soundEnabled: true, theme: 'dark', heightCm: 177, baseWeightKg: 80, isDemoData: withDemo }
     };
   }
 
@@ -648,6 +648,8 @@
   if (!state.progressPhotos) state.progressPhotos = [];
   if (!state.settings.preferredDuration) state.settings.preferredDuration = 'medium';
   if (!state.settings.theme) state.settings.theme = 'dark';
+  if (!state.settings.heightCm) state.settings.heightCm = 177;
+  if (!state.settings.baseWeightKg) state.settings.baseWeightKg = 80;
   applyTheme(state.settings.theme);
 
   const ui = {
@@ -794,6 +796,264 @@
     }
     const stats = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Math.min(99, Math.round(v))]));
     return { species: sp, speciesId: sp.id, displayName, stageIdx, stage, nextStage, level, xp, pct, toNext: Math.max(0, nextFloor - xp), stats, learnedSkills: sp.stages.slice(0, stageIdx + 1).map(st => st.skill) };
+  }
+
+  // ============================================================
+  // SMITE-STYLE 100% NATTY RANKED ENGINE (Calibré 1m77 · 80 kg)
+  // ============================================================
+  const SMITE_TIERS = [
+    { id: 'bronze', name: 'Bronze', short: 'BRZ', minMmr: 600, maxMmr: 1150, hasDivs: true, color: '#cd7f32', glow: '#9a5b20', nattyLabel: 'Natty Débutant', pctTop: 88 },
+    { id: 'silver', name: 'Argent', short: 'ARG', minMmr: 1150, maxMmr: 1550, hasDivs: true, color: '#cbd5e1', glow: '#64748b', nattyLabel: 'Natty Régulier', pctTop: 65 },
+    { id: 'gold', name: 'Or', short: 'OR', minMmr: 1550, maxMmr: 1950, hasDivs: true, color: '#facc15', glow: '#b45309', nattyLabel: 'Natty Intermédiaire Solide', pctTop: 40 },
+    { id: 'platinum', name: 'Platine', short: 'PLT', minMmr: 1950, maxMmr: 2300, hasDivs: true, color: '#2dd4bf', glow: '#0f766e', nattyLabel: 'Natty Avancé', pctTop: 20 },
+    { id: 'diamond', name: 'Diamant', short: 'DIA', minMmr: 2300, maxMmr: 2650, hasDivs: true, color: '#38bdf8', glow: '#0369a1', nattyLabel: 'Natty Très Avancé', pctTop: 7 },
+    { id: 'master', name: 'Maître', short: 'MTR', minMmr: 2650, maxMmr: 2850, hasDivs: false, color: '#fbbf24', glow: '#d97706', nattyLabel: 'Natty Élite de Salle', pctTop: 2.5 },
+    { id: 'grandmaster', name: 'Grand Maître', short: 'GM', minMmr: 2850, maxMmr: 3100, hasDivs: false, color: '#f97316', glow: '#dc2626', nattyLabel: 'Plafond Natty · Top 1%', pctTop: 0.8 }
+  ];
+
+  // 100% Natural (drug-free) strength curves: [BronzeV, ArgentV, OrV, PlatineV, DiamantV, Maître, GrandMaître]
+  // mode 'bw' = e1RM / Bodyweight (scaled to height leverage), 'bw_or_reps' = strict reps or weighted total ratio, 'reps' = strict reps
+  const NATTY_BENCHMARKS = {
+    // PECTORAUX (30% poids)
+    ex_smith_bench:     { pillar: 'Pecs',   mode: 'bw',         unit: 'kg',   curve: [0.50, 0.72, 0.95, 1.18, 1.40, 1.58, 1.72] },
+    ex_smith_incline:   { pillar: 'Pecs',   mode: 'bw',         unit: 'kg',   curve: [0.42, 0.60, 0.78, 0.96, 1.15, 1.32, 1.46] },
+    ex_multi_press:     { pillar: 'Pecs',   mode: 'bw',         unit: 'kg',   curve: [0.50, 0.72, 0.95, 1.18, 1.40, 1.58, 1.75] },
+    ex_bh_dips:         { pillar: 'Pecs',   mode: 'bw_or_reps', unit: 'reps', repsCurve: [2, 7, 12, 17, 23, 29, 36], ratioCurve: [1.05, 1.22, 1.40, 1.60, 1.82, 2.02, 2.22] },
+    // DOS (30% poids)
+    ex_bh_pullups:      { pillar: 'Dos',    mode: 'bw_or_reps', unit: 'reps', repsCurve: [1, 5, 9, 13, 18, 23, 28], ratioCurve: [1.03, 1.16, 1.30, 1.46, 1.64, 1.80, 1.96] },
+    ex_smith_row:       { pillar: 'Dos',    mode: 'bw',         unit: 'kg',   curve: [0.45, 0.65, 0.85, 1.05, 1.25, 1.42, 1.58] },
+    ex_multi_latpull:   { pillar: 'Dos',    mode: 'bw',         unit: 'kg',   curve: [0.42, 0.60, 0.78, 0.96, 1.15, 1.32, 1.46] },
+    ex_multi_lowrow:    { pillar: 'Dos',    mode: 'bw',         unit: 'kg',   curve: [0.45, 0.64, 0.84, 1.04, 1.24, 1.40, 1.55] },
+    // ABDOS & CORE (15% poids)
+    ex_abcoaster_front: { pillar: 'Abdos',  mode: 'reps',       unit: 'reps', curve: [6, 12, 18, 24, 31, 39, 47] },
+    ex_bh_legraise:     { pillar: 'Abdos',  mode: 'reps',       unit: 'reps', curve: [4, 9, 14, 19, 25, 31, 38] },
+    // JAMBES (15% poids)
+    ex_smith_squat:     { pillar: 'Jambes', mode: 'bw',         unit: 'kg',   curve: [0.60, 0.90, 1.20, 1.50, 1.80, 2.08, 2.32] },
+    ex_smith_rdl:       { pillar: 'Jambes', mode: 'bw',         unit: 'kg',   curve: [0.60, 0.88, 1.16, 1.44, 1.72, 1.98, 2.20] },
+    ex_multi_legext:    { pillar: 'Jambes', mode: 'bw',         unit: 'kg',   curve: [0.40, 0.58, 0.76, 0.95, 1.15, 1.32, 1.48] },
+    // BRAS & ÉPAULES (10% poids)
+    ex_smith_ohp:       { pillar: 'Bras',   mode: 'bw',         unit: 'kg',   curve: [0.30, 0.45, 0.60, 0.75, 0.90, 1.05, 1.18] },
+    ex_inspire_curl:    { pillar: 'Bras',   mode: 'bw',         unit: 'kg',   curve: [0.20, 0.30, 0.42, 0.54, 0.66, 0.78, 0.90] },
+    ex_inspire_pushdown:{ pillar: 'Bras',   mode: 'bw',         unit: 'kg',   curve: [0.22, 0.34, 0.48, 0.62, 0.76, 0.90, 1.05] }
+  };
+
+  const PILLAR_WEIGHTS = { Pecs: 0.30, Dos: 0.30, Abdos: 0.15, Jambes: 0.15, Bras: 0.10 };
+  const MMR_ANCHORS = [600, 1150, 1550, 1950, 2300, 2650, 2850];
+  const ROMANS = ['V', 'IV', 'III', 'II', 'I'];
+
+  function getCurrentMorpho() {
+    const heightCm = Number(state.settings.heightCm) || 177;
+    const latestBody = state.bodyLogs.length ? [...state.bodyLogs].sort((a, b) => new Date(b.date) - new Date(a.date))[0] : null;
+    const weightKg = (latestBody && !state.settings.isDemoData && Number(latestBody.weightKg) > 30)
+      ? Number(latestBody.weightKg)
+      : (Number(state.settings.baseWeightKg) || 80);
+    const heightM = heightCm / 100;
+    const bmi = Math.round((weightKg / (heightM * heightM)) * 10) / 10;
+    // Slight leverage adjustment around 177 cm reference (~0.25% per cm)
+    const heightFactor = Math.max(0.92, Math.min(1.08, 1 - (heightCm - 177) * 0.0025));
+    return { heightCm, weightKg, bmi, heightFactor };
+  }
+
+  function mmrToSmiteRank(mmrVal) {
+    const mmr = Math.max(500, Math.min(3150, Math.round(mmrVal)));
+    let tierIdx = 0;
+    for (let i = 0; i < SMITE_TIERS.length; i++) {
+      if (mmr >= SMITE_TIERS[i].minMmr) tierIdx = i;
+    }
+    const tier = SMITE_TIERS[tierIdx];
+    let division = '';
+    let divIndex = 0; // 0=V .. 4=I
+    let tp = 0;
+    let nextRankLabel = 'Sommet Natty atteint !';
+
+    if (tier.hasDivs) {
+      const span = tier.maxMmr - tier.minMmr;
+      const divSize = span / 5;
+      const offset = Math.max(0, mmr - tier.minMmr);
+      divIndex = Math.min(4, Math.floor(offset / divSize));
+      division = ROMANS[divIndex];
+      tp = Math.min(99, Math.max(0, Math.round(((offset - divIndex * divSize) / divSize) * 100)));
+      if (divIndex < 4) nextRankLabel = `${tier.name} ${ROMANS[divIndex + 1]}`;
+      else nextRankLabel = SMITE_TIERS[tierIdx + 1] ? (SMITE_TIERS[tierIdx + 1].hasDivs ? `${SMITE_TIERS[tierIdx + 1].name} V` : SMITE_TIERS[tierIdx + 1].name) : 'Grand Maître';
+    } else if (tier.id === 'master') {
+      tp = Math.min(99, Math.max(0, Math.round(((mmr - tier.minMmr) / (tier.maxMmr - tier.minMmr)) * 100)));
+      nextRankLabel = 'Grand Maître';
+    } else {
+      tp = 100;
+      nextRankLabel = 'Top 1% Natty (GM)';
+    }
+
+    // Smooth Natty percentile estimate (higher MMR = lower top-%)
+    const prevPct = tierIdx === 0 ? 96 : SMITE_TIERS[tierIdx - 1].pctTop;
+    const currPct = tier.pctTop;
+    const fracInTier = Math.max(0, Math.min(1, (mmr - tier.minMmr) / Math.max(1, tier.maxMmr - tier.minMmr)));
+    const topPct = Math.max(0.5, Math.round((prevPct - (prevPct - currPct) * fracInTier) * 10) / 10);
+
+    const fullLabel = division ? `${tier.name} ${division}` : tier.name;
+    const rankScore = tierIdx * 5 + (tier.hasDivs ? divIndex : 0);
+    return { tier, tierIdx, division, divIndex, fullLabel, mmr, tp, nextRankLabel, topPct, rankScore, isPromoClose: tp >= 82 && tier.id !== 'grandmaster' };
+  }
+
+  function interpolateCurveToMmr(val, thresholds) {
+    if (val <= 0) return 0;
+    if (val <= thresholds[0]) {
+      return Math.max(600, Math.round(600 + (val / Math.max(0.01, thresholds[0])) * 80));
+    }
+    for (let i = 0; i < thresholds.length - 1; i++) {
+      if (val <= thresholds[i + 1]) {
+        const frac = (val - thresholds[i]) / Math.max(0.001, thresholds[i + 1] - thresholds[i]);
+        return Math.round(MMR_ANCHORS[i] + frac * (MMR_ANCHORS[i + 1] - MMR_ANCHORS[i]));
+      }
+    }
+    const extra = (val - thresholds[thresholds.length - 1]) / Math.max(0.01, thresholds[thresholds.length - 1] * 0.25);
+    return Math.min(3100, Math.round(2850 + extra * 200));
+  }
+
+  function mmrToThresholdValue(targetMmr, thresholds) {
+    if (targetMmr <= MMR_ANCHORS[0]) return thresholds[0];
+    for (let i = 0; i < MMR_ANCHORS.length - 1; i++) {
+      if (targetMmr <= MMR_ANCHORS[i + 1]) {
+        const frac = (targetMmr - MMR_ANCHORS[i]) / (MMR_ANCHORS[i + 1] - MMR_ANCHORS[i]);
+        return thresholds[i] + frac * (thresholds[i + 1] - thresholds[i]);
+      }
+    }
+    return thresholds[thresholds.length - 1];
+  }
+
+  function getExerciseThresholds(exerciseId, morpho = getCurrentMorpho()) {
+    const b = NATTY_BENCHMARKS[exerciseId];
+    if (!b) return null;
+    if (b.mode === 'bw') {
+      return b.curve.map(r => Math.round(r * morpho.weightKg * morpho.heightFactor * 2) / 2);
+    }
+    if (b.mode === 'bw_or_reps') {
+      return b.repsCurve.slice();
+    }
+    return b.curve.slice();
+  }
+
+  function evaluateExerciseRank(exerciseId, morpho = getCurrentMorpho()) {
+    const b = NATTY_BENCHMARKS[exerciseId];
+    if (!b) return null;
+    const hist = getExerciseHistory(exerciseId);
+    if (!hist.length) return { exerciseId, pillar: b.pillar, unit: b.unit, ranked: false, currentVal: 0, thresholds: getExerciseThresholds(exerciseId, morpho) };
+
+    let mmr = 0;
+    let currentVal = 0;
+    let displayUnit = b.unit;
+    let activeThresholds = getExerciseThresholds(exerciseId, morpho);
+
+    if (b.mode === 'bw') {
+      currentVal = Math.max(...hist.map(h => h.maxE1RM));
+      mmr = interpolateCurveToMmr(currentVal, activeThresholds);
+    } else if (b.mode === 'bw_or_reps') {
+      // Support both strict bodyweight reps AND weighted dips/pullups (take the best!)
+      let bestWeightedRatio = 0, bestReps = 0, bestWeightedTotal = 0;
+      for (const h of hist) {
+        for (const s of h.sets) {
+          const w = Number(s.weight) || 0, r = Number(s.reps) || 0;
+          if (r > bestReps && w === 0) bestReps = r;
+          if (w > 0 && r > 0) {
+            const tot1rm = calcE1RM(morpho.weightKg + w, r);
+            const ratio = tot1rm / morpho.weightKg;
+            if (ratio > bestWeightedRatio) { bestWeightedRatio = ratio; bestWeightedTotal = tot1rm; }
+          }
+        }
+      }
+      const mmrReps = bestReps > 0 ? interpolateCurveToMmr(bestReps, b.repsCurve) : 0;
+      const ratioThresholds = b.ratioCurve.map(r => r * morpho.heightFactor);
+      const mmrWeighted = bestWeightedRatio > 0 ? interpolateCurveToMmr(bestWeightedRatio, ratioThresholds) : 0;
+      if (mmrWeighted > mmrReps) {
+        mmr = mmrWeighted;
+        currentVal = Math.round((bestWeightedTotal - morpho.weightKg) * 10) / 10;
+        displayUnit = 'kg lest e1RM';
+        activeThresholds = ratioThresholds.map(r => Math.max(0, Math.round((r * morpho.weightKg - morpho.weightKg) * 2) / 2));
+      } else {
+        mmr = mmrReps;
+        currentVal = bestReps;
+        displayUnit = 'reps';
+        activeThresholds = b.repsCurve;
+      }
+    } else {
+      currentVal = Math.max(...hist.map(h => h.maxReps));
+      mmr = interpolateCurveToMmr(currentVal, activeThresholds);
+    }
+
+    const rank = mmrToSmiteRank(mmr);
+    // Compute exact value needed for next division
+    let nextMmr = rank.tier.maxMmr;
+    if (rank.tier.hasDivs) {
+      const divSize = (rank.tier.maxMmr - rank.tier.minMmr) / 5;
+      nextMmr = rank.tier.minMmr + (rank.divIndex + 1) * divSize;
+    }
+    const nextTargetVal = rank.tier.id === 'grandmaster'
+      ? activeThresholds[activeThresholds.length - 1]
+      : (displayUnit === 'reps' ? Math.ceil(mmrToThresholdValue(nextMmr, activeThresholds)) : Math.round(mmrToThresholdValue(nextMmr, activeThresholds) * 2) / 2);
+
+    return { exerciseId, pillar: b.pillar, unit: displayUnit, ranked: true, currentVal, nextTargetVal, rank, thresholds: activeThresholds };
+  }
+
+  function getGlobalRankedSummary() {
+    const morpho = getCurrentMorpho();
+    const exerciseRanks = Object.keys(NATTY_BENCHMARKS).map(id => evaluateExerciseRank(id, morpho)).filter(Boolean);
+    const pillars = ['Pecs', 'Dos', 'Abdos', 'Jambes', 'Bras'];
+    const pillarResults = {};
+    let weightedSum = 0, weightTotal = 0, rankedPillars = 0;
+
+    for (const p of pillars) {
+      const items = exerciseRanks.filter(r => r.pillar === p && r.ranked);
+      if (items.length) {
+        // Take the best + average blend (70% best lift in pillar, 30% pillar average) so logging an isolation lift doesn't punish your main compound!
+        const mmrs = items.map(x => x.rank.mmr).sort((a, b) => b - a);
+        const avg = mmrs.reduce((a, b) => a + b, 0) / mmrs.length;
+        const pillarMmr = Math.round(mmrs[0] * 0.7 + avg * 0.3);
+        pillarResults[p] = { ranked: true, mmr: pillarMmr, rank: mmrToSmiteRank(pillarMmr), bestEx: items.find(x => x.rank.mmr === mmrs[0]) };
+        weightedSum += pillarMmr * PILLAR_WEIGHTS[p];
+        weightTotal += PILLAR_WEIGHTS[p];
+        rankedPillars++;
+      } else {
+        pillarResults[p] = { ranked: false, mmr: 0, rank: null, bestEx: null };
+      }
+    }
+
+    const isRanked = rankedPillars > 0;
+    const globalMmr = isRanked ? Math.round(weightedSum / weightTotal) : 0;
+    const globalRank = isRanked ? mmrToSmiteRank(globalMmr) : null;
+
+    return { morpho, isRanked, rankedPillars, globalMmr, globalRank, pillarResults, exerciseRanks };
+  }
+
+  function renderRankCrestSVG(rankObj, sizePx = 64) {
+    if (!rankObj) {
+      return `
+        <svg viewBox="0 0 80 84" width="${sizePx}" height="${sizePx}" role="img" aria-label="Non classé">
+          <path d="M40 6 L68 18 L62 56 L40 76 L18 56 L12 18 Z" fill="var(--content)" stroke="var(--border)" stroke-width="3" />
+          <text x="40" y="48" text-anchor="middle" font-size="22" font-weight="800" fill="var(--muted-foreground)">?</text>
+        </svg>
+      `;
+    }
+    const { tier, tierIdx, division } = rankObj;
+    const c = tier.color, g = tier.glow;
+    const badgeText = division || (tier.id === 'grandmaster' ? 'GM' : 'M');
+    const uidS = `${tier.id}_${sizePx}_${Math.random().toString(36).slice(2, 6)}`;
+    return `
+      <svg viewBox="0 0 88 92" width="${sizePx}" height="${sizePx}" class="shrink-0" role="img" aria-label="${esc(rankObj.fullLabel)}">
+        <defs>
+          <linearGradient id="rk_${uidS}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${c}" />
+            <stop offset="100%" stop-color="${g}" />
+          </linearGradient>
+        </defs>
+        ${tierIdx >= 2 ? `<path d="M14 30 L2 20 L10 44 L18 46 Z M74 30 L86 20 L78 44 L70 46 Z" fill="url(#rk_${uidS})" opacity="0.9"/>` : ''}
+        ${tierIdx >= 4 ? `<path d="M18 18 L6 8 L16 28 Z M70 18 L82 8 L72 28 Z" fill="${c}" opacity="0.9"/>` : ''}
+        ${tierIdx >= 5 ? `<path d="M30 12 L36 2 L44 10 L52 2 L58 12 L54 18 L34 18 Z" fill="${c}"/>` : ''}
+        <path d="M44 10 L72 22 L66 60 L44 82 L22 60 L16 22 Z" fill="url(#rk_${uidS})" stroke="#0b0e13" stroke-width="2.5" />
+        <path d="M44 17 L65 26 L60 56 L44 74 L28 56 L23 26 Z" fill="#121720" opacity="0.92" />
+        <path d="M44 17 L65 26 L44 45 L23 26 Z" fill="${c}" opacity="0.18" />
+        ${tierIdx >= 3 ? `<polygon points="44,21 48,27 44,33 40,27" fill="${c}" />` : ''}
+        <text x="44" y="56" text-anchor="middle" font-size="${badgeText.length > 2 ? 18 : 22}" font-weight="900" fill="${c}" letter-spacing="-0.5">${esc(badgeText)}</text>
+      </svg>
+    `;
   }
 
   // ============================================================
@@ -1068,6 +1328,7 @@
     if (!cleaned.length) { showToast('Valide au moins une série (✓) avant de terminer !', 'warning'); return; }
 
     const prevComp = getCompanionInfo();
+    const prevRanked = getGlobalRankedSummary();
     const prevCamp = (() => { const t = state.activeWorkout; state.activeWorkout = null; const c = getCampaignProgress(); state.activeWorkout = t; return c; })();
 
     const durationSec = Math.max(60, Math.floor((Date.now() - aw.startedAt) / 1000));
@@ -1086,14 +1347,17 @@
 
     const newComp = getCompanionInfo();
     const newCamp = getCampaignProgress();
+    const newRanked = getGlobalRankedSummary();
+    const mmrDelta = newRanked.isRanked ? (newRanked.globalMmr - (prevRanked.isRanked ? prevRanked.globalMmr : newRanked.globalMmr)) : 0;
+    const promoted = newRanked.isRanked && (!prevRanked.isRanked || newRanked.globalRank.rankScore > prevRanked.globalRank.rankScore);
     const leveledUp = newComp.level > prevComp.level;
     const evolved = newComp.stageIdx > prevComp.stageIdx;
     const bossDefeated = newCamp.defeatedCount > prevCamp.defeatedCount ? STORY_CHAPTERS[prevCamp.currentIdx] : null;
-    if (leveledUp || bossDefeated) playSound('crit');
+    if (leveledUp || bossDefeated || promoted) playSound('crit');
 
     ui.tab = 'adventure';
     render();
-    openVictoryModal({ completed, dmgDealt, xpEarned, prCount, prevComp, newComp, leveledUp, evolved, bossDefeated });
+    openVictoryModal({ completed, dmgDealt, xpEarned, prCount, prevComp, newComp, leveledUp, evolved, bossDefeated, prevRanked, newRanked, mmrDelta, promoted });
   }
 
   // ============================================================
@@ -1153,6 +1417,7 @@
   // ============================================================
   function renderHeader() {
     const comp = getCompanionInfo();
+    const ranked = getGlobalRankedSummary();
     const { thisWeekCount, streak, goal } = getWeeklyStreakAndCount();
     const tabs = [
       { id: 'adventure', label: 'Aventure & QG', mob: 'QG', ico: '🛡️' },
@@ -1160,7 +1425,7 @@
       { id: 'quests', label: 'Histoire & Quêtes', mob: 'Histoire', ico: '📖' },
       { id: 'photos', label: `Photos (${state.progressPhotos.length})`, mob: 'Photos', ico: '📸' },
       { id: 'library', label: 'Salle & Exos', mob: 'Salle', ico: '🏋️' },
-      { id: 'progress', label: 'Courbes', mob: 'Courbes', ico: '📈' }
+      { id: 'progress', label: 'Ranked & Courbes', mob: 'Ranked', ico: '🏆' }
     ];
 
     return `
@@ -1169,11 +1434,15 @@
           <div class="flex items-center gap-2-5 min-w-0">
             <img src="./icon-192.png" alt="FORGE QUEST" class="app-logo" />
             <div class="min-w-0">
-              <div class="flex items-center gap-2 flex-wrap">
+              <div class="flex items-center gap-1-5 flex-wrap">
                 <h1 class="text-lg font-bold" style="margin:0;letter-spacing:-0.01em;">FORGE QUEST</h1>
-                <span class="badge badge-primary">Niv. ${comp.level} · ${esc(comp.displayName)}</span>
+                <span class="badge badge-primary">Niv. ${comp.level}</span>
+                <button data-action="open-ranked-modal" class="rank-pill" title="Voir ton Classement Natty SMITE (${ranked.morpho.heightCm}cm · ${ranked.morpho.weightKg}kg)">
+                  ${renderRankCrestSVG(ranked.globalRank, 18)}
+                  <span style="color:${ranked.globalRank ? ranked.globalRank.tier.color : 'var(--muted-foreground)'};">${ranked.globalRank ? esc(ranked.globalRank.fullLabel) : 'Non classé'}</span>
+                </button>
               </div>
-              <div class="text-xs muted">Les Chroniques de la Forge d’Acier</div>
+              <div class="text-xs muted">Natty ${ranked.morpho.heightCm} cm · ${ranked.morpho.weightKg} kg</div>
             </div>
           </div>
 
@@ -1212,6 +1481,7 @@
   function renderAdventureTab() {
     const comp = getCompanionInfo();
     const camp = getCampaignProgress();
+    const ranked = getGlobalRankedSummary();
     const muscleSets = getMuscleSetsLast7Days();
     const todayRec = getSuggestedTodayTemplate();
     const currDur = state.settings.preferredDuration || 'medium';
@@ -1319,6 +1589,63 @@
               </div>
               <button data-action="switch-tab" data-tab="quests" class="text-link text-xs">Grimoire →</button>
             </div>
+          </div>
+        </section>
+
+        <!-- SMITE-STYLE 100% NATTY RANKED CARD -->
+        <section class="surface-card p-4 stack-3">
+          <div class="flex flex-col sm-row justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              ${renderRankCrestSVG(ranked.globalRank, 66)}
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs font-bold text-primary">🏆 RANKED 100% NATTY</span>
+                  <span class="badge">${ranked.morpho.heightCm} cm · ${ranked.morpho.weightKg} kg</span>
+                  ${ranked.globalRank?.isPromoClose ? `<span class="badge badge-primary">🔥 MATCH DE PROMO</span>` : ''}
+                </div>
+                <div class="flex items-baseline gap-2 flex-wrap mt-1">
+                  <h2 class="text-lg font-bold" style="margin:0;color:${ranked.globalRank ? ranked.globalRank.tier.color : 'var(--foreground)'};">
+                    ${ranked.globalRank ? esc(ranked.globalRank.fullLabel) : 'Matchs de Placement (0/5)'}
+                  </h2>
+                  ${ranked.globalRank ? `<span class="text-xs muted tabular-nums">${fmtNum(ranked.globalMmr)} MMR · ${ranked.globalRank.tp} TP</span>` : ''}
+                </div>
+                <div class="text-xs muted mt-1">
+                  ${ranked.globalRank
+                    ? `${esc(ranked.globalRank.tier.nattyLabel)} · Estimé <strong style="color:var(--foreground);">Top ${fmtNum(ranked.globalRank.topPct, 1)} %</strong> des pratiquants naturels (${ranked.rankedPillars}/5 zones classées)`
+                    : 'Enregistre tes premières séries pour décrocher ton rang SMITE Natty (Bronze V → Grand Maître) !'}
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-col justify-center gap-2 shrink-0">
+              <button data-action="open-ranked-modal" class="btn-primary px-3 py-2 text-xs">🏆 Paliers Natty &amp; Classement</button>
+              <button data-action="open-settings" class="btn-secondary px-3 py-1-5 text-xs">Gabarit (${ranked.morpho.heightCm}cm / ${ranked.morpho.weightKg}kg)</button>
+            </div>
+          </div>
+
+          ${ranked.globalRank ? `
+            <div>
+              <div class="flex justify-between text-xs mb-1 tabular-nums">
+                <span class="font-semibold">${ranked.globalRank.tp} / 100 TP</span>
+                <span class="muted">Prochaine division : <strong style="color:var(--foreground);">${esc(ranked.globalRank.nextRankLabel)}</strong></span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:${ranked.globalRank.tp}%;background:${ranked.globalRank.tier.color};"></div></div>
+            </div>
+          ` : ''}
+
+          <!-- 5 Pillars Mini Ranks -->
+          <div class="rank-pillars">
+            ${['Pecs', 'Dos', 'Abdos', 'Jambes', 'Bras'].map(p => {
+              const pr = ranked.pillarResults[p];
+              return `
+                <div class="rank-pillar-card" data-action="open-ranked-modal" style="cursor:pointer;">
+                  <div class="text-xs font-bold">${esc(p)}</div>
+                  ${renderRankCrestSVG(pr.rank, 36)}
+                  <div class="text-xs font-bold" style="color:${pr.rank ? pr.rank.tier.color : 'var(--muted-foreground)'};">${pr.rank ? esc(pr.rank.fullLabel) : '—'}</div>
+                  <div class="text-xs muted tabular-nums">${pr.rank ? `${pr.mmr} MMR` : 'À placer'}</div>
+                </div>
+              `;
+            }).join('')}
           </div>
         </section>
 
@@ -1964,9 +2291,53 @@
     const bodyPoints = [...state.bodyLogs].sort((a, b) => new Date(a.date) - new Date(b.date)).map(b => ({ label: fmtDateShort(b.date), value: Number(b.weightKg) || 0 }));
     const recent = [...state.workouts].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 8);
     const camp = getCampaignProgress();
+    const ranked = getGlobalRankedSummary();
 
     return `
       <div class="stack-4">
+        <!-- FULL SMITE NATTY RANKED BREAKDOWN -->
+        <section class="surface-card p-4 stack-3">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <div class="flex items-center gap-3">
+              ${renderRankCrestSVG(ranked.globalRank, 52)}
+              <div>
+                <h2 class="text-base font-bold" style="margin:0;">🏆 Classement Ranked 100 % Natty</h2>
+                <div class="text-xs muted">
+                  Gabarit <strong>${ranked.morpho.heightCm} cm · ${ranked.morpho.weightKg} kg</strong> (IMC ${ranked.morpho.bmi}) · Zéro standard dopé
+                </div>
+              </div>
+            </div>
+            <div class="flex gap-1-5">
+              <button data-action="open-ranked-modal" class="btn-primary px-3 py-1-5 text-xs">Voir le Barème Natty complet</button>
+              <button data-action="open-settings" class="btn-secondary px-2-5 py-1-5 text-xs">Modifier taille/poids</button>
+            </div>
+          </div>
+
+          <div class="divide-y">
+            ${ranked.exerciseRanks.map(r => {
+              const exObj = getExerciseById(r.exerciseId);
+              if (!exObj) return '';
+              return `
+                <div class="py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div class="flex items-center gap-2-5 min-w-0 flex-1">
+                    ${renderRankCrestSVG(r.rank, 32)}
+                    <div class="min-w-0">
+                      <div class="text-sm font-semibold truncate">${esc(exObj.name)}</div>
+                      <div class="muted">${esc(r.pillar)} · ${r.ranked
+                        ? `Actuel : <strong style="color:var(--foreground);">${fmtNum(r.currentVal, r.unit === 'reps' ? 0 : 1)} ${esc(r.unit)}</strong> → Prochain rang (${esc(r.rank.nextRankLabel)}) : <strong>${fmtNum(r.nextTargetVal, r.unit === 'reps' ? 0 : 1)} ${esc(r.unit)}</strong>`
+                        : `Non classé · Or V Natty : ${r.thresholds[2]} ${esc(r.unit)}`}</div>
+                    </div>
+                  </div>
+                  <div class="text-right shrink-0 tabular-nums">
+                    <div class="font-bold" style="color:${r.rank ? r.rank.tier.color : 'var(--muted-foreground)'};">${r.rank ? esc(r.rank.fullLabel) : 'Placement'}</div>
+                    <div class="muted">${r.rank ? `${r.rank.mmr} MMR · ${r.rank.tp} TP` : '—'}</div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+
         <section class="surface-card p-4 stack-3">
           <div class="flex flex-col sm-row justify-between gap-2">
             <h2 class="text-base font-bold" style="margin:0;">Progression par exercice</h2>
@@ -2026,7 +2397,7 @@
   }
 
   // ============================================================
-  // MODALS (CINEMATIC CHAPTER LORE + VICTORY + PHOTO CAPTURE)
+  // MODALS (RANKED NATTY LADDER + LORE + VICTORY + PHOTO)
   // ============================================================
   function openModal(title, bodyHtml) {
     document.getElementById('modal-root').innerHTML = `
@@ -2045,6 +2416,80 @@
   function closeModal() {
     const r = document.getElementById('modal-root');
     if (r) r.innerHTML = '';
+  }
+
+  function openRankedLadderModal() {
+    const ranked = getGlobalRankedSummary();
+    const { heightCm, weightKg, bmi } = ranked.morpho;
+    const keyIds = ['ex_smith_bench', 'ex_smith_incline', 'ex_bh_dips', 'ex_bh_pullups', 'ex_smith_row', 'ex_multi_latpull', 'ex_abcoaster_front', 'ex_smith_squat', 'ex_smith_rdl', 'ex_smith_ohp'];
+
+    openModal(`🏆 Ladder SMITE — 100% Natty (${heightCm} cm · ${weightKg} kg)`, `
+      <div class="stack-3">
+        <!-- Global Rank Banner -->
+        <div class="surface-subtle p-3 flex items-center gap-3">
+          ${renderRankCrestSVG(ranked.globalRank, 66)}
+          <div class="min-w-0 flex-1">
+            <div class="text-xs muted">Rang Global Natty · IMC ${bmi}</div>
+            <div class="text-lg font-bold" style="color:${ranked.globalRank ? ranked.globalRank.tier.color : 'var(--foreground)'};">
+              ${ranked.globalRank ? esc(ranked.globalRank.fullLabel) : 'En Placement'}
+            </div>
+            <div class="text-xs muted tabular-nums">
+              ${ranked.globalRank
+                ? `${fmtNum(ranked.globalMmr)} MMR · ${ranked.globalRank.tp} TP · Top ${fmtNum(ranked.globalRank.topPct, 1)}% naturel`
+                : 'Logue tes premières séries pour obtenir ton rang.'}
+            </div>
+          </div>
+        </div>
+
+        <div class="text-xs muted" style="line-height:1.5;">
+          <strong>Barème 100 % Naturel (sans dopage)</strong> calibré pour un homme de <strong>${heightCm} cm / ${weightKg} kg</strong> (données réelles de pratiquants naturels en force/hypertrophie, pas les chiffres dopés des réseaux). Les valeurs ci-dessous sont en <strong>1RM estimé (kg)</strong> ou <strong>reps strictes</strong>.
+        </div>
+
+        <!-- Tier Legend -->
+        <div class="flex flex-wrap gap-1-5">
+          ${SMITE_TIERS.map(t => `<span class="badge" style="color:${t.color};">${esc(t.name)}${t.hasDivs ? ' V→I' : ''} · Top ${t.pctTop}%</span>`).join('')}
+        </div>
+
+        <!-- Natty Benchmark Table -->
+        <div style="overflow-x:auto;">
+          <table class="rank-table tabular-nums">
+            <thead>
+              <tr>
+                <th>Exercice</th>
+                <th style="color:#cd7f32;">Brz</th>
+                <th style="color:#cbd5e1;">Arg</th>
+                <th style="color:#facc15;">Or</th>
+                <th style="color:#2dd4bf;">Plt</th>
+                <th style="color:#38bdf8;">Dia</th>
+                <th style="color:#fbbf24;">Mtr</th>
+                <th style="color:#f97316;">GM</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${keyIds.map(id => {
+                const exObj = getExerciseById(id);
+                const th = getExerciseThresholds(id, ranked.morpho);
+                const b = NATTY_BENCHMARKS[id];
+                if (!exObj || !th) return '';
+                const shortName = exObj.name.replace(/\s*\(.*?\)/g, '');
+                const unitMark = b.unit === 'reps' ? 'r' : '';
+                return `
+                  <tr>
+                    <td class="font-medium">${esc(shortName)}</td>
+                    ${th.map(v => `<td>${fmtNum(v, 0)}${unitMark}</td>`).join('')}
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="flex justify-between gap-2 pt-1">
+          <button data-action="open-settings" class="btn-secondary px-3 py-2 text-xs">Modifier mon gabarit</button>
+          <button data-action="close-modal" class="btn-primary px-4 py-2 text-xs">Fermer</button>
+        </div>
+      </div>
+    `);
   }
 
   function openChapterLoreModal(idx) {
@@ -2093,15 +2538,33 @@
     `);
   }
 
-  function openVictoryModal({ completed, dmgDealt, xpEarned, prCount, prevComp, newComp, leveledUp, evolved, bossDefeated }) {
-    openModal(evolved ? '✨ ÉVOLUTION DÉCLENCHÉE !' : bossDefeated ? '👑 GARDIEN TERRASSÉ !' : '⚔️ Combat terminé — Victoire !', `
+  function openVictoryModal({ completed, dmgDealt, xpEarned, prCount, prevComp, newComp, leveledUp, evolved, bossDefeated, prevRanked, newRanked, mmrDelta, promoted }) {
+    openModal(promoted ? '🏆 PROMOTION RANKED !' : evolved ? '✨ ÉVOLUTION DÉCLENCHÉE !' : bossDefeated ? '👑 GARDIEN TERRASSÉ !' : '⚔️ Combat terminé — Victoire !', `
       <div class="stack-3">
         <div class="flex flex-col items-center text-center gap-1">
-          ${renderCompanionSVG(newComp.speciesId, newComp.stageIdx, 108)}
+          ${renderCompanionSVG(newComp.speciesId, newComp.stageIdx, 104)}
           <div class="text-base font-bold">${esc(newComp.displayName)} — Niveau ${newComp.level}</div>
           ${evolved ? `<div class="text-sm font-semibold text-primary">Évolution en ${esc(newComp.stage.name)} !</div>` : ''}
           ${leveledUp && !evolved ? `<div class="text-sm font-semibold text-success">⬆️ LEVEL UP ! Niv. ${prevComp.level} → Niv. ${newComp.level}</div>` : ''}
         </div>
+
+        ${promoted && newRanked?.globalRank ? `
+          <div class="rank-promo-box stack-2">
+            <div class="text-xs font-bold text-primary">🏆 PROMOTION DE DIVISION NATTY !</div>
+            <div class="flex items-center justify-center gap-3">
+              ${renderRankCrestSVG(newRanked.globalRank, 52)}
+              <div class="text-left">
+                <div class="text-base font-bold" style="color:${newRanked.globalRank.tier.color};">${esc(newRanked.globalRank.fullLabel)}</div>
+                <div class="text-xs muted tabular-nums">${fmtNum(newRanked.globalMmr)} MMR ${mmrDelta > 0 ? `(+${mmrDelta} MMR)` : ''} · Top ${fmtNum(newRanked.globalRank.topPct, 1)}% Natty</div>
+              </div>
+            </div>
+          </div>
+        ` : (newRanked?.globalRank && mmrDelta > 0 ? `
+          <div class="surface-subtle p-2-5 flex items-center justify-between text-xs">
+            <span class="flex items-center gap-2">${renderRankCrestSVG(newRanked.globalRank, 24)} <strong>${esc(newRanked.globalRank.fullLabel)}</strong></span>
+            <span class="font-bold text-success tabular-nums">+${mmrDelta} MMR (${newRanked.globalRank.tp} TP)</span>
+          </div>
+        ` : '')}
 
         <div class="grid grid-3 gap-2 text-center">
           <div class="surface-subtle p-2"><div class="text-xs muted">Dégâts</div><div class="font-bold tabular-nums text-error">-${fmtNum(dmgDealt)}</div></div>
@@ -2306,7 +2769,7 @@
     openModal('Mesure corporelle', `
       <form id="bodylog-form" class="stack-3">
         <div class="grid grid-2 gap-2">
-          <div><label class="text-xs muted">Poids (kg) *</label><input name="weightKg" type="number" inputmode="decimal" step="0.1" required value="${last ? last.weightKg : 76}" class="input-field mt-1 tabular-nums" /></div>
+          <div><label class="text-xs muted">Poids (kg) *</label><input name="weightKg" type="number" inputmode="decimal" step="0.1" required value="${last ? last.weightKg : (state.settings.baseWeightKg || 80)}" class="input-field mt-1 tabular-nums" /></div>
           <div><label class="text-xs muted">Énergie (1–5)</label><input name="energy" type="number" min="1" max="5" value="4" class="input-field mt-1 tabular-nums" /></div>
         </div>
         <div><label class="text-xs muted">Note</label><input name="note" class="input-field mt-1" /></div>
@@ -2316,9 +2779,17 @@
   }
 
   function openSettingsModal() {
-    openModal('Options & Sauvegarde', `
+    openModal('Options, Gabarit Natty & Sauvegarde', `
       <div class="stack-4">
         <form id="settings-form" class="stack-3">
+          <div class="surface-subtle p-3 stack-2">
+            <div class="text-xs font-semibold">🏆 Gabarit Ranked 100 % Natty</div>
+            <div class="grid grid-2 gap-2">
+              <div><label class="text-xs muted">Taille (cm)</label><input name="heightCm" type="number" min="130" max="230" step="1" value="${state.settings.heightCm || 177}" class="input-field mt-1 tabular-nums" /></div>
+              <div><label class="text-xs muted">Poids moyen / réf. (kg)</label><input name="baseWeightKg" type="number" inputmode="decimal" min="40" max="180" step="0.5" value="${state.settings.baseWeightKg || 80}" class="input-field mt-1 tabular-nums" /></div>
+            </div>
+            <div class="text-xs muted">Recalibre automatiquement tes paliers SMITE Bronze → Grand Maître (100 % naturel). Dès que tu ajoutes une pesée réelle, ton dernier poids est utilisé.</div>
+          </div>
           <div class="grid grid-2 gap-2">
             <div><label class="text-xs muted">Séances / sem (1–7)</label><input name="weeklyGoal" type="number" min="1" max="7" value="${state.settings.weeklyGoal}" class="input-field mt-1 tabular-nums" /></div>
             <div><label class="text-xs muted">Repos défaut (sec)</label><input name="defaultRestSec" type="number" step="15" value="${state.settings.defaultRestSec}" class="input-field mt-1 tabular-nums" /></div>
@@ -2374,6 +2845,7 @@
     else if (a === 'open-settings') openSettingsModal();
     else if (a === 'open-companion-modal') openCompanionModal();
     else if (a === 'open-chapter-lore') openChapterLoreModal(Number(t.dataset.idx));
+    else if (a === 'open-ranked-modal') openRankedLadderModal();
     else if (a === 'open-add-goal') openAddGoalModal();
     else if (a === 'delete-goal') { state.goals = state.goals.filter(g => g.id !== t.dataset.id); persist(); render(); }
     else if (a === 'open-add-photo') openAddPhotoModal();
@@ -2524,7 +2996,10 @@
             if (!state.rpg) state.rpg = { species: 'pyrox', companionNickname: '' };
             if (!state.goals) state.goals = createDefaultGoals();
             if (!state.progressPhotos) state.progressPhotos = [];
-            applyTheme(state.settings?.theme || 'dark');
+            if (!state.settings) state.settings = {};
+            if (!state.settings.heightCm) state.settings.heightCm = 177;
+            if (!state.settings.baseWeightKg) state.settings.baseWeightKg = 80;
+            applyTheme(state.settings.theme || 'dark');
             persist(); closeModal(); render(); showToast('Sauvegarde importée !', 'success');
           } else showToast('Fichier invalide', 'error');
         } catch { showToast('Erreur JSON', 'error'); }
@@ -2614,10 +3089,12 @@
       state.bodyLogs.push({ id: uid('bl'), date: new Date().toISOString(), weightKg: Number(fd.get('weightKg')), energy: Number(fd.get('energy')) || 4, note: String(fd.get('note') || '').trim() });
       persist(); closeModal(); render();
     } else if (form.id === 'settings-form') {
+      state.settings.heightCm = Math.max(130, Math.min(230, Math.round(Number(fd.get('heightCm')) || 177)));
+      state.settings.baseWeightKg = Math.max(40, Math.min(180, Math.round((Number(fd.get('baseWeightKg')) || 80) * 10) / 10));
       state.settings.weeklyGoal = Math.max(1, Math.min(7, Number(fd.get('weeklyGoal')) || 6));
       state.settings.defaultRestSec = Math.max(30, Math.min(300, Number(fd.get('defaultRestSec')) || 90));
       state.settings.soundEnabled = fd.get('soundEnabled') === 'on';
-      persist(); closeModal(); render(); showToast('Préférences enregistrées', 'success');
+      persist(); closeModal(); render(); showToast(`Gabarit (${state.settings.heightCm} cm · ${state.settings.baseWeightKg} kg) & préférences enregistrés`, 'success');
     }
   });
 

@@ -639,3 +639,59 @@ button { font-family: inherit; color: inherit; }
   75% { transform: translateX(6px); }
 }
 .boss-shake { animation: bossHit 0.28s ease-in-out; }
+
+/* SMITE-Style Natty Ranked System */
+.rank-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  background: var(--content);
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease;
+}
+.rank-pill:hover { transform: translateY(-1px); border-color: var(--primary); }
+
+.rank-pillars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (min-width: 640px) {
+  .rank-pillars { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+.rank-pillar-card {
+  background: var(--content);
+  border: 1px solid var(--card-border);
+  border-radius: 11px;
+  padding: 8px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.rank-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.rank-table th, .rank-table td {
+  padding: 6px 5px;
+  border-bottom: 1px solid var(--card-border);
+  text-align: center;
+}
+.rank-table th:first-child, .rank-table td:first-child {
+  text-align: left;
+}
+.rank-promo-box {
+  background: var(--primary-soft);
+  border: 1px solid var(--primary);
+  border-radius: 12px;
+  padding: 12px;
+  text-align: center;
+}
