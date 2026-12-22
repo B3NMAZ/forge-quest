@@ -1,9 +1,8 @@
-const CACHE_NAME = 'forge-quest-v10';
+const CACHE_NAME = 'forge-quest-v11';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
-  './pokedex.js',
   './app.js',
   './manifest.json',
   './icon-192.png',

@@ -214,112 +214,104 @@
   // ============================================================
   // EPIC 8-ACT SAGA: LES CENDRES DE LA FORGE (GOD OF WAR × RDR2)
   // ============================================================
-  const SAGA_PROLOGUE = '« Les dieux ne donnent rien aux hommes qui supplient. Et le vent d’hiver n’a aucune pitié pour ceux qui restent au coin du feu. » — Dans cette vallée de fer et de cendres, huit Colosse-Gardiens verrouillent les huit Badges de la Forge. Choisis tes Pokémon selon leurs faiblesses, fais-les monter au combat série après série, et grave ton nom dans l’acier.';
+  const SAGA_PROLOGUE = '« Les dieux ne donnent rien aux hommes qui supplient. Et le vent d’hiver n’a aucune pitié pour ceux qui restent au coin du feu. » — Dans cette vallée de fer et de cendres, huit Colosse-Gardiens verrouillent les huit Sceaux de la Forge. Forge ton corps série après série, fais grandir ta puissance, et grave ton nom dans l’acier.';
 
   const STORY_CHAPTERS = [
     {
       id: 'act_1', num: 1, actLabel: 'ACTE I', title: 'La Poussière et le Fer',
-      bossName: 'KRAAG, Le Golem de Carrière', bossTitle: 'Sentinelle de Roche · Badge #1', bossIcon: '🪨',
-      bossTypes: ['Roche', 'Sol'],
-      badge: { id: 'badge_1', name: 'Badge de la Carrière', color: '#a16207', glow: '#f59e0b', icon: '🪨' },
+      bossName: 'KRAAG, Le Golem de Carrière', bossTitle: 'Sentinelle de Roche · Sceau #1', bossIcon: '🪨',
+      badge: { id: 'badge_1', name: 'Sceau de la Carrière', color: '#a16207', glow: '#f59e0b', icon: '🪨' },
       hp: 12000, rewardXP: 250,
       relic: { id: 'rel_1', icon: '⚙️', name: 'Sceau de Fonte', bonus: '+5% dégâts globaux', type: 'all', mult: 0.05 },
-      journal: 'Carnet de Fer, Jour 1 — Le froid mord les jointures avant même la première barre. Un vieux sage m’a dit un jour qu’on ne devient pas un homme en fuyant la tempête. On serre les dents, on attache ses sangles, et on avance dans la boue avec son compagnon à ses côtés.',
-      lore: 'À l’entrée du canyon se dresse KRAAG, un géant taillé dans le granit et la rouille. Il broie ceux qui cherchent des raccourcis. Envoie un Pokémon Eau, Plante ou Combat pour fendre sa carapace.',
+      journal: 'Carnet de Fer, Jour 1 — Le froid mord les jointures avant même la première barre. Un vieux sage m’a dit un jour qu’on ne devient pas un homme en fuyant la tempête. On serre les dents, on attache ses sangles, et on avance dans la boue.',
+      lore: 'À l’entrée du canyon se dresse KRAAG, un géant taillé dans le granit et la rouille. Il broie ceux qui cherchent des raccourcis. Seule la surcharge progressive et un volume Pecs/Dos implacable peuvent fendre sa carapace.',
       tauntP1: '« Encore un errant aux mains tendres… La poussière de cette vallée a déjà enterré plus fort que toi. Pose ta barre et rentre chez toi. »',
       tauntEnraged: '« MA ROCHE SE FISSURE ?! TU FRAPPES COMME UN DIEU EN COLÈRE… ALORS VIENS M’ACHEVER ! »',
-      victoryText: 'KRAAG s’effondre dans un nuage de granit. Tu ramasses le Badge de la Carrière encore tiède dans la cendre. Le premier serment est tenu, partenaire.'
+      victoryText: 'KRAAG s’effondre dans un nuage de granit. Tu ramasses le Sceau de la Carrière encore tiède dans la cendre. Le premier serment est tenu, partenaire.'
     },
     {
       id: 'act_2', num: 2, actLabel: 'ACTE II', title: 'Les Eaux Noires de l’Enclume',
-      bossName: 'VEXAR, La Chimère des Abysses', bossTitle: 'Terreur des Profondeurs · Badge #2', bossIcon: '🌊',
-      bossTypes: ['Eau', 'Glace'],
-      badge: { id: 'badge_2', name: 'Badge du Maelström', color: '#0ea5e9', glow: '#38bdf8', icon: '🌊' },
+      bossName: 'VEXAR, La Chimère des Abysses', bossTitle: 'Terreur des Profondeurs · Sceau #2', bossIcon: '🌊',
+      badge: { id: 'badge_2', name: 'Sceau du Maelström', color: '#0ea5e9', glow: '#38bdf8', icon: '🌊' },
       hp: 28000, rewardXP: 400,
       relic: { id: 'rel_2', icon: '🛡️', name: 'Plastron Brisé', bonus: '+10% dégâts Pectoraux', type: 'Pectoraux', mult: 0.10 },
       journal: 'Carnet de Fer — La pluie tombe à l’horizontale sur le quai noir. Mes épaules brûlent, mais la fatigue est juste une vieille dette qu’on paie comptant. Ne prie pas pour des mers calmes : deviens la tempête.',
-      lore: 'Sous les chutes gelées attend VEXAR. Son écume glace le sang des faibles. Déchaîne la foudre (Électrik), la nature (Plante) ou la puissance pure (Combat) et écrase-le sous ton développé incliné.',
+      lore: 'Sous les chutes gelées attend VEXAR. Son écume glace le sang des faibles. Écrase sa garde sous ton développé incliné et ta régularité de fer.',
       tauntP1: '« L’eau froide avale les orgueilleux. Tes pectoraux vont céder avant même que tu n’atteignes la moitié de ta séance. »',
-      tauntEnraged: '« IMPOSSIBLE ! La mer bouillonne sous tes coups… JE VAIS T’ENGLOUTIR AVEC TON POKÉMON ! »',
-      victoryText: 'Les vagues s’ouvrent dans un fracas de tonnerre. VEXAR sombre dans l’abîme et te cède le Badge du Maelström. Tes coups pèsent désormais le poids de l’océan.'
+      tauntEnraged: '« IMPOSSIBLE ! La mer bouillonne sous tes coups… JE VAIS T’ENGLOUTIR DANS L’ABÎME ! »',
+      victoryText: 'Les vagues s’ouvrent dans un fracas de tonnerre. VEXAR sombre dans l’abîme et te cède le Sceau du Maelström. Tes coups pèsent désormais le poids de l’océan.'
     },
     {
       id: 'act_3', num: 3, actLabel: 'ACTE III', title: 'La Crête des Tonnerres',
-      bossName: 'MALTHOR, Le Colosse d’Orage', bossTitle: 'Seigneur de la Foudre · Badge #3', bossIcon: '⚡',
-      bossTypes: ['Électrik', 'Acier'],
-      badge: { id: 'badge_3', name: 'Badge de l’Orage', color: '#eab308', glow: '#fde047', icon: '⚡' },
+      bossName: 'MALTHOR, Le Colosse d’Orage', bossTitle: 'Seigneur de la Foudre · Sceau #3', bossIcon: '⚡',
+      badge: { id: 'badge_3', name: 'Sceau de l’Orage', color: '#eab308', glow: '#fde047', icon: '⚡' },
       hp: 50000, rewardXP: 550,
       relic: { id: 'rel_3', icon: '🦅', name: 'Ailes d’Acier', bonus: '+10% dégâts Dos', type: 'Dos', mult: 0.10 },
-      journal: 'Carnet de Fer — On a campé sous les pins brûlés par la foudre. J’ai regardé mon Pokémon dormir près des braises. On a fait trop de chemin pour reculer devant un géant de métal. Demain, on tire jusqu’à arracher le ciel.',
-      lore: 'Au sommet des câbles tendus trône MALTHOR, cuirassé d’acier et crépitant d’éclairs. Un Pokémon Sol, Feu ou Combat perce son armure — et tes tractions achèvent le travail.',
+      journal: 'Carnet de Fer — On a campé sous les pins brûlés par la foudre, seul face aux braises. On a fait trop de chemin pour reculer devant un géant de métal. Demain, on tire jusqu’à arracher le ciel.',
+      lore: 'Au sommet des câbles tendus trône MALTHOR, cuirassé d’acier et crépitant d’éclairs. Tes tirages lourds et tes tractions percent son armure et achèvent le travail.',
       tauntP1: '« Tu sais pousser le fer, étranger… Mais as-tu le dos assez large pour encaisser la foudre des cimes ? »',
       tauntEnraged: '« TU ARRACHES MES CÂBLES À MAINS NUES ?! QUEL MONSTRE AS-TU RÉVEILLÉ EN TOI ?! »',
-      victoryText: 'MALTHOR s’agenouille dans une gerbe d’étincelles. Le Badge de l’Orage brille sur ta veste : ton dos porte la marque des vrais colosses.'
+      victoryText: 'MALTHOR s’agenouille dans une gerbe d’étincelles. Le Sceau de l’Orage brille sur ta veste : ton dos porte la marque des vrais colosses.'
     },
     {
       id: 'act_4', num: 4, actLabel: 'ACTE IV', title: 'Les Ronces de Cendre',
-      bossName: 'SYLVANA, La Veuve des Cendres', bossTitle: 'Reine des Ronces · Badge #4', bossIcon: '🌿',
-      bossTypes: ['Plante', 'Poison'],
-      badge: { id: 'badge_4', name: 'Badge des Ronces', color: '#22c55e', glow: '#4ade80', icon: '🌿' },
+      bossName: 'SYLVANA, La Veuve des Cendres', bossTitle: 'Reine des Ronces · Sceau #4', bossIcon: '🌿',
+      badge: { id: 'badge_4', name: 'Sceau des Ronces', color: '#22c55e', glow: '#4ade80', icon: '🌿' },
       hp: 80000, rewardXP: 700,
       relic: { id: 'rel_4', icon: '🔥', name: 'Cœur de Magma', bonus: '+10% dégâts Abdos & Jambes', type: 'core_legs', mult: 0.10 },
       journal: 'Carnet de Fer — Le marais sent la résine et le sang séché. Le poison du doute s’infiltre toujours quand on est seul face au miroir. Alors on respire, on gaine le ventre, et on brûle les ronces une par une.',
-      lore: 'Dans la forêt morte règne SYLVANA. Ses lianes étouffent ceux dont le gainage et les jambes flanchent. Envoie un Pokémon Feu, Psy, Glace ou Vol pour réduire son domaine en braises.',
+      lore: 'Dans la forêt morte règne SYLVANA. Ses lianes étouffent ceux dont le gainage et les jambes flanchent. Tiens tes séries d’abdos et de jambes pour réduire son domaine en braises.',
       tauntP1: '« Un torse massif sur des jambes fragiles n’est qu’un arbre creux. Mes épines vont te briser la taille. »',
       tauntEnraged: '« LE FEU NE TE FAIT PAS RECULER… TES ABDOS SONT TAILLÉS DANS LE FER PUR ! »',
-      victoryText: 'Les ronces se consument au lever du soleil. Tu attaches le Badge des Ronces : ni la douleur ni la fatigue n’ont prise sur ton tronc.'
+      victoryText: 'Les ronces se consument au lever du soleil. Tu attaches le Sceau des Ronces : ni la douleur ni la fatigue n’ont prise sur ton tronc.'
     },
     {
       id: 'act_5', num: 5, actLabel: 'ACTE V', title: 'Le Cimetière des Serments',
-      bossName: 'MORVATH, Le Spectre d’Obsidienne', bossTitle: 'Faucheur de Volonté · Badge #5', bossIcon: '👻',
-      bossTypes: ['Spectre', 'Poison'],
-      badge: { id: 'badge_5', name: 'Badge du Linceul', color: '#6366f1', glow: '#a855f7', icon: '👻' },
+      bossName: 'MORVATH, Le Spectre d’Obsidienne', bossTitle: 'Faucheur de Volonté · Sceau #5', bossIcon: '👻',
+      badge: { id: 'badge_5', name: 'Sceau du Linceul', color: '#6366f1', glow: '#a855f7', icon: '👻' },
       hp: 115000, rewardXP: 900,
       relic: { id: 'rel_5', icon: '👑', name: 'Couronne de Surcharge', bonus: '+15% dégâts Coups Critiques PR', type: 'crit', mult: 0.15 },
       journal: 'Carnet de Fer — Les fantômes du passé nous rattrapent toujours à la tombée de la nuit. Toutes les fois où on a douté, où on a voulu lâcher. Mais un guerrier ne tue pas ses démons en pleurant : il les écrase sous un nouveau PR.',
-      lore: 'MORVATH hante l’arène brumeuse. Il murmure l’abandon à chaque dernière répétition. Seuls les types Psy, Sol ou Spectre — et ta rage sur les records personnels — peuvent le trancher.',
+      lore: 'MORVATH hante l’arène brumeuse. Il murmure l’abandon à chaque dernière répétition. Seule ta rage sur les records personnels peut le trancher.',
       tauntP1: '« Rentre dormir, cow-boy… Tu as déjà fait assez cette semaine. Personne ne verra si tu sautes cette série. »',
       tauntEnraged: '« MES MURMURES NE T’ATTEIGNENT PLUS ?! TA DISCIPLINE ME DÉCHIRE L’ÂME ! »',
-      victoryText: 'Le spectre se dissout dans la lumière blanche. Le Badge du Linceul scelle ton pacte : plus aucune excuse ne survivra dans ta tête.'
+      victoryText: 'Le spectre se dissout dans la lumière blanche. Le Sceau du Linceul scelle ton pacte : plus aucune excuse ne survivra dans ta tête.'
     },
     {
       id: 'act_6', num: 6, actLabel: 'ACTE VI', title: 'La Caldeira du Sang',
-      bossName: 'PYROTH, Le Seigneur du Magma', bossTitle: 'Forgeron des Volcans · Badge #6', bossIcon: '🔥',
-      bossTypes: ['Feu', 'Roche'],
-      badge: { id: 'badge_6', name: 'Badge du Brasier', color: '#ef4444', glow: '#f97316', icon: '🔥' },
+      bossName: 'PYROTH, Le Seigneur du Magma', bossTitle: 'Forgeron des Volcans · Sceau #6', bossIcon: '🔥',
+      badge: { id: 'badge_6', name: 'Sceau du Brasier', color: '#ef4444', glow: '#f97316', icon: '🔥' },
       hp: 160000, rewardXP: 1100,
       relic: { id: 'rel_6', icon: '⛓️', name: 'Chaînes Brisées', bonus: '+8% dégâts Musculation', type: 'all', mult: 0.08 },
       journal: 'Carnet de Fer — La chaleur ici fait fondre les faux durs. Mais le fer ne devient une lame qu’en passant par la fournaise. On reste debout, partenaire. On encaisse le feu, et on en sort plus dur que la roche.',
-      lore: 'Au cœur du cratère attend PYROTH, une montagne de lave vivante. Utilise un Pokémon Eau, Sol ou Combat pour refroidir sa fureur et briser son record de tonnage.',
+      lore: 'Au cœur du cratère attend PYROTH, une montagne de lave vivante. Brise son record de tonnage et refroidis sa fureur sous tes charges lourdes.',
       tauntP1: '« Le feu ne ment jamais. S’il reste une once de faiblesse dans tes muscles, ma fournaise va la révéler ! »',
       tauntEnraged: '« TU MARCHES DANS LA LAVE SANS PLIER LE GENOU ?! QUELLE VOLONTÉ DE FER ! »',
-      victoryText: 'Le volcan s’apaise sous ton dernier soupir. Le Badge du Brasier brûle d’une lueur éternelle : tu es officiellement forgé au feu.'
+      victoryText: 'Le volcan s’apaise sous ton dernier soupir. Le Sceau du Brasier brûle d’une lueur éternelle : tu es officiellement forgé au feu.'
     },
     {
       id: 'act_7', num: 7, actLabel: 'ACTE VII', title: 'Le Pic des Dragons',
-      bossName: 'VYRAX, L’Empereur Draconique', bossTitle: 'Souffle des Cimes · Badge #7', bossIcon: '🐉',
-      bossTypes: ['Dragon', 'Vol'],
-      badge: { id: 'badge_7', name: 'Badge du Wyrm', color: '#7c3aed', glow: '#c084fc', icon: '🐉' },
+      bossName: 'VYRAX, L’Empereur Draconique', bossTitle: 'Souffle des Cimes · Sceau #7', bossIcon: '🐉',
+      badge: { id: 'badge_7', name: 'Sceau du Wyrm', color: '#7c3aed', glow: '#c084fc', icon: '🐉' },
       hp: 215000, rewardXP: 1300,
       relic: { id: 'rel_7', icon: '🕯️', name: 'Flamme Éternelle', bonus: '+10% XP sur toutes tes séances', type: 'xp', mult: 0.10 },
       journal: 'Carnet de Fer — Là-haut, l’air est rare et le silence est immense. J’ai vu le dragon fendre les nuages rouges. Pas de peur. Juste cette paix froide qu’on ressent quand on sait qu’on a tout donné sans jamais tricher.',
-      lore: 'VYRAX règne sur les cimes enneigées. Seuls les types Glace, Dragon ou Roche percent ses écailles ancestrales. Chaque séance lourde rapproche le dragon du sol.',
+      lore: 'VYRAX règne sur les cimes enneigées. Chaque séance lourde et chaque PR naturel rapproche le dragon du sol.',
       tauntP1: '« Des milliers ont gravi cette montagne. Aucun mortel naturel n’a jamais tenu mon regard sous cette gravité. »',
       tauntEnraged: '« UN HUMAIN QUI FAIT TREMBLER UN DRAGON ?! MONTRE-MOI TA PLEINE PUISSANCE ! »',
-      victoryText: 'VYRAX incline sa tête immense et te remet le Badge du Wyrm. Il ne reste plus qu’une porte : le Trône du Panthéon.'
+      victoryText: 'VYRAX incline sa tête immense et te remet le Sceau du Wyrm. Il ne reste plus qu’une porte : le Trône du Panthéon.'
     },
     {
       id: 'act_8', num: 8, actLabel: 'ACTE VIII · FINAL', title: 'Le Panthéon de Cendre',
-      bossName: 'KRONOS-FER, Le Titan Primordial', bossTitle: 'Reflet de ton Potentiel · Badge #8', bossIcon: '👑',
-      bossTypes: ['Acier', 'Combat'],
-      badge: { id: 'badge_8', name: 'Badge du Panthéon', color: '#facc15', glow: '#fef08a', icon: '👑' },
+      bossName: 'KRONOS-FER, Le Titan Primordial', bossTitle: 'Reflet de ton Potentiel · Sceau #8', bossIcon: '👑',
+      badge: { id: 'badge_8', name: 'Sceau du Panthéon', color: '#facc15', glow: '#fef08a', icon: '👑' },
       hp: 300000, rewardXP: 2000,
       relic: { id: 'rel_8', icon: '⚡', name: 'Sceptre du Titan', bonus: '+15% dégâts globaux · Rang Légende', type: 'all', mult: 0.15 },
-      journal: 'Carnet de Fer, Dernière Page — On y est, mon vieux. Le soleil se lève rouge sang sur la crête. Si c’est ici qu’on doit tout laisser sur le sol, alors on le fera debout, la barre haute, avec nos compagnons et nos 8 badges. Pour la rédemption. Pour la gloire.',
-      lore: 'Au sommet du Panthéon t’attend KRONOS-FER. Il porte tes cicatrices et ta propre détermination. Affronte-le avec tes meilleurs Pokémon Feu, Combat ou Sol pour devenir Maître Absolu.',
+      journal: 'Carnet de Fer, Dernière Page — On y est, mon vieux. Le soleil se lève rouge sang sur la crête. Si c’est ici qu’on doit tout laisser sur le sol, alors on le fera debout, la barre haute, avec nos cicatrices et nos 8 sceaux. Pour la rédemption. Pour la gloire.',
+      lore: 'Au sommet du Panthéon t’attend KRONOS-FER. Il porte tes cicatrices et ta propre détermination. Affronte-le de toute ta force naturelle pour devenir Dieu de la Fonte.',
       tauntP1: '« Te voilà enfin, guerrier. Je suis le mur ultime entre l’homme que tu étais et la légende que tu veux devenir. Frappe-moi de toute ton âme ! »',
       tauntEnraged: '« OUI !! BRISES MES CHAÎNES !! PROUVE AUX DIEUX QUE LA DISCIPLINE SURPASSE TOUT ! »',
-      victoryText: 'LÉGENDE IMMORTELLE. KRONOS-FER pose le genou à terre et te remet le 8e Badge : le Badge du Panthéon. La poussière retombe. Tu es devenu le Maître de la Forge.'
+      victoryText: 'LÉGENDE IMMORTELLE. KRONOS-FER pose le genou à terre et te remet le 8e Sceau : le Sceau du Panthéon. La poussière retombe. Tu es devenu le Maître de la Forge.'
     }
   ];
 
@@ -467,21 +459,238 @@
     }
   };
 
-  const BALL_TYPES = {
-    forge: { id: 'forge', name: 'Poké Ball', mult: 1.0, color: '#ef4444', accent: '#f8fafc', desc: 'Capture standard (×1)' },
-    super: { id: 'super', name: 'Super Ball', mult: 1.4, color: '#3b82f6', accent: '#ef4444', desc: 'Taux supérieur (×1.4)' },
-    hyper: { id: 'hyper', name: 'Hyper Ball', mult: 1.9, color: '#eab308', accent: '#1e293b', desc: 'Haute performance (×1.9)' },
-    master: { id: 'master', name: 'Master Ball', mult: 99, color: '#a855f7', accent: '#f0abfc', desc: 'Capture 100 % garantie !' }
-  };
-
-  const SHOP_ITEMS = [
-    { id: 'buy_forge_1', name: 'Poké Ball ×1', price: 200, ball: 'forge', qty: 1, icon: '🔴', desc: 'Idéale pour les Pokémon communs des premières Routes.' },
-    { id: 'buy_forge_5', name: 'Lot Poké Balls ×5', price: 950, ball: 'forge', qty: 5, icon: '🔴', desc: 'Économise 50 ₽ pour tes chasses sur les Routes.' },
-    { id: 'buy_super_1', name: 'Super Ball ×1', price: 600, ball: 'super', qty: 1, icon: '🔵', desc: 'Taux ×1.4 — recommandée pour les Pokémon peu communs & rares.' },
-    { id: 'buy_hyper_1', name: 'Hyper Ball ×1', price: 1200, ball: 'hyper', qty: 1, icon: '🟡', desc: 'Taux ×1.9 — indispensable pour les Pokémon rares, épiques & légendaires.' },
-    { id: 'buy_rare_candy', name: 'Super Bonbon ×1', price: 1500, type: 'candy', qty: 1, icon: '🍬', desc: 'Fait monter instantanément ton Pokémon Principal de +1 niveau.' },
-    { id: 'buy_master_1', name: 'Master Ball ×1', price: 25000, ball: 'master', qty: 1, icon: '🟣', desc: 'Le Graal absolu : capture 100 % garantie (même Mewtwo !).' }
+  // ============================================================
+  // INSPIRE FTX — TABLE EXACTE PLAQUES (0–15) ↔ KG / LBS (Ratio 2:1)
+  // ============================================================
+  const INSPIRE_FTX_PLATES = [
+    { plate: 0,  label: '0 (chariot)', pileLbs: 15,  pileKg: 6.8,  p1Lbs: 7.5,  p1Kg: 3.4,  p2Lbs: 15.0,  p2Kg: 6.8  },
+    { plate: 1,  label: 'Plaque 1',    pileLbs: 25,  pileKg: 11.3, p1Lbs: 12.5, p1Kg: 5.7,  p2Lbs: 25.0,  p2Kg: 11.3 },
+    { plate: 2,  label: 'Plaque 2',    pileLbs: 35,  pileKg: 15.9, p1Lbs: 17.5, p1Kg: 7.9,  p2Lbs: 35.0,  p2Kg: 15.9 },
+    { plate: 3,  label: 'Plaque 3',    pileLbs: 45,  pileKg: 20.4, p1Lbs: 22.5, p1Kg: 10.2, p2Lbs: 45.0,  p2Kg: 20.4 },
+    { plate: 4,  label: 'Plaque 4',    pileLbs: 55,  pileKg: 24.9, p1Lbs: 27.5, p1Kg: 12.5, p2Lbs: 55.0,  p2Kg: 24.9 },
+    { plate: 5,  label: 'Plaque 5',    pileLbs: 65,  pileKg: 29.5, p1Lbs: 32.5, p1Kg: 14.7, p2Lbs: 65.0,  p2Kg: 29.5 },
+    { plate: 6,  label: 'Plaque 6',    pileLbs: 75,  pileKg: 34.0, p1Lbs: 37.5, p1Kg: 17.0, p2Lbs: 75.0,  p2Kg: 34.0 },
+    { plate: 7,  label: 'Plaque 7',    pileLbs: 85,  pileKg: 38.6, p1Lbs: 42.5, p1Kg: 19.3, p2Lbs: 85.0,  p2Kg: 38.6 },
+    { plate: 8,  label: 'Plaque 8',    pileLbs: 95,  pileKg: 43.1, p1Lbs: 47.5, p1Kg: 21.5, p2Lbs: 95.0,  p2Kg: 43.1 },
+    { plate: 9,  label: 'Plaque 9',    pileLbs: 105, pileKg: 47.6, p1Lbs: 52.5, p1Kg: 23.8, p2Lbs: 105.0, p2Kg: 47.6 },
+    { plate: 10, label: 'Plaque 10',   pileLbs: 115, pileKg: 52.2, p1Lbs: 57.5, p1Kg: 26.1, p2Lbs: 115.0, p2Kg: 52.2 },
+    { plate: 11, label: 'Plaque 11',   pileLbs: 125, pileKg: 56.7, p1Lbs: 62.5, p1Kg: 28.3, p2Lbs: 125.0, p2Kg: 56.7 },
+    { plate: 12, label: 'Plaque 12',   pileLbs: 135, pileKg: 61.2, p1Lbs: 67.5, p1Kg: 30.6, p2Lbs: 135.0, p2Kg: 61.2 },
+    { plate: 13, label: 'Plaque 13',   pileLbs: 145, pileKg: 65.8, p1Lbs: 72.5, p1Kg: 32.9, p2Lbs: 145.0, p2Kg: 65.8 },
+    { plate: 14, label: 'Plaque 14',   pileLbs: 155, pileKg: 70.3, p1Lbs: 77.5, p1Kg: 35.2, p2Lbs: 155.0, p2Kg: 70.3 },
+    { plate: 15, label: '15 (max)',    pileLbs: 165, pileKg: 74.8, p1Lbs: 82.5, p1Kg: 37.4, p2Lbs: 165.0, p2Kg: 74.8 }
   ];
+
+  function ftxPlateToKg(plateIdx, mode = '1p') {
+    const idx = Math.max(0, Math.min(15, Math.round(Number(plateIdx) || 0)));
+    const row = INSPIRE_FTX_PLATES[idx] || INSPIRE_FTX_PLATES[0];
+    return mode === '2p' ? row.p2Kg : row.p1Kg;
+  }
+
+  function ftxPlateToLbs(plateIdx, mode = '1p') {
+    const idx = Math.max(0, Math.min(15, Math.round(Number(plateIdx) || 0)));
+    const row = INSPIRE_FTX_PLATES[idx] || INSPIRE_FTX_PLATES[0];
+    return mode === '2p' ? row.p2Lbs : row.p1Lbs;
+  }
+
+  function kgToNearestFtxPlate(kg, mode = '1p') {
+    const val = Number(kg) || 0;
+    let best = INSPIRE_FTX_PLATES[0];
+    let minDiff = Infinity;
+    for (const row of INSPIRE_FTX_PLATES) {
+      const target = mode === '2p' ? row.p2Kg : row.p1Kg;
+      const d = Math.abs(val - target);
+      if (d < minDiff) { minDiff = d; best = row; }
+    }
+    return best;
+  }
+
+  function isCableOrPlateExercise(ex) {
+    if (!ex) return false;
+    const eq = getEquipmentById(ex.equipmentId);
+    if (eq && (eq.loadType === 'cable' || eq.category === 'Poulies & Câbles')) return true;
+    const n = (ex.name || '').toLowerCase();
+    return n.includes('poulie') || n.includes('câble') || n.includes('cable') || n.includes('tirage') || n.includes('écarté');
+  }
+
+  // ============================================================
+  // GUERRIER ÉVOLUTIF (KRATOS × ARTHUR MORGAN) — PRISE DE MUSCLE RÉELLE
+  // ============================================================
+  const WARRIOR_TIERS = [
+    { minLvl: 1,  title: 'Errant des Cendres',     quote: '« Un homme ne vaut que par ce qu’il soulève quand personne ne regarde. »', color: '#94a3b8', aura: 'none' },
+    { minLvl: 10, title: 'Forgeron de Guerre',     quote: '« La douleur passe. Les cicatrices et le muscle restent. »', color: '#f97316', aura: 'ember' },
+    { minLvl: 25, title: 'Briseur de Fer',         quote: '« Chaque plaque ajoutée forge une armure de chair et de volonté. »', color: '#ef4444', aura: 'crimson' },
+    { minLvl: 45, title: 'Seigneur Spartiate',     quote: '« Ne prie pas pour des charges légères. Prie pour des épaules plus larges. »', color: '#f59e0b', aura: 'spartan' },
+    { minLvl: 70, title: 'Dieu de la Fonte',       quote: '« Le fer plie. Les colosses tombent. Seule ta discipline demeure. »', color: '#fbbf24', aura: 'god' }
+  ];
+
+  function getWarriorTier(level) {
+    let cur = WARRIOR_TIERS[0];
+    for (const t of WARRIOR_TIERS) if (level >= t.minLvl) cur = t;
+    return cur;
+  }
+
+  function renderWarriorSVG(stats, level = 1, sizePx = 156) {
+    const s = stats || { ATK: 12, DEF: 12, CORE: 12, VIT: 12, TEC: 10 };
+    const tier = getWarriorTier(level);
+    // Normalize each muscle stat 0..1 for real morphological muscle growth!
+    const pecF  = Math.min(1, Math.max(0, (s.ATK  - 10) / 75));
+    const backF = Math.min(1, Math.max(0, (s.DEF  - 10) / 75));
+    const absF  = Math.min(1, Math.max(0, (s.CORE - 10) / 75));
+    const legF  = Math.min(1, Math.max(0, (s.VIT  - 10) / 75));
+    const armF  = Math.min(1, Math.max(0, (s.TEC  - 10) / 75));
+
+    // Morphometric coordinates driven by user's actual gym stats
+    const shoulderHalf = 28 + backF * 17 + pecF * 7;   // 28..52 (V-taper width!)
+    const trapLift     = 4 + backF * 9;                // trapezius thickness
+    const chestHalf    = 22 + pecF * 14 + backF * 6;   // pecs & lats spread
+    const waistHalf    = 17 + absF * 3;                // tight athletic waist
+    const armRadius    = 7 + armF * 7.5;               // delts & biceps mass
+    const armWidth     = 9 + armF * 8;                 // upper arm width
+    const thighWidth   = 11 + legF * 8;                // quad thickness
+    const pecOpacity   = (0.28 + pecF * 0.62).toFixed(2);
+    const absOpacity   = (0.18 + absF * 0.72).toFixed(2);
+    const hasTattoo    = level >= 8;
+    const hasBracers   = level >= 20;
+    const hasPauldron  = level >= 35;
+    const hasAxe       = level >= 45;
+    const hasGodAura   = level >= 65;
+
+    const uidSvg = `w_${Math.round(level)}_${Math.round(s.ATK)}_${sizePx}`;
+    return `
+      <svg viewBox="0 0 180 215" width="${sizePx}" height="${Math.round(sizePx * 1.18)}" role="img" aria-label="Guerrier ${esc(tier.title)}">
+        <defs>
+          <radialGradient id="aura_${uidSvg}" cx="50%" cy="45%" r="52%">
+            <stop offset="0%" stop-color="${tier.color}" stop-opacity="${hasGodAura ? '0.42' : (level >= 15 ? '0.24' : '0.10')}"/>
+            <stop offset="100%" stop-color="${tier.color}" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="skin_${uidSvg}" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#e5b899"/>
+            <stop offset="55%" stop-color="#c99371"/>
+            <stop offset="100%" stop-color="#966347"/>
+          </linearGradient>
+          <linearGradient id="armor_${uidSvg}" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#475569"/>
+            <stop offset="100%" stop-color="#1e293b"/>
+          </linearGradient>
+        </defs>
+
+        <!-- Background Spartan / Forge Aura -->
+        <circle cx="90" cy="100" r="82" fill="url(#aura_${uidSvg})" />
+        ${hasGodAura ? `<circle cx="90" cy="100" r="72" fill="none" stroke="${tier.color}" stroke-width="1.5" stroke-dasharray="6 5" opacity="0.55"/>` : ''}
+
+        <!-- Back Leviathan Forge Axe (unlocked at high level) -->
+        ${hasAxe ? `
+          <g opacity="0.92">
+            <line x1="138" y1="26" x2="52" y2="148" stroke="#78350f" stroke-width="5.5" stroke-linecap="round"/>
+            <path d="M132,20 C152,18 162,32 156,52 C146,44 136,44 128,48 Z" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
+            <path d="M153,26 C158,34 158,43 155,50" stroke="#f97316" stroke-width="2" fill="none"/>
+          </g>
+        ` : ''}
+
+        <!-- Legs / Quadriceps (scales with VIT / Jambes) -->
+        <path d="M${90 - waistHalf},138 L${90 - waistHalf - thighWidth * 0.45},198 L${90 - 4},198 L${90 - 3},148 Z" fill="#1e293b" stroke="#0f172a" stroke-width="1.4"/>
+        <path d="M${90 + waistHalf},138 L${90 + waistHalf + thighWidth * 0.45},198 L${90 + 4},198 L${90 + 3},148 Z" fill="#1e293b" stroke="#0f172a" stroke-width="1.4"/>
+        <!-- Quad highlight -->
+        <path d="M${90 - waistHalf + 3},148 Q${90 - waistHalf - 1},170 ${90 - 8},188" stroke="#475569" stroke-width="${(2 + legF * 3).toFixed(1)}" fill="none" opacity="0.65" stroke-linecap="round"/>
+        <path d="M${90 + waistHalf - 3},148 Q${90 + waistHalf + 1},170 ${90 + 8},188" stroke="#475569" stroke-width="${(2 + legF * 3).toFixed(1)}" fill="none" opacity="0.65" stroke-linecap="round"/>
+
+        <!-- Lats / V-Taper Back Wings (scales with DEF / Dos) -->
+        <path d="M${90 - shoulderHalf},64 Q${90 - chestHalf - 5},94 ${90 - waistHalf},128 L${90 + waistHalf},128 Q${90 + chestHalf + 5},94 ${90 + shoulderHalf},64 Z" fill="url(#skin_${uidSvg})" stroke="#5c3824" stroke-width="1.4"/>
+
+        <!-- Trapezius (scales with DEF / Dos) -->
+        <path d="M77,50 Q90,${46 - trapLift * 0.4} 103,50 L${90 + shoulderHalf * 0.85},66 L${90 - shoulderHalf * 0.85},66 Z" fill="url(#skin_${uidSvg})" stroke="#5c3824" stroke-width="1.2"/>
+
+        <!-- Arms & Deltoids (scales with TEC / Bras & Épaules) -->
+        <ellipse cx="${90 - shoulderHalf}" cy="70" rx="${armRadius.toFixed(1)}" ry="${(armRadius * 1.05).toFixed(1)}" fill="url(#skin_${uidSvg})" stroke="#5c3824" stroke-width="1.3"/>
+        <ellipse cx="${90 + shoulderHalf}" cy="70" rx="${armRadius.toFixed(1)}" ry="${(armRadius * 1.05).toFixed(1)}" fill="url(#skin_${uidSvg})" stroke="#5c3824" stroke-width="1.3"/>
+        <rect x="${(90 - shoulderHalf - armWidth * 0.62).toFixed(1)}" y="74" width="${armWidth.toFixed(1)}" height="54" rx="${(armWidth * 0.45).toFixed(1)}" fill="url(#skin_${uidSvg})" stroke="#5c3824" stroke-width="1.3"/>
+        <rect x="${(90 + shoulderHalf - armWidth * 0.38).toFixed(1)}" y="74" width="${armWidth.toFixed(1)}" height="54" rx="${(armWidth * 0.45).toFixed(1)}" fill="url(#skin_${uidSvg})" stroke="#5c3824" stroke-width="1.3"/>
+
+        <!-- Forge Bracers (level >= 20) -->
+        ${hasBracers ? `
+          <rect x="${(90 - shoulderHalf - armWidth * 0.66).toFixed(1)}" y="106" width="${(armWidth * 1.08).toFixed(1)}" height="18" rx="4" fill="url(#armor_${uidSvg})" stroke="${tier.color}" stroke-width="1.3"/>
+          <rect x="${(90 + shoulderHalf - armWidth * 0.42).toFixed(1)}" y="106" width="${(armWidth * 1.08).toFixed(1)}" height="18" rx="4" fill="url(#armor_${uidSvg})" stroke="${tier.color}" stroke-width="1.3"/>
+        ` : ''}
+
+        <!-- Pectorals (scales with ATK / Pecs) -->
+        <path d="M90,71 Q${90 - chestHalf * 0.45},68 ${90 - chestHalf * 0.85},75 Q${90 - chestHalf * 0.8},92 ${90 - 2},90 Z" fill="#a86e4e" opacity="${pecOpacity}" stroke="#6b3e26" stroke-width="${(1.1 + pecF * 1.2).toFixed(1)}"/>
+        <path d="M90,71 Q${90 + chestHalf * 0.45},68 ${90 + chestHalf * 0.85},75 Q${90 + chestHalf * 0.8},92 ${90 + 2},90 Z" fill="#a86e4e" opacity="${pecOpacity}" stroke="#6b3e26" stroke-width="${(1.1 + pecF * 1.2).toFixed(1)}"/>
+
+        <!-- Spartan Crimson War Tattoo (Kratos style, level >= 8) -->
+        ${hasTattoo ? `
+          <path d="M${90 - shoulderHalf * 0.85},66 C${90 - chestHalf * 0.4},74 ${90 - chestHalf * 0.2},92 ${90 - waistHalf * 0.55},126" stroke="#dc2626" stroke-width="${(4.5 + pecF * 2.5).toFixed(1)}" fill="none" stroke-linecap="round" opacity="0.88"/>
+        ` : ''}
+
+        <!-- 6-Pack Abs (scales with CORE / Abdos) -->
+        <g opacity="${absOpacity}" stroke="#6b3e26" stroke-width="1.2" fill="#9c6244">
+          <rect x="81" y="95" width="7.5" height="7.5" rx="2.5"/>
+          <rect x="91.5" y="95" width="7.5" height="7.5" rx="2.5"/>
+          <rect x="81" y="105" width="7.5" height="7.5" rx="2.5"/>
+          <rect x="91.5" y="105" width="7.5" height="7.5" rx="2.5"/>
+          <rect x="82" y="115" width="6.5" height="7" rx="2.5"/>
+          <rect x="91.5" y="115" width="6.5" height="7" rx="2.5"/>
+        </g>
+
+        <!-- War Belt & Forge Buckle -->
+        <rect x="${90 - waistHalf - 1}" y="126" width="${(waistHalf + 1) * 2}" height="14" rx="3" fill="#292524" stroke="#78350f" stroke-width="1.4"/>
+        <rect x="83" y="127" width="14" height="12" rx="2" fill="${tier.color}" stroke="#0f172a" stroke-width="1.2"/>
+
+        <!-- Spartan Shoulder Pauldron (level >= 35) -->
+        ${hasPauldron ? `
+          <path d="M${90 + shoulderHalf - 11},58 Q${90 + shoulderHalf + 12},60 ${90 + shoulderHalf + 12},78 L${90 + shoulderHalf - 8},76 Z" fill="url(#armor_${uidSvg})" stroke="${tier.color}" stroke-width="1.5"/>
+        ` : ''}
+
+        <!-- Head, Beard & Scar (Kratos × Arthur Morgan) -->
+        <rect x="83" y="42" width="14" height="12" rx="4" fill="url(#skin_${uidSvg})"/>
+        <ellipse cx="90" cy="33" rx="14.5" ry="17" fill="url(#skin_${uidSvg})" stroke="#5c3824" stroke-width="1.3"/>
+        <!-- Determined brows & eyes -->
+        <line x1="81" y1="29" x2="87" y2="30.5" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
+        <line x1="99" y1="29" x2="93" y2="30.5" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="84.5" cy="32.5" r="1.4" fill="${hasGodAura ? '#facc15' : '#0f172a'}"/>
+        <circle cx="95.5" cy="32.5" r="1.4" fill="${hasGodAura ? '#facc15' : '#0f172a'}"/>
+        <!-- Vertical eye scar -->
+        <line x1="95.5" y1="24" x2="95.5" y2="37" stroke="#dc2626" stroke-width="1.6" stroke-linecap="round" opacity="0.85"/>
+        <!-- Full Warrior Beard -->
+        <path d="M76,34 Q78,51 90,53 Q102,51 104,34 Q99,40 90,41 Q81,40 76,34 Z" fill="#27272a" stroke="#09090b" stroke-width="1"/>
+        <!-- Hair / Outlaw crest -->
+        <path d="M76,26 Q80,14 90,15 Q100,14 104,26 Q98,21 90,21 Q82,21 76,26 Z" fill="#27272a"/>
+      </svg>
+    `;
+  }
+
+  function openFtxTableModal() {
+    openModal('📐 Table Inspire FTX — Plaques 0–15 (Ratio 2:1)', `
+      <div class="stack-3">
+        <div class="text-xs muted">
+          Correspondance exacte de ton <strong>Inspire FTX</strong> (chariot 15 lbs + plaques de 10 lbs). En séance, choisis directement le <strong>N° de plaque (1P ou 2P)</strong> : l’appli convertit automatiquement en <strong>kg réels</strong> pour ton 1RM et ton Ranked Natty !
+        </div>
+        <div style="overflow-x:auto;">
+          <table style="width:100%;border-collapse:collapse;font-size:11.5px;" class="tabular-nums">
+            <thead>
+              <tr style="border-bottom:1px solid var(--border);text-align:left;">
+                <th style="padding:6px 4px;">Plaque</th>
+                <th style="padding:6px 4px;">Pile (kg)</th>
+                <th style="padding:6px 4px;color:var(--primary);">1 Poulie (kg)</th>
+                <th style="padding:6px 4px;color:var(--success);">2 Poulies (kg)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${INSPIRE_FTX_PLATES.map(r => `
+                <tr style="border-bottom:1px solid var(--border);">
+                  <td style="padding:5px 4px;font-weight:700;">#${r.plate}${r.plate === 0 ? ' (chariot)' : r.plate === 15 ? ' (max)' : ''}</td>
+                  <td style="padding:5px 4px;" class="muted">${r.pileKg} kg (${r.pileLbs} lbs)</td>
+                  <td style="padding:5px 4px;font-weight:700;color:var(--primary);">${r.p1Kg} kg (${r.p1Lbs} lbs)</td>
+                  <td style="padding:5px 4px;font-weight:700;color:var(--success);">${r.p2Kg} kg (${r.p2Lbs} lbs)</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+        <button data-action="close-modal" class="btn-secondary w-full py-2 text-xs">Fermer</button>
+      </div>
+    `);
+  }
 
   const MUSCLES = ['Pectoraux', 'Dos', 'Abdos & Lombaires', 'Jambes', 'Épaules', 'Biceps', 'Triceps', 'Cardio'];
   const MUSCLE_TIERS = {
@@ -1112,22 +1321,22 @@
         id: `${wkKey}_b1`, title: 'WANTED : Le Forgeron du Torse',
         desc: 'Valider 15 séries Pecs ou Dos cette semaine',
         current: pecsDosSets, target: 15, unit: 'séries',
-        rewardText: '+2 HyperBalls · +1⚡ Raid',
-        reward: { hyper: 2, raid: 1 }
+        rewardText: '+400 XP de Guerre',
+        reward: { xp: 400 }
       },
       {
         id: `${wkKey}_b2`, title: 'WANTED : Chasseur de Records',
         desc: 'Décrocher 2 PR Critiques cette semaine',
         current: prs, target: 2, unit: 'PR',
-        rewardText: '+1 HyperBall · +2 ForgeBalls',
-        reward: { hyper: 1, forge: 2 }
+        rewardText: '+500 XP de Guerre',
+        reward: { xp: 500 }
       },
       {
         id: `${wkKey}_b3`, title: 'WANTED : Sans Excuse',
         desc: 'Terminer 4 séances cette semaine (même express 30 min)',
         current: recent.length, target: 4, unit: 'séances',
-        rewardText: '+3 ForgeBalls · +2⚡ Raid',
-        reward: { forge: 3, raid: 2 }
+        rewardText: '+600 XP de Guerre',
+        reward: { xp: 600 }
       }
     ];
     return list.map(b => ({
@@ -1142,14 +1351,10 @@
     const b = getWeeklyBounties().find(x => x.id === bountyId);
     if (!b || !b.done || b.claimed) return;
     state.rpg.claimedBounties[b.id] = new Date().toISOString();
-    state.rpg.pokedollars = (state.rpg.pokedollars || 0) + 800;
-    if (b.reward.forge) state.rpg.balls.forge += b.reward.forge;
-    if (b.reward.hyper) state.rpg.balls.hyper += b.reward.hyper;
-    if (b.reward.master) state.rpg.balls.master += b.reward.master;
-    if (b.reward.raid) state.rpg.raidCharges = Math.min(9, (state.rpg.raidCharges || 0) + b.reward.raid);
+    state.rpg.bonusXp = (state.rpg.bonusXp || 0) + (b.reward.xp || 400);
     persist();
     playSound('crit');
-    showToast(`🤠 Prime encaissée ! +800 ₽ & ${b.rewardText}`, 'success');
+    showToast(`🤠 Prime WANTED encaissée ! ${b.rewardText}`, 'success');
     render();
   }
 
@@ -1592,59 +1797,71 @@
         sessionXP += 60 + sets * 12 + prs * 35;
       }
     }
-    let total = Math.round(sessionXP * xpMult) + camp.bossBonusXP;
+    let total = Math.round(sessionXP * xpMult) + camp.bossBonusXP + (state.rpg?.bonusXp || 0);
     for (const g of state.goals || []) if (getGoalCurrentValue(g) >= g.targetValue) total += (Number(g.xpReward) || 200);
     total += (state.progressPhotos || []).length * 30;
-    const ownedCount = Object.keys(state.rpg?.roster || {}).length;
-    total += Math.max(0, ownedCount - 3) * 80 + (state.rpg?.roster?.[150] ? 350 : 0);
     return total;
   }
 
   function getCompanionInfo() {
     const xp = computeTotalXP();
-    const level = Math.floor(Math.sqrt(xp / 140)) + 1;
+    const level = Math.min(100, Math.floor(Math.sqrt(xp / 140)) + 1);
     const currFloor = Math.pow(level - 1, 2) * 140;
     const nextFloor = Math.pow(level, 2) * 140;
-    const pct = Math.min(100, Math.round(((xp - currFloor) / (nextFloor - currFloor)) * 100));
+    const pct = level >= 100 ? 100 : Math.min(100, Math.round(((xp - currFloor) / Math.max(1, nextFloor - currFloor)) * 100));
 
-    const pokeId = Number(state.rpg.activeId) || 4;
-    const poke = getPoke(pokeId);
-    const entry = state.rpg.roster[pokeId] || { id: pokeId, xp: 180, nickname: '' };
-    const pLvl = calcPokeLevelFromXP(entry.xp);
-    const canEvolve = !!(poke.evoTo && pLvl.level >= poke.evoLvl);
-    const evoTarget = poke.evoTo ? getPoke(poke.evoTo) : null;
-    const displayName = (entry.nickname || '').trim() || poke.name;
-
-    const raw = { ATK: 12, DEF: 12, CORE: 12, VIT: 12, TEC: 10 };
+    const raw = { ATK: 10, DEF: 10, CORE: 10, VIT: 10, TEC: 10 };
     for (const wk of state.workouts) {
       for (const e of wk.exercises || []) {
         const ex = getExerciseById(e.exerciseId);
         if (!ex) continue;
         const statKey = (MUSCLE_TIERS[ex.muscle] && MUSCLE_TIERS[ex.muscle].stat) || 'TEC';
         const done = (e.sets || []).filter(s => s.done !== false);
-        raw[statKey] += done.length * 1.4 + done.filter(s => s.isPR).length * 4;
+        raw[statKey] += done.length * 1.45 + done.filter(s => s.isPR).length * 4.5;
       }
     }
     const stats = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Math.min(99, Math.round(v))]));
-    const learnedSkills = [`Frappe ${poke.types[0]}`, poke.types[1] ? `Onde ${poke.types[1]}` : 'Rage du Fer', pLvl.level >= 8 ? 'Ultime 1RM' : 'Surcharge'];
-
-    const teamEntries = (state.rpg.team || [pokeId]).map(tid => {
-      const tp = getPoke(tid);
-      const te = state.rpg.roster[tid] || { id: tid, xp: 100 };
-      const tl = calcPokeLevelFromXP(te.xp);
-      return { id: tid, poke: tp, entry: te, level: tl.level, pct: tl.pct, canEvolve: !!(tp.evoTo && tl.level >= tp.evoLvl) };
-    });
+    const powerScore = Math.round(level * 18 + (stats.ATK + stats.DEF + stats.CORE + stats.VIT + stats.TEC) * 4.2);
+    const tier = getWarriorTier(level);
+    const nextTier = WARRIOR_TIERS.find(t => t.minLvl > level) || null;
+    const displayName = (state.rpg?.companionNickname || '').trim() || tier.title;
 
     return {
-      poke, pokeId, pokeLevel: pLvl.level, pokeXp: entry.xp, pokePct: pLvl.pct, pokeToNext: pLvl.toNext,
-      canEvolve, evoTarget, teamEntries,
-      species: { id: String(pokeId), element: poke.types.join(' · '), color: poke.color, accent: poke.accent, rarity: poke.rarity, rarityLabel: poke.rarityLabel, passiveText: poke.passiveText },
-      speciesId: String(pokeId),
-      displayName, stageIdx: poke.evoTo ? 1 : 3,
-      stage: { name: poke.name, title: `#${poke.numStr} · Affinité ${poke.muscle}`, skill: learnedSkills[0] },
-      nextStage: evoTarget ? { name: evoTarget.name, minLvl: poke.evoLvl } : null,
-      level, xp, pct, toNext: Math.max(0, nextFloor - xp), stats, learnedSkills
+      displayName,
+      tier,
+      nextTier,
+      powerScore,
+      level,
+      xp,
+      pct,
+      toNext: Math.max(0, nextFloor - xp),
+      stats
     };
+  }
+
+  function getWarriorStatsHistory() {
+    const sorted = [...(state.workouts || [])].sort((a, b) => new Date(a.date) - new Date(b.date));
+    const raw = { ATK: 10, DEF: 10, CORE: 10, VIT: 10, TEC: 10 };
+    let cumXP = 0;
+    const points = [{ label: 'Départ', power: 228, ATK: 10, DEF: 10, CORE: 10, VIT: 10, TEC: 10, level: 1 }];
+    for (const wk of sorted) {
+      let sets = 0, prs = 0;
+      for (const e of wk.exercises || []) {
+        const ex = getExerciseById(e.exerciseId);
+        if (!ex) continue;
+        const statKey = (MUSCLE_TIERS[ex.muscle] && MUSCLE_TIERS[ex.muscle].stat) || 'TEC';
+        const done = (e.sets || []).filter(s => s.done !== false);
+        sets += done.length;
+        prs += done.filter(s => s.isPR).length;
+        raw[statKey] += done.length * 1.45 + done.filter(s => s.isPR).length * 4.5;
+      }
+      cumXP += 60 + sets * 12 + prs * 35;
+      const lvl = Math.min(100, Math.floor(Math.sqrt(cumXP / 140)) + 1);
+      const s = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Math.min(99, Math.round(v))]));
+      const power = Math.round(lvl * 18 + (s.ATK + s.DEF + s.CORE + s.VIT + s.TEC) * 4.2);
+      points.push({ label: fmtDateShort(wk.date), power, ...s, level: lvl });
+    }
+    return points;
   }
 
   // ============================================================
@@ -2249,67 +2466,28 @@
     const xpEarned = 60 + setCount * 12 + prCount * 35;
 
     const completed = { id: aw.id, date: new Date().toISOString(), name: aw.name || 'Séance', durationSec, notes: aw.notes || '', exercises: cleaned, xpEarned };
-    const dmgDealt = calcWorkoutBossDamage(completed, prevCamp.unlockedRelics, prevCamp.chapter?.bossTypes || null);
-
-    // Select highest unlocked Kanto Route for post-workout wild encounter
-    const unlockedRoutes = getUnlockedKantoRoutes();
-    const topRoute = unlockedRoutes[unlockedRoutes.length - 1] || KANTO_ROUTES[0];
-    ui.huntBiome = topRoute.id;
+    const dmgDealt = calcWorkoutBossDamage(completed, prevCamp.unlockedRelics, null);
 
     state.workouts.push(completed);
     state.activeWorkout = null;
     stopRestTimer();
     if (ui.elapsedIntervalId) clearInterval(ui.elapsedIntervalId);
 
-    // Individual Pokémon Team XP & Evolutions
-    const readyEvos = awardTeamPokemonXP(xpEarned);
-
-    // v9 Economy: Earn PokéDollars (₽) to buy Balls at Poké Mart!
     const newComp = getCompanionInfo();
     const newCamp = getCampaignProgress();
-    const mewtwoUnlocked = newCamp.defeatedCount >= 8;
     const bossDefeated = newCamp.defeatedCount > prevCamp.defeatedCount ? STORY_CHAPTERS[prevCamp.currentIdx] : null;
-
-    let earnedDollars = 150 + setCount * 15 + prCount * 60 + (bossDefeated ? 1200 : 0);
-    state.rpg.pokedollars = (state.rpg.pokedollars || 0) + earnedDollars;
-
-    const lootBalls = {
-      forge: setCount >= 12 ? 1 : 0,
-      hyper: 0,
-      master: 0,
-      raid: mewtwoUnlocked ? 1 : 0,
-      pokedollars: earnedDollars
-    };
-    state.rpg.balls.forge += lootBalls.forge;
-    if (mewtwoUnlocked) {
-      state.rpg.raidCharges = Math.min(9, (state.rpg.raidCharges || 0) + 1);
-      const mewtwoChip = Math.round(dmgDealt * 0.15);
-      if (state.rpg.mewtwo && state.rpg.mewtwo.hp > 0) {
-        state.rpg.mewtwo.hp = Math.max(0, state.rpg.mewtwo.hp - mewtwoChip);
-      }
-    }
-    // Master Ball only unlocked at 8 Badges (Kanto League Champion)
-    if (newCamp.defeatedCount >= 8 && !state.rpg.mewtwo.captured && !state.rpg.masterAwarded) {
-      state.rpg.balls.master += 1;
-      state.rpg.masterAwarded = true;
-      lootBalls.master = 1;
-    }
-    if (bossDefeated) {
-      state.rpg.balls.super = (state.rpg.balls.super || 0) + 1;
-    }
     persist();
 
     const newRanked = getGlobalRankedSummary();
     const mmrDelta = newRanked.isRanked ? (newRanked.globalMmr - (prevRanked.isRanked ? prevRanked.globalMmr : newRanked.globalMmr)) : 0;
     const promoted = newRanked.isRanked && (!prevRanked.isRanked || newRanked.globalRank.rankScore > prevRanked.globalRank.rankScore);
     const leveledUp = newComp.level > prevComp.level;
-    const evolved = readyEvos.length > 0;
-    if (leveledUp || bossDefeated || promoted || evolved) playSound('crit');
+    const tierUp = newComp.tier.title !== prevComp.tier.title;
+    if (leveledUp || bossDefeated || promoted || tierUp) playSound('crit');
 
-    const wildSpotId = pickWildEncounter(null, topRoute.id);
     ui.tab = 'adventure';
     render();
-    openVictoryModal({ completed, dmgDealt, xpEarned, prCount, prevComp, newComp, leveledUp, evolved, bossDefeated, prevRanked, newRanked, mmrDelta, promoted, lootBalls, wildSpotId, readyEvos });
+    openVictoryModal({ completed, dmgDealt, xpEarned, prCount, prevComp, newComp, leveledUp, tierUp, bossDefeated, prevRanked, newRanked, mmrDelta, promoted });
   }
 
   // ============================================================
@@ -2460,17 +2638,7 @@
 
     const disc = computeDisciplineInfo();
     const bounties = getWeeklyBounties();
-    const mw = state.rpg.mewtwo || { hp: 10000, maxHp: 10000, defeatedCount: 0, captured: false };
-    const mwPct = Math.max(0, Math.min(100, Math.round((mw.hp / mw.maxHp) * 100)));
-    const mwWeakened = mwPct <= 25;
-    const caughtCount = Object.keys(state.rpg.roster || {}).length;
-    const totalDex = DEX.POKEDEX.length || 151;
-    const bossEff = getBossTypeEffectiveness(comp.pokeId, camp.chapter.bossTypes || []);
-    const effBadge = bossEff >= 1.35
-      ? `<span class="badge badge-success">🔥 SUPER EFFICACE ×${bossEff} vs ${esc(camp.chapter.bossName.split(',')[0])}</span>`
-      : bossEff <= 0.85
-      ? `<span class="badge badge-error">⚠️ PEU EFFICACE ×${bossEff} — Change de Pokémon !</span>`
-      : `<span class="badge">⚔️ Neutre (×1.0) vs Boss</span>`;
+    const pendingBounties = bounties.filter(b => b.done && !b.claimed).length;
 
     return `
       <div class="stack-4">
@@ -2483,106 +2651,75 @@
             <button data-action="start-template-dur" data-id="${todayRec.tpl?.id || 'tpl_pecs_abdos_a'}" data-dur="short" class="btn-primary px-3 py-1-5 text-xs shrink-0">⚔️ Express 30 min</button>
           </div>
         ` : ''}
+
         <section class="grid grid-hero gap-4">
-          <!-- TOI — LE DRESSEUR + 1 COMPAGNON PRINCIPAL + BONUS POKÉDEX -->
-          ${(() => {
-            const tr = getTrainerCombatProfile();
-            const totalBalls = (state.rpg.balls.forge || 0) + (state.rpg.balls.super || 0) + (state.rpg.balls.hyper || 0) + (state.rpg.balls.master || 0);
-            const statBars = [
-              { label: 'ATK · Pecs', val: tr.stats.ATK, color: 'var(--primary)' },
-              { label: 'DEF · Dos', val: tr.stats.DEF, color: 'var(--chart-2)' },
-              { label: 'CORE · Abdos', val: tr.stats.CORE, color: 'var(--warning)' },
-              { label: 'VIT · Jambes', val: tr.stats.VIT, color: 'var(--success)' },
-              { label: 'TEC · Bras/Épaules', val: tr.stats.TEC, color: 'var(--chart-4)' }
-            ];
-            return `
-              <div class="surface-card p-4 flex flex-col justify-between gap-3 ${comp.pokeId === 150 || comp.pokeId === 151 ? 'mewtwo-card shine-card' : ''}">
-                <!-- En-tête Dresseur -->
-                <div class="flex items-start justify-between gap-2">
-                  <div>
-                    <div class="flex items-center gap-2 flex-wrap">
-                      <h2 class="text-base font-bold" style="margin:0;">⚔️ TOI — DRESSEUR</h2>
-                      <span class="badge badge-primary">Niv. ${tr.level}</span>
-                      <span class="badge badge-success tabular-nums">⚡ ${fmtNum(tr.trainerPower)} PC</span>
-                    </div>
-                    <div class="text-xs muted mt-1">PV Combat : <strong>${fmtNum(tr.trainerMaxHp)}</strong> · Ta force réelle en salle dicte tes combats contre les Pokémon !</div>
+          <!-- TON GUERRIER KRATOS × ARTHUR MORGAN — PREND DU MUSCLE EN DIRECT -->
+          <div class="surface-card p-4 flex flex-col justify-between gap-3">
+            <div class="flex flex-col sm-row-start gap-3 items-center">
+              <div class="companion-pedestal shrink-0" style="padding:8px 6px;">
+                ${renderWarriorSVG(comp.stats, comp.level, 134)}
+                <span class="badge mt-1" style="background:${comp.tier.color};color:#0b0e13;font-weight:700;">${esc(comp.tier.title)}</span>
+              </div>
+
+              <div class="flex-1 min-w-0 w-full stack-2-5">
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h2 class="text-base font-bold" style="margin:0;">⚔️ ${esc(comp.displayName)}</h2>
+                    <span class="badge badge-primary">Niv. ${comp.level}</span>
+                    <span class="badge badge-success tabular-nums">⚡ ${fmtNum(comp.powerScore)} PC</span>
                   </div>
+                  <div class="text-xs italic muted mt-1">${esc(comp.tier.quote)}</div>
                 </div>
 
-                <!-- Tes 5 Stats Muscu en direct -->
-                <div class="grid grid-2 gap-2">
-                  ${statBars.map(sb => {
-                    const pct = Math.min(100, Math.round((sb.val / 60) * 100));
+                <!-- Barre XP Niveau 1 -> 100 -->
+                <div>
+                  <div class="flex justify-between text-xs mb-1 tabular-nums">
+                    <span class="font-semibold">EXP de Guerre : ${fmtNum(comp.xp)}</span>
+                    <span class="muted">${comp.nextTier ? `Prochain palier : ${esc(comp.nextTier.title)} (Niv. ${comp.nextTier.minLvl})` : 'Rang Suprême 👑'}</span>
+                  </div>
+                  <div class="bar-track bar-track-bg"><div class="bar-fill" style="width:${comp.pct}%;background:${comp.tier.color};"></div></div>
+                </div>
+
+                <!-- Tes 5 Stats Muscu qui sculptent ton perso -->
+                <div class="grid grid-2 gap-1-5">
+                  ${statDefs.map(sb => {
+                    const pct = Math.min(100, Math.round((sb.val / 99) * 100));
                     return `
-                      <div class="surface-subtle px-2-5 py-1-5">
+                      <div class="surface-subtle px-2 py-1-5">
                         <div class="flex justify-between text-xs tabular-nums">
-                          <span class="muted" style="font-size:11px;">${sb.label}</span>
-                          <strong>${sb.val}</strong>
+                          <span class="muted" style="font-size:10.5px;">${sb.label}</span>
+                          <strong>${sb.val}<span class="muted" style="font-weight:400;">/99</span></strong>
                         </div>
                         <div class="bar-track mt-1" style="height:5px;"><div class="bar-fill" style="width:${pct}%;background:${sb.color};"></div></div>
                       </div>
                     `;
                   }).join('')}
                 </div>
-
-                <!-- 1 Compagnon Principal (Gros Bonus) -->
-                <div class="surface-subtle p-3 flex items-center gap-3" style="border-color:${comp.poke.color}66;">
-                  <div class="shrink-0 flex flex-col items-center">
-                    ${renderPokemonArt(comp.pokeId, 68)}
-                    <span class="badge mt-1" style="background:${comp.poke.color};color:#fff;font-size:10px;">Niv. ${comp.pokeLevel}</span>
-                  </div>
-                  <div class="flex-1 min-w-0 stack-1">
-                    <div class="flex items-center justify-between gap-1">
-                      <span class="text-xs font-bold truncate">★ Compagnon : ${esc(comp.displayName)}</span>
-                      <button data-action="open-companion-modal" class="text-link text-xs shrink-0">Changer</button>
-                    </div>
-                    <div class="text-xs text-success font-semibold">🔥 Gros Bonus : +${tr.leadPowerPct}% PC · +${tr.leadCatchBonusPct}% Capture · ${esc(comp.poke.passiveText)}</div>
-                    <div class="flex items-center gap-1-5 flex-wrap">
-                      ${effBadge}
-                      <span class="text-xs muted">${comp.evoTarget ? `Évo N.${comp.poke.evoLvl}` : 'Forme Finale'}</span>
-                    </div>
-                    ${comp.canEvolve && comp.evoTarget ? `
-                      <button data-action="evolve-pokemon" data-id="${comp.pokeId}" class="btn-primary w-full py-1-5 text-xs mt-1">
-                        ✨ Évoluer → ${esc(comp.evoTarget.name)} !
-                      </button>
-                    ` : ''}
-                  </div>
-                </div>
-
-                <!-- Petits Bonus Cumulés du Pokédex -->
-                <div class="surface-subtle px-3 py-2 flex items-center justify-between gap-2 text-xs">
-                  <span>📖 <strong>Bonus Pokédex (${tr.dex.caughtCount}/${totalDex})</strong></span>
-                  <span class="font-bold text-primary tabular-nums">+${tr.dex.powerPct}% PC · +${fmtNum(tr.dex.catchBonusPct, 1)}% Capture</span>
-                </div>
-
-                <div class="divider-t pt-2 flex flex-wrap items-center justify-between gap-2">
-                  <div class="text-xs muted tabular-nums">💰 <strong>${fmtNum(state.rpg.pokedollars || 0)} ₽</strong> · ${totalBalls} Balls</div>
-                  <div class="flex flex-wrap gap-1-5">
-                    <button data-action="open-wild-hunt" class="btn-primary px-2-5 py-1-5 text-xs">⚔️ Chasser (Routes Kanto)</button>
-                    <button data-action="open-companion-modal" class="btn-secondary px-2-5 py-1-5 text-xs">📖 Pokédex</button>
-                  </div>
-                </div>
               </div>
-            `;
-          })()}
+            </div>
 
-          <!-- EPIC BOSS ENCOUNTER CARD (GOD OF WAR × RDR2) -->
+            <div class="divider-t pt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="muted">Chaque série sculpte ton perso (Pecs, Dos, Abdos, Jambes, Bras).</span>
+              <button data-action="switch-tab" data-tab="progress" class="text-link text-xs">📈 Courbes de stats →</button>
+            </div>
+          </div>
+
+          <!-- COLOSSE DE LA CAMPAGNE (GOD OF WAR × RDR2) -->
           <div class="surface-card p-4 flex flex-col justify-between gap-3 ${camp.isEnraged ? 'boss-enraged-box' : ''}">
             <div class="stack-2-5">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1-5 flex-wrap">
                   <span class="badge badge-primary">${esc(camp.chapter.actLabel)}</span>
-                  ${(camp.chapter.bossTypes || []).map(t => `<span class="type-chip" style="background:${(DEX.TYPE_META[t] || {}).color || '#64748b'};">${(DEX.TYPE_META[t] || {}).icon || ''} ${esc(t)}</span>`).join('')}
                   ${camp.isEnraged ? `<span class="badge badge-error">🔴 FUREUR</span>` : ''}
                 </div>
-                <button data-action="open-chapter-lore" data-idx="${camp.currentIdx}" class="text-link text-xs">📖 Carnet</button>
+                <button data-action="open-chapter-lore" data-idx="${camp.currentIdx}" class="text-link text-xs">📖 Carnet de Fer</button>
               </div>
 
               <div class="flex items-center gap-3 mt-1">
                 <div class="shrink-0">${renderBadgeSVG(camp.chapter.badge, camp.allCleared, 50)}</div>
                 <div class="min-w-0">
                   <h3 class="text-sm font-bold" style="margin:0;">${esc(camp.chapter.bossName)}</h3>
-                  <div class="text-xs muted">${esc(camp.chapter.title)} · ${esc(camp.chapter.badge.name)}</div>
+                  <div class="text-xs muted">${esc(camp.chapter.title)} · ${esc(camp.chapter.relic.name)}</div>
                 </div>
               </div>
 
@@ -2594,7 +2731,7 @@
                 <div class="bar-track bar-track-lg bar-track-bg">
                   <div class="bar-fill" style="width:${camp.bossHpPct}%;background:${camp.isEnraged ? 'var(--warning)' : 'var(--error)'};"></div>
                 </div>
-                <div class="text-xs muted">Butin : <strong style="color:var(--foreground);">${camp.chapter.badge.icon} ${esc(camp.chapter.badge.name)}</strong> + ${camp.chapter.relic.icon} ${esc(camp.chapter.relic.name)}</div>
+                <div class="text-xs muted">Relique : <strong style="color:var(--foreground);">${camp.chapter.relic.icon} ${esc(camp.chapter.relic.name)}</strong> (${esc(camp.chapter.relic.bonus)})</div>
               </div>
 
               <div class="journal-box text-xs">
@@ -2607,7 +2744,7 @@
             </div>
 
             <div class="divider-t pt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span class="muted">Badges forgés : <strong style="color:var(--foreground);">${camp.unlockedBadges.length} / 8</strong></span>
+              <span class="muted">Colosses abattus : <strong style="color:var(--foreground);">${camp.unlockedBadges.length} / 8</strong></span>
               <button data-action="switch-tab" data-tab="quests" class="text-link text-xs">Chroniques &amp; Quêtes →</button>
             </div>
           </div>
@@ -2619,7 +2756,7 @@
             <div class="min-w-0">
               <div class="text-xs font-semibold text-primary">⚔️ Prochaine Offensive recommandée</div>
               <h2 class="text-base font-bold mt-1" style="margin-bottom:4px;">${state.activeWorkout ? `Combat en cours : ${esc(state.activeWorkout.name)}` : esc(todayRec.tpl?.name || '')}</h2>
-              <div class="text-xs muted">${state.activeWorkout ? 'Frappe le Boss série après série !' : esc(todayRec.reason)}</div>
+              <div class="text-xs muted">${state.activeWorkout ? 'Frappe le Colosse série après série !' : esc(todayRec.reason)}</div>
             </div>
             <div class="flex flex-wrap gap-2 shrink-0">
               ${state.activeWorkout
@@ -2639,24 +2776,8 @@
           </div>
         </section>
 
-        <!-- QUICK-HUB PROPRE (ACCÈS RAPIDES SANS ENCOMBRER L'ACCUEIL) -->
+        <!-- QUICK-HUB PROPRE (4 ACCÈS RAPIDES) -->
         <section class="grid grid-2 gap-3">
-          <button data-action="open-shop" class="surface-card p-3 text-left flex items-center justify-between gap-2" style="cursor:pointer;border-color:rgba(249,115,22,0.4);">
-            <div class="min-w-0">
-              <div class="text-xs font-bold text-primary">🛒 Boutique Poké Mart</div>
-              <div class="text-xs muted mt-1 tabular-nums"><strong>${fmtNum(state.rpg.pokedollars || 0)} ₽</strong> · Acheter Balls</div>
-            </div>
-            <span class="text-lg shrink-0">💰</span>
-          </button>
-
-          <button data-action="open-mewtwo-raid" class="surface-card mewtwo-card p-3 text-left flex items-center justify-between gap-2" style="cursor:pointer;">
-            <div class="min-w-0">
-              <div class="text-xs font-bold" style="color:#e9d5ff;">🟣 Raid Mewtwo</div>
-              <div class="text-xs muted mt-1">${camp.unlockedBadges.length < 8 ? `🔒 ${camp.unlockedBadges.length}/8 Badges requis` : (mw.captured ? 'Capturé ✓ · Revanche' : `${mwPct}% PV · ${state.rpg.raidCharges}⚡`)}</div>
-            </div>
-            <span class="text-lg shrink-0">${camp.unlockedBadges.length < 8 ? '🔒' : (mwWeakened && !mw.captured ? '🎯' : '⚡')}</span>
-          </button>
-
           <button data-action="open-ranked-modal" class="surface-card p-3 text-left flex items-center justify-between gap-2" style="cursor:pointer;">
             <div class="min-w-0">
               <div class="text-xs font-bold" style="color:${ranked.globalRank ? ranked.globalRank.tier.color : 'var(--foreground)'};">🏆 ${ranked.globalRank ? esc(ranked.globalRank.fullLabel) : 'Ranked Natty'}</div>
@@ -2668,17 +2789,25 @@
           <button data-action="switch-tab" data-tab="quests" class="surface-card p-3 text-left flex items-center justify-between gap-2" style="cursor:pointer;">
             <div class="min-w-0">
               <div class="text-xs font-bold">🤠 Honneur &amp; WANTED</div>
-              <div class="text-xs muted mt-1">${esc(disc.honorTitle)} · ${bounties.filter(b => b.done && !b.claimed).length > 0 ? `<strong class="text-primary">${bounties.filter(b => b.done && !b.claimed).length} prime(s) prête(s) !</strong>` : `✨ ${Math.round(disc.shinyRate * 100)}% Shiny`}</div>
+              <div class="text-xs muted mt-1">${esc(disc.honorTitle)} · ${pendingBounties > 0 ? `<strong class="text-primary">${pendingBounties} prime(s) prête(s) !</strong>` : `+${Math.round(disc.xpStreakBonus * 100)}% XP`}</div>
             </div>
             <span class="text-lg shrink-0">📜</span>
           </button>
 
-          <button data-action="open-league" class="surface-card p-3 text-left flex items-center justify-between gap-2" style="cursor:pointer;grid-column:span 2;">
+          <button data-action="open-league" class="surface-card p-3 text-left flex items-center justify-between gap-2" style="cursor:pointer;">
             <div class="min-w-0">
-              <div class="text-xs font-bold">🏅 Badges de Kanto &amp; Conseil des 4</div>
-              <div class="text-xs muted mt-1">${camp.unlockedBadges.length}/8 Badges · Débloque les Routes &amp; la Caverne Azurée de Mewtwo</div>
+              <div class="text-xs font-bold">⚔️ Ligue des Cendres</div>
+              <div class="text-xs muted mt-1">${camp.unlockedBadges.length}/8 Colosses · Conseil des 4</div>
             </div>
-            <span class="text-lg shrink-0">⚔️</span>
+            <span class="text-lg shrink-0">👑</span>
+          </button>
+
+          <button data-action="open-ftx-table" class="surface-card p-3 text-left flex items-center justify-between gap-2" style="cursor:pointer;">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-primary">📐 Table Inspire FTX</div>
+              <div class="text-xs muted mt-1">Plaques 0–15 ↔ kg (1P / 2P)</div>
+            </div>
+            <span class="text-lg shrink-0">🏋️</span>
           </button>
         </section>
       </div>
@@ -2822,7 +2951,9 @@
           const stepVal = (eq && eq.stepKg) ? eq.stepKg : 2.5;
           const sug = getOverloadSuggestion(ex.id, entry.repMin || 8, entry.repMax || 12);
           const isBW = ex.type === 'bodyweight', isC = ex.type === 'cardio';
-          const c1 = isC ? (ex.metricLabel || 'Niv/Vit') : isBW ? 'Lest (kg)' : 'Charge (kg)';
+          const isCable = isCableOrPlateExercise(ex);
+          const loadMode = isC ? 'kg' : (entry.loadMode || (isCable ? '1p' : 'kg'));
+          const c1 = isC ? (ex.metricLabel || 'Niv/Vit') : (loadMode === '1p' ? 'Plaque FTX (1 Poulie)' : loadMode === '2p' ? 'Plaque FTX (2 Poulies)' : (isBW ? 'Lest (kg)' : 'Charge (kg)'));
           const c2 = isC ? 'Durée (min)' : 'Reps';
 
           return `
@@ -2842,6 +2973,18 @@
                 </div>
               </div>
 
+              ${!isC ? `
+                <div class="flex flex-wrap items-center justify-between gap-1-5">
+                  <div class="flex items-center gap-1 flex-wrap">
+                    <span class="text-xs muted">Saisie :</span>
+                    <button type="button" data-action="set-load-mode" data-ex-idx="${exIdx}" data-mode="kg" class="btn-pill ${loadMode === 'kg' ? 'btn-primary' : 'btn-secondary'}" style="padding:3px 9px;font-size:11px;">kg</button>
+                    <button type="button" data-action="set-load-mode" data-ex-idx="${exIdx}" data-mode="1p" class="btn-pill ${loadMode === '1p' ? 'btn-primary' : 'btn-secondary'}" style="padding:3px 9px;font-size:11px;">1 Poulie (Pl. 0–15)</button>
+                    <button type="button" data-action="set-load-mode" data-ex-idx="${exIdx}" data-mode="2p" class="btn-pill ${loadMode === '2p' ? 'btn-primary' : 'btn-secondary'}" style="padding:3px 9px;font-size:11px;">2 Poulies (Pl. 0–15)</button>
+                  </div>
+                  <button type="button" data-action="open-ftx-table" class="text-link text-xs">📐 Table FTX</button>
+                </div>
+              ` : ''}
+
               <div class="surface-subtle px-3 py-2 text-xs muted">🎯 <strong style="color:var(--foreground);">Surcharge :</strong> ${esc(sug.label)}</div>
 
               <!-- Ergonomic Card Rows per Set -->
@@ -2849,6 +2992,11 @@
                 ${entry.sets.map((s, sIdx) => {
                   const prev = sug.prevSets[sIdx];
                   const pTxt = prev ? (isC ? `${prev.reps}m @ ${prev.weight}` : isBW ? `${prev.reps} reps` : `${prev.weight} kg × ${prev.reps}`) : 'Première fois';
+                  const plateObj = (loadMode === '1p' || loadMode === '2p') ? kgToNearestFtxPlate(s.weight, loadMode) : null;
+                  const plateIdx = plateObj ? plateObj.plate : 0;
+                  const convKg = plateObj ? (loadMode === '2p' ? plateObj.p2Kg : plateObj.p1Kg) : Number(s.weight || 0);
+                  const convLbs = plateObj ? (loadMode === '2p' ? plateObj.p2Lbs : plateObj.p1Lbs) : 0;
+                  const nearP1 = isCable && loadMode === 'kg' ? kgToNearestFtxPlate(s.weight, '1p') : null;
                   return `
                     <div class="set-row-card ${s.done ? 'done' : ''}">
                       <div class="flex justify-between items-center text-xs">
@@ -2861,14 +3009,26 @@
                       </div>
 
                       <div class="flex flex-wrap items-end justify-between gap-2">
-                        <!-- Weight / Intensity Stepper -->
+                        <!-- Weight OR Inspire FTX Plate Selector -->
                         <div>
                           <div class="text-xs muted mb-1">${esc(c1)}</div>
-                          <div class="stepper">
-                            <button type="button" data-action="step-val" data-field="weight" data-delta="${-stepVal}" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="step-btn">−</button>
-                            <input type="number" inputmode="decimal" step="${isC ? '0.1' : '0.5'}" min="0" value="${s.weight}" data-live-input="weight" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="step-input tabular-nums" />
-                            <button type="button" data-action="step-val" data-field="weight" data-delta="${stepVal}" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="step-btn">+</button>
-                          </div>
+                          ${(loadMode === '1p' || loadMode === '2p') ? `
+                            <div class="stepper">
+                              <button type="button" data-action="step-plate" data-delta="-1" data-mode="${loadMode}" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="step-btn">−</button>
+                              <select data-live-plate="${loadMode}" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="step-input tabular-nums" style="width:74px;font-size:12px;">
+                                ${INSPIRE_FTX_PLATES.map(r => `<option value="${r.plate}" ${r.plate === plateIdx ? 'selected' : ''}>Pl. #${r.plate}</option>`).join('')}
+                              </select>
+                              <button type="button" data-action="step-plate" data-delta="1" data-mode="${loadMode}" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="step-btn">+</button>
+                            </div>
+                            <div class="text-xs font-semibold text-primary tabular-nums mt-1">= ${convKg} kg (${convLbs} lbs)</div>
+                          ` : `
+                            <div class="stepper">
+                              <button type="button" data-action="step-val" data-field="weight" data-delta="${-stepVal}" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="step-btn">−</button>
+                              <input type="number" inputmode="decimal" step="${isC ? '0.1' : '0.5'}" min="0" value="${s.weight}" data-live-input="weight" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="step-input tabular-nums" />
+                              <button type="button" data-action="step-val" data-field="weight" data-delta="${stepVal}" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="step-btn">+</button>
+                            </div>
+                            ${nearP1 ? `<div class="text-xs muted tabular-nums mt-1" style="font-size:10.5px;">≈ Pl. #${nearP1.plate} (1P)</div>` : ''}
+                          `}
                         </div>
 
                         <!-- Reps / Duration Stepper -->
@@ -2912,16 +3072,13 @@
     const camp = getCampaignProgress();
     const disc = computeDisciplineInfo();
     const bounties = getWeeklyBounties();
-    const mw = state.rpg.mewtwo || { hp: 10000, maxHp: 10000, captured: false };
-    const mwPct = Math.max(0, Math.min(100, Math.round((mw.hp / mw.maxHp) * 100)));
-    const mwWeakened = mwPct <= 25;
 
     return `
       <div class="stack-4">
-        <!-- BOÎTE À BADGES & LIGUE DES CENDRES -->
+        <!-- SCEAUX DES 8 COLOSSES & LIGUE DES CENDRES -->
         <section class="surface-card p-4 stack-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="text-sm font-bold">🏅 Boîte à Badges de la Forge (${camp.unlockedBadges.length}/8)</div>
+            <div class="text-sm font-bold">🏅 Sceaux des 8 Colosses (${camp.unlockedBadges.length}/8)</div>
             <button data-action="open-league" class="btn-secondary px-2-5 py-1 text-xs">⚔️ Ligue des Cendres (Conseil des 4)</button>
           </div>
           <div class="badge-case">
@@ -2954,8 +3111,8 @@
                 <div class="text-sm font-bold ${disc.graceShieldReady ? 'text-success' : 'muted'}">${disc.graceShieldReady ? '🛡️ Actif' : 'Utilisé'}</div>
               </div>
               <div class="surface-subtle p-2">
-                <div class="text-xs muted">Taux Shiny</div>
-                <div class="text-base font-bold text-warning tabular-nums">✨ ${Math.round(disc.shinyRate * 100)}%</div>
+                <div class="text-xs muted">Bonus XP</div>
+                <div class="text-base font-bold text-success tabular-nums">+${Math.round(disc.xpStreakBonus * 100)}%</div>
               </div>
             </div>
             <div class="stack-1">
@@ -2964,7 +3121,7 @@
                 <span class="tabular-nums font-bold">${disc.honor}/100</span>
               </div>
               <div class="honor-track"><div class="honor-marker" style="left:${disc.honor}%;"></div></div>
-              <div class="text-xs muted mt-2">Régularité + PR + Contrats *WANTED* boostent ton taux <strong>✨ Shiny</strong> et ton XP (+${Math.round(disc.xpStreakBonus * 100)} %).</div>
+              <div class="text-xs muted mt-2">Ta régularité, tes PR et tes Contrats <strong>WANTED</strong> font grimper ton Honneur et ton <strong>Bonus XP (+${Math.round(disc.xpStreakBonus * 100)} %)</strong>.</div>
             </div>
           </div>
 
@@ -2991,26 +3148,6 @@
                 </div>
               `).join('')}
             </div>
-          </div>
-        </section>
-
-        <!-- NIVEAU BONUS : SANCTUAIRE AZURÉ — RAID MEWTWO -->
-        <section class="surface-card mewtwo-card shine-card p-4">
-          <div class="flex flex-col sm-row items-center justify-between gap-4">
-            <div class="flex items-center gap-3 min-w-0 w-full">
-              <div class="shrink-0">${renderPokemonArt(150, 86)}</div>
-              <div class="min-w-0 flex-1 stack-2">
-                <div class="flex items-center gap-1-5 flex-wrap">
-                  <span class="badge mewtwo-badge">🟣 NIVEAU BONUS · #0150 MEWTWO</span>
-                  ${mw.captured ? `<span class="badge badge-success">✓ CAPTURÉ</span>` : (mwWeakened ? `<span class="badge badge-primary">⚡ CAPTURE OUVERTE !</span>` : '')}
-                </div>
-                <div class="text-xs muted">Barrière Psychique : <strong>${fmtNum(mw.hp)} / ${fmtNum(mw.maxHp)} PV (${mwPct}%)</strong> · ${state.rpg.raidCharges}⚡ charges</div>
-                <div class="bar-track bar-track-sm bar-track-bg"><div class="bar-fill" style="width:${mwPct}%;background:linear-gradient(90deg,#9333ea,#e879f9);"></div></div>
-              </div>
-            </div>
-            <button data-action="open-mewtwo-raid" class="btn-psychic px-3 py-2 text-xs shrink-0">
-              ${mw.captured ? '🟣 Raid Revanche' : (mwWeakened ? '🟣 Capturer MEWTWO !' : `⚡ Raid (${state.rpg.raidCharges}⚡)`)}
-            </button>
           </div>
         </section>
 
@@ -3389,6 +3526,41 @@
           </div>
         </section>
 
+        <!-- GROSSE COURBE DE PROGRESSION DU GUERRIER (PUISSANCE PC & 5 STATS MUSCU) -->
+        ${(() => {
+          const wHist = getWarriorStatsHistory();
+          const wComp = getCompanionInfo();
+          const curCurve = ui.warriorCurve || 'power';
+          const curveTabs = [
+            { id: 'power', label: '⚡ Puissance (PC)', unit: 'PC' },
+            { id: 'ATK',   label: '🔥 Pecs (ATK)',     unit: 'pts' },
+            { id: 'DEF',   label: '🛡️ Dos (DEF)',      unit: 'pts' },
+            { id: 'CORE',  label: '⚡ Abdos (CORE)',   unit: 'pts' },
+            { id: 'VIT',   label: '🦵 Jambes (VIT)',   unit: 'pts' },
+            { id: 'TEC',   label: '💪 Bras (TEC)',     unit: 'pts' }
+          ];
+          const activeTab = curveTabs.find(t => t.id === curCurve) || curveTabs[0];
+          const wPoints = wHist.map(pt => ({ label: pt.label, value: pt[activeTab.id] }));
+          const wStart = wPoints.length ? wPoints[0].value : 0;
+          const wEnd = wPoints.length ? wPoints[wPoints.length - 1].value : 0;
+          const wDelta = wEnd - wStart;
+          return `
+            <section class="surface-card p-4 stack-3">
+              <div class="flex flex-wrap justify-between items-center gap-2">
+                <div>
+                  <h2 class="text-base font-bold" style="margin:0;">📈 Courbe de Progression du Guerrier</h2>
+                  <div class="text-xs muted">Niv. ${wComp.level} · ${esc(wComp.tier.title)} · Évolution séance après séance</div>
+                </div>
+                <span class="badge badge-success tabular-nums">${wDelta >= 0 ? '+' : ''}${fmtNum(wDelta, 0)} ${activeTab.unit}</span>
+              </div>
+              <div class="flex gap-1-5 no-scrollbar" style="overflow-x:auto;">
+                ${curveTabs.map(ct => `<button data-action="select-warrior-curve" data-curve="${ct.id}" class="btn-pill ${curCurve === ct.id ? 'btn-primary' : 'btn-secondary'}">${esc(ct.label)}</button>`).join('')}
+              </div>
+              ${renderLineChartSVG(wPoints, activeTab.unit)}
+            </section>
+          `;
+        })()}
+
         <!-- VOLUME 7J (HARD · INTENSE · MIDDLE) -->
         <section class="surface-card p-4 stack-3">
           <div class="flex justify-between items-center">
@@ -3691,27 +3863,17 @@
     `);
   }
 
-  function openVictoryModal({ completed, dmgDealt, xpEarned, prCount, prevComp, newComp, leveledUp, evolved, bossDefeated, prevRanked, newRanked, mmrDelta, promoted, lootBalls, wildSpotId, readyEvos }) {
-    const wildPoke = wildSpotId ? getPoke(wildSpotId) : null;
-    openModal(promoted ? '🏆 PROMOTION RANKED !' : evolved ? '✨ ÉVOLUTION PRÊTE !' : bossDefeated ? '🏅 BADGE FORGÉ !' : '⚔️ Combat terminé — Victoire !', `
+  function openVictoryModal({ completed, dmgDealt, xpEarned, prCount, prevComp, newComp, leveledUp, tierUp, bossDefeated, prevRanked, newRanked, mmrDelta, promoted }) {
+    const powerDelta = (newComp.powerScore || 0) - (prevComp.powerScore || 0);
+    openModal(promoted ? '🏆 PROMOTION RANKED NATTY !' : tierUp ? '🔥 NOUVEAU PALIER DE GUERRIER !' : bossDefeated ? '⚔️ COLOSSE TERRASSÉ !' : '⚔️ Combat terminé — Victoire !', `
       <div class="stack-3">
         <div class="flex flex-col items-center text-center gap-1">
-          ${renderPokemonArt(newComp.pokeId, 108)}
-          <div class="text-base font-bold">${esc(newComp.displayName)} — Niv. ${newComp.pokeLevel}</div>
-          <div class="text-xs muted">Dresseur Niv. ${newComp.level} · +${xpEarned} XP équipe</div>
-          ${leveledUp ? `<div class="text-sm font-semibold text-success">⬆️ LEVEL UP DRESSEUR ! Niv. ${prevComp.level} → Niv. ${newComp.level}</div>` : ''}
+          ${renderWarriorSVG(newComp.stats, newComp.level, 118)}
+          <div class="text-base font-bold">${esc(newComp.displayName)} — Niv. ${newComp.level}</div>
+          <div class="text-xs muted">⚡ ${fmtNum(newComp.powerScore)} PC ${powerDelta > 0 ? `<strong class="text-success">(+${powerDelta} PC)</strong>` : ''} · +${xpEarned} XP</div>
+          ${leveledUp ? `<div class="text-sm font-semibold text-success">⬆️ LEVEL UP ! Niv. ${prevComp.level} → Niv. ${newComp.level}</div>` : ''}
+          ${tierUp ? `<div class="text-sm font-bold text-primary">🔥 PALIER DÉBLOQUÉ : ${esc(newComp.tier.title.toUpperCase())} !</div>` : ''}
         </div>
-
-        ${(readyEvos && readyEvos.length) ? `
-          <div class="rank-promo-box stack-2">
-            <div class="text-xs font-bold text-primary">✨ ÉVOLUTION PRÊTE !</div>
-            ${readyEvos.map(ev => `
-              <button data-action="evolve-pokemon" data-id="${ev.fromId}" class="btn-primary w-full py-2 text-xs">
-                ✨ Faire évoluer ${esc(ev.name)} → ${esc(ev.nextName)} !
-              </button>
-            `).join('')}
-          </div>
-        ` : ''}
 
         ${promoted && newRanked?.globalRank ? `
           <div class="rank-promo-box stack-2">
@@ -3732,41 +3894,18 @@
         ` : '')}
 
         <div class="grid grid-3 gap-2 text-center">
-          <div class="surface-subtle p-2"><div class="text-xs muted">Dégâts</div><div class="font-bold tabular-nums text-error">-${fmtNum(dmgDealt)}</div></div>
-          <div class="surface-subtle p-2"><div class="text-xs muted">XP</div><div class="font-bold tabular-nums text-primary">+${xpEarned}</div></div>
-          <div class="surface-subtle p-2"><div class="text-xs muted">PR Crit.</div><div class="font-bold tabular-nums">${prCount}</div></div>
+          <div class="surface-subtle p-2"><div class="text-xs muted">Dégâts Colosse</div><div class="font-bold tabular-nums text-error">-${fmtNum(dmgDealt)}</div></div>
+          <div class="surface-subtle p-2"><div class="text-xs muted">XP Guerre</div><div class="font-bold tabular-nums text-primary">+${xpEarned}</div></div>
+          <div class="surface-subtle p-2"><div class="text-xs muted">PR Critiques</div><div class="font-bold tabular-nums">${prCount}</div></div>
         </div>
-
-        ${lootBalls ? `
-          <div class="surface-subtle p-2-5 flex flex-wrap items-center justify-center gap-2 text-xs">
-            <span class="font-bold text-primary">🎁 Butin :</span>
-            <span class="badge">+${lootBalls.forge} ForgeBalls</span>
-            ${lootBalls.hyper ? `<span class="badge badge-primary">+${lootBalls.hyper} HyperBall</span>` : ''}
-            ${lootBalls.master ? `<span class="badge mewtwo-badge">+${lootBalls.master} MASTERBALL !</span>` : ''}
-            <span class="badge mewtwo-badge">+${lootBalls.raid}⚡ Raid Mewtwo</span>
-          </div>
-        ` : ''}
-
-        ${wildPoke ? `
-          <div class="surface-subtle p-3 flex items-center justify-between gap-2" style="border-color:${wildPoke.color};">
-            <div class="flex items-center gap-2 min-w-0">
-              ${renderPokemonArt(wildPoke.id, 54)}
-              <div class="min-w-0">
-                <div class="text-xs font-bold" style="color:${wildPoke.color};">⚡ #${wildPoke.numStr} ${esc(wildPoke.name)} attiré par ta séance !</div>
-                <div class="text-xs muted">${esc(wildPoke.types.join(' / '))} · ${esc(wildPoke.passiveText)}</div>
-              </div>
-            </div>
-            <button data-action="start-capture-species" data-id="${wildPoke.id}" class="btn-primary px-3 py-2 text-xs shrink-0">🎯 Capturer</button>
-          </div>
-        ` : ''}
 
         ${bossDefeated ? `
           <div class="surface-subtle p-3 stack-2" style="border-color:var(--success);">
             <div class="flex items-center gap-2">
               ${renderBadgeSVG(bossDefeated.badge, true, 42)}
               <div>
-                <div class="text-sm font-bold text-success">🏅 ${esc(bossDefeated.badge.name)} FORGÉ !</div>
-                <div class="text-xs muted">${esc(bossDefeated.bossName)} terrassé (+${bossDefeated.rewardXP} XP)</div>
+                <div class="text-sm font-bold text-success">⚔️ ${esc(bossDefeated.bossName)} TERRASSÉ !</div>
+                <div class="text-xs muted">Relique : ${bossDefeated.relic.icon} ${esc(bossDefeated.relic.name)} (+${bossDefeated.rewardXP} XP)</div>
               </div>
             </div>
             <div class="text-xs">${esc(bossDefeated.victoryText)}</div>
@@ -4754,7 +4893,7 @@
         <div class="divider-t pt-3 stack-2">
           <div class="text-xs font-semibold">Partie</div>
           <div class="flex flex-wrap gap-2">
-            <button data-action="reset-real" class="btn-primary px-3 py-1-5 text-xs">🎮 Nouvelle Partie (Choisir Starter)</button>
+            <button data-action="reset-real" class="btn-primary px-3 py-1-5 text-xs">⚔️ Nouvelle Partie à zéro (Niv. 1)</button>
             <button data-action="reset-demo" class="btn-secondary px-3 py-1-5 text-xs">Recharger l’aperçu</button>
           </div>
         </div>
@@ -4790,72 +4929,35 @@
     else if (a === 'set-duration-mode') { state.settings.preferredDuration = t.dataset.dur; persist(); render(); showToast(`Durée : ${getDurationMode(t.dataset.dur).label}`, 'info'); }
     else if (a === 'close-modal') closeModal();
     else if (a === 'open-settings') openSettingsModal();
-    else if (a === 'open-companion-modal') openCompanionModal();
-    else if (a === 'open-shop') openShopModal();
-    else if (a === 'buy-shop-item') buyShopItem(t.dataset.id);
-    else if (a === 'open-wild-hunt') openWildHuntModal();
-    else if (a === 'hunt-route') {
-      ui.huntBiome = t.dataset.route || 'route_1';
-      openCaptureModal(pickWildEncounter(null, ui.huntBiome), false);
-    }
-    else if (a === 'set-dex-filter') {
-      ui.dexFilter = t.dataset.filter || 'all';
-      openCompanionModal();
-    }
-    else if (a === 'start-capture-species') openCaptureModal(Number(t.dataset.id), false);
-    else if (a === 'start-capture-mewtwo') openCaptureModal(150, true);
-    else if (a === 'trainer-strike') executeTrainerStrike(t.dataset.move);
-    else if (a === 'throw-ball') executeBallThrow(t.dataset.ball);
-    else if (a === 'set-lead-pokemon' || a === 'equip-species') {
-      const pid = Number(t.dataset.id);
-      if (state.rpg.roster[pid]) {
-        state.rpg.activeId = pid;
-        const others = (state.rpg.team || []).filter(id => id !== pid && state.rpg.roster[id]);
-        state.rpg.team = [pid, ...others].slice(0, 6);
-        persist(); closeModal(); render(); playSound('crit');
-        showToast(`★ ${getPoke(pid).name} est maintenant ton Pokémon Principal !`, 'success');
-      }
-    }
-    else if (a === 'toggle-team-pokemon') {
-      const pid = Number(t.dataset.id);
-      if (state.rpg.roster[pid]) {
-        const idx = state.rpg.team.indexOf(pid);
-        if (idx >= 0) {
-          if (pid === state.rpg.activeId) {
-            showToast('Impossible de retirer ton Pokémon Principal. Change d’abord de Principal.', 'warning');
-          } else {
-            state.rpg.team.splice(idx, 1);
-            persist(); render(); openCompanionModal();
-            showToast(`${getPoke(pid).name} renvoyé au PC Pokédex.`, 'info');
-          }
-        } else {
-          if (state.rpg.team.length >= 6) {
-            showToast('Ton équipe est complète (6/6 max). Retire d’abord un Pokémon.', 'warning');
-          } else {
-            state.rpg.team.push(pid);
-            persist(); render(); openCompanionModal();
-            showToast(`⚔️ ${getPoke(pid).name} rejoint ton équipe (${state.rpg.team.length}/6) !`, 'success');
-          }
+    else if (a === 'open-ftx-table') openFtxTableModal();
+    else if (a === 'set-load-mode') {
+      const entry = state.activeWorkout?.exercises[Number(t.dataset.exIdx)];
+      const mode = t.dataset.mode || 'kg';
+      if (entry) {
+        entry.loadMode = mode;
+        if (mode === '1p' || mode === '2p') {
+          entry.sets.forEach(s => {
+            const nearest = kgToNearestFtxPlate(s.weight, mode);
+            s.weight = mode === '2p' ? nearest.p2Kg : nearest.p1Kg;
+          });
         }
+        persist(); render();
+        showToast(mode === 'kg' ? 'Saisie en kg' : mode === '1p' ? 'Mode Inspire FTX : 1 Poulie (Pl. 0–15)' : 'Mode Inspire FTX : 2 Poulies (Pl. 0–15)', 'info');
       }
     }
-    else if (a === 'evolve-pokemon') {
-      const pid = Number(t.dataset.id);
-      if (evolvePokemon(pid)) {
-        closeModal();
-        render();
+    else if (a === 'step-plate') {
+      const entry = state.activeWorkout?.exercises[Number(t.dataset.exIdx)];
+      const mode = t.dataset.mode || '1p';
+      const delta = Number(t.dataset.delta) || 0;
+      if (entry?.sets[Number(t.dataset.setIdx)]) {
+        const s = entry.sets[Number(t.dataset.setIdx)];
+        const curPlate = kgToNearestFtxPlate(s.weight, mode).plate;
+        const nextPlate = Math.max(0, Math.min(15, curPlate + delta));
+        s.weight = ftxPlateToKg(nextPlate, mode);
+        persist(); render();
       }
     }
-    else if (a === 'choose-starter') {
-      startNewGameWithStarter(Number(t.dataset.id));
-    }
-    else if (a === 'open-mewtwo-raid') { ui.raidLog = ''; openMewtwoRaidModal(); }
-    else if (a === 'raid-attack-mewtwo') executeMewtwoRaidAttack();
-    else if (a === 'raid-reset-mewtwo') {
-      state.rpg.mewtwo.hp = state.rpg.mewtwo.maxHp;
-      ui.raidLog = '🟣 Mewtwo a régénéré sa Barrière Psychique (10 000 PV) !';
-      persist(); render(); openMewtwoRaidModal();
-    }
+    else if (a === 'select-warrior-curve') { ui.warriorCurve = t.dataset.curve || 'power'; render(); }
     else if (a === 'open-chapter-lore') openChapterLoreModal(Number(t.dataset.idx));
     else if (a === 'open-ranked-modal') openRankedLadderModal();
     else if (a === 'open-reminders') openRemindersModal();
@@ -4968,7 +5070,16 @@
       showToast('Sauvegarde JSON exportée !', 'success');
     }
     else if (a === 'reset-real') {
-      openChooseStarterModal();
+      state.workouts = [];
+      state.bodyLogs = [];
+      state.activeWorkout = null;
+      state.settings.isDemoData = false;
+      state.rpg.bonusXp = 0;
+      state.rpg.claimedBounties = {};
+      state.rpg.seasonBest = {};
+      state.rpg.leagueCleared = [];
+      persist(); closeModal(); ui.tab = 'adventure'; render(); playSound('crit');
+      showToast('⚔️ Nouvelle Partie lancée au Niveau 1 — Errant des Cendres !', 'success');
     }
     else if (a === 'reset-demo') { state = createInitialState(true); applyTheme(state.settings.theme); persist(); closeModal(); render(); }
   });
@@ -4990,15 +5101,18 @@
       ui.exSearch = t.value; const pos = t.selectionStart; render();
       const inp = document.getElementById('ex-search-input'); if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
     }
-    else if (t.id === 'dex-search-input') {
-      ui.dexSearch = t.value; const pos = t.selectionStart; openCompanionModal();
-      const inp = document.getElementById('dex-search-input'); if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
-    }
   });
 
   document.addEventListener('change', async (e) => {
     const t = e.target;
-    if (t.id === 'prog-ex-select') { ui.progExerciseId = t.value; render(); }
+    if (t.dataset?.livePlate && state.activeWorkout) {
+      const entry = state.activeWorkout.exercises[Number(t.dataset.exIdx)];
+      if (entry?.sets[Number(t.dataset.setIdx)]) {
+        entry.sets[Number(t.dataset.setIdx)].weight = ftxPlateToKg(Number(t.value), t.dataset.livePlate);
+        persist(); render();
+      }
+    }
+    else if (t.id === 'prog-ex-select') { ui.progExerciseId = t.value; render(); }
     else if (t.id === 'compare-before-select') { ui.compareBeforeId = t.value; render(); }
     else if (t.id === 'compare-after-select') { ui.compareAfterId = t.value; render(); }
     else if (t.id === 'progress-photo-file' && t.files?.[0]) {
