@@ -303,18 +303,22 @@
 
   const COMPANION_SPECIES = {
     pyrox: {
-      id: 'pyrox', element: 'Feu · Poussée', color: 'var(--chart-1)', accent: 'var(--warning)',
-      desc: 'Spécialiste des Pecs massifs et des poussées explosives.',
+      id: 'pyrox', rarity: 'starter', rarityLabel: 'Starter', catchRate: 1.0,
+      element: 'Feu · Poussée', color: '#f97316', accent: '#facc15', glow: 'rgba(249,115,22,0.45)',
+      passiveText: '+8 % dégâts Pectoraux', passive: { type: 'muscleDmg', muscle: 'Pectoraux', bonus: 0.08 },
+      desc: 'Colosse draconique de magma forgé par le développé incliné et les poussées explosives.',
       stages: [
         { minLvl: 1, name: 'Pyrokin', title: 'Étincelle de Forge', skill: 'Poussée Inclinée' },
         { minLvl: 5, name: 'Pyroclaw', title: 'Guerrier du Torse', skill: 'Brise-Garde Smith' },
         { minLvl: 10, name: 'Ignititan', title: 'Colosse Incandescent', skill: 'Nova Pectorale' },
-        { minLvl: 16, name: 'Solarius Rex', title: 'Titan Légendaire', skill: 'Supernova 1RM' }
+        { minLvl: 16, name: 'Solarius Rex', title: 'Empereur Solaire', skill: 'Supernova 1RM' }
       ]
     },
     ferrox: {
-      id: 'ferrox', element: 'Acier · Titan', color: 'var(--chart-2)', accent: 'var(--primary)',
-      desc: 'Forteresse vivante forgée par les tractions et le rowing lourd.',
+      id: 'ferrox', rarity: 'starter', rarityLabel: 'Starter', catchRate: 1.0,
+      element: 'Acier · Titan', color: '#38bdf8', accent: '#e2e8f0', glow: 'rgba(56,189,248,0.42)',
+      passiveText: '+8 % dégâts Dos', passive: { type: 'muscleDmg', muscle: 'Dos', bonus: 0.08 },
+      desc: 'Forteresse cuirassée vivante sculptée par les tractions et le rowing lourd.',
       stages: [
         { minLvl: 1, name: 'Ferrokit', title: 'Noyau d’Acier', skill: 'Tirage Vertical' },
         { minLvl: 5, name: 'Ferrogard', title: 'Armure Dorsale', skill: 'Ailes de Fer' },
@@ -323,15 +327,107 @@
       ]
     },
     voltax: {
-      id: 'voltax', element: 'Foudre · Hybride', color: 'var(--chart-3)', accent: 'var(--success)',
-      desc: 'Énergie pure : densité, abdos en béton et cardio de feu.',
+      id: 'voltax', rarity: 'starter', rarityLabel: 'Starter', catchRate: 1.0,
+      element: 'Foudre · Hybride', color: '#22c55e', accent: '#a3e635', glow: 'rgba(34,197,94,0.42)',
+      passiveText: '+10 % XP Abdos & Cardio', passive: { type: 'xpBonus', bonus: 0.08 },
+      desc: 'Prédateur cinétique survolté : densité musculaire, abdos d’acier et cardio infernal.',
       stages: [
         { minLvl: 1, name: 'Voltpup', title: 'Éclair Nerveux', skill: 'Ab-Surge' },
         { minLvl: 5, name: 'Voltstrike', title: 'Sprinteur d’Élite', skill: 'Coup de Foudre' },
         { minLvl: 10, name: 'Thunderguard', title: 'Tempête Cinétique', skill: 'Surcharge 15%' },
         { minLvl: 16, name: 'Raijin Apex', title: 'Maître de l’Orage', skill: 'Vitesse Lumière' }
       ]
+    },
+    drakonyx: {
+      id: 'drakonyx', rarity: 'rare', rarityLabel: 'Rare', catchRate: 0.52,
+      element: 'Dragon · Obsidienne', color: '#ef4444', accent: '#fca5a5', glow: 'rgba(239,68,68,0.45)',
+      passiveText: '+10 % dégâts PR Critiques', passive: { type: 'prDmg', bonus: 0.10 },
+      desc: 'Dragon d’obsidienne aux ailes tranchantes qui se nourrit de chaque record personnel.',
+      stages: [
+        { minLvl: 1, name: 'Drakonyx', title: 'Wyrm d’Obsidienne', skill: 'Crocs de Fer' },
+        { minLvl: 5, name: 'Drakonyx Prime', title: 'Dragon Écarlate', skill: 'Souffle Critique' },
+        { minLvl: 10, name: 'Obsidrakon', title: 'Seigneur des Cendres', skill: 'Cataclysme PR' },
+        { minLvl: 16, name: 'Drakonyx Omega', title: 'Dragon Mythique', skill: 'Apocalypse 1RM' }
+      ]
+    },
+    umbrak: {
+      id: 'umbrak', rarity: 'rare', rarityLabel: 'Rare', catchRate: 0.50,
+      element: 'Ombre · Acier', color: '#6366f1', accent: '#38bdf8', glow: 'rgba(99,102,241,0.45)',
+      passiveText: '+8 % dégâts Dos & Bras', passive: { type: 'muscleDmg', muscle: 'Dos', bonus: 0.08 },
+      desc: 'Loup spectral en armure sombre. Silencieux, sec et impitoyable sur les tirages.',
+      stages: [
+        { minLvl: 1, name: 'Umbrak', title: 'Loup des Ombres', skill: 'Griffe Spectrale' },
+        { minLvl: 5, name: 'Umbrak Fang', title: 'Traqueur Nocturne', skill: 'Lame d’Éclipse' },
+        { minLvl: 10, name: 'Fenrir Noir', title: 'Alpha d’Acier', skill: 'Hurlement d’Ombre' },
+        { minLvl: 16, name: 'Fenrir Apex', title: 'Spectre Souverain', skill: 'Néant Total' }
+      ]
+    },
+    cryorex: {
+      id: 'cryorex', rarity: 'epic', rarityLabel: 'Épique', catchRate: 0.36,
+      element: 'Glace · Titane', color: '#06b6d4', accent: '#cffafe', glow: 'rgba(6,182,212,0.45)',
+      passiveText: '+12 % dégâts Jambes', passive: { type: 'muscleDmg', muscle: 'Jambes', bonus: 0.12 },
+      desc: 'Béhémoth glaciaire à l’ossature de titane, inébranlable sous les squats lourds.',
+      stages: [
+        { minLvl: 1, name: 'Cryorex', title: 'Sentinelle de Givre', skill: 'Impact Polaire' },
+        { minLvl: 5, name: 'Cryotitan', title: 'Glacier Vivant', skill: 'Avalanche Squat' },
+        { minLvl: 10, name: 'Glacius Rex', title: 'Roi du Zéro Absolu', skill: 'Zéro Absolu' },
+        { minLvl: 16, name: 'Cryorex Prime', title: 'Colosse Arctique', skill: 'Ère Glaciaire' }
+      ]
+    },
+    goliathor: {
+      id: 'goliathor', rarity: 'epic', rarityLabel: 'Épique', catchRate: 0.34,
+      element: 'Magma · Roche', color: '#ea580c', accent: '#fde047', glow: 'rgba(234,88,12,0.48)',
+      passiveText: '+10 % dégâts Pecs & Dos', passive: { type: 'allDmg', bonus: 0.08 },
+      desc: 'Titan volcanique fissuré de lave pure. Une masse brute taillée pour la surcharge.',
+      stages: [
+        { minLvl: 1, name: 'Goliathor', title: 'Golem de Basalte', skill: 'Poing Sismique' },
+        { minLvl: 5, name: 'Magmalith', title: 'Écraseur de Fonte', skill: 'Éruption Lourde' },
+        { minLvl: 10, name: 'Vulcanox', title: 'Titan du Cratère', skill: 'Météore Pecs' },
+        { minLvl: 16, name: 'Goliathor Rex', title: 'Dieu de la Fonte', skill: 'Séisme Ultime' }
+      ]
+    },
+    valkyrion: {
+      id: 'valkyrion', rarity: 'mythic', rarityLabel: 'Mythique', catchRate: 0.24,
+      element: 'Lumière · Plasma', color: '#f59e0b', accent: '#fef08a', glow: 'rgba(245,158,11,0.5)',
+      passiveText: '+12 % XP Global', passive: { type: 'xpBonus', bonus: 0.12 },
+      desc: 'Séraphin cyber-blindé aux ailes de plasma doré. Accélère chaque montée de niveau.',
+      stages: [
+        { minLvl: 1, name: 'Valkyrion', title: 'Lame Céleste', skill: 'Lance Solaire' },
+        { minLvl: 5, name: 'Valkyrion V', title: 'Archange d’Acier', skill: 'Jugement Doré' },
+        { minLvl: 10, name: 'Seraphix', title: 'Gardien Astral', skill: 'Ailes de Lumière' },
+        { minLvl: 16, name: 'Valkyrion Prime', title: 'Séraphin Divin', skill: 'Ascension Natty' }
+      ]
+    },
+    kaiserox: {
+      id: 'kaiserox', rarity: 'mythic', rarityLabel: 'Mythique', catchRate: 0.22,
+      element: 'Foudre Noire · Dragon', color: '#8b5cf6', accent: '#facc15', glow: 'rgba(139,92,246,0.5)',
+      passiveText: '+12 % dégâts sur tous les Boss', passive: { type: 'allDmg', bonus: 0.12 },
+      desc: 'Empereur draconique entouré d’éclairs noirs et dorés. Terreur des Gardiens.',
+      stages: [
+        { minLvl: 1, name: 'Kaiserox', title: 'Prince d’Orage', skill: 'Éclair Sombre' },
+        { minLvl: 5, name: 'Kaiserox Lord', title: 'Souverain Électrique', skill: 'Foudre Impériale' },
+        { minLvl: 10, name: 'Tempest Rex', title: 'Empereur du Tonnerre', skill: 'Jugement Noir' },
+        { minLvl: 16, name: 'Kaiserox Omega', title: 'Apex Foudre-Noire', skill: 'Orage Divin' }
+      ]
+    },
+    mewtwo: {
+      id: 'mewtwo', rarity: 'legendary', rarityLabel: 'Légendaire', catchRate: 0.18, isBonusBoss: true,
+      element: 'Psy Pur · Légendaire', color: '#c084fc', accent: '#f0abfc', glow: 'rgba(192,132,252,0.6)',
+      passiveText: '+15 % Dégâts Boss & +15 % XP', passive: { type: 'legendary', dmgBonus: 0.15, xpBonus: 0.15 },
+      desc: 'L’arme psychique ultime issue du Niveau Bonus. Sa seule présence fait plier le fer.',
+      stages: [
+        { minLvl: 1, name: 'Mewtwo', title: 'Génome Psychique', skill: 'Frappe Psy' },
+        { minLvl: 5, name: 'Mewtwo Éveillé', title: 'Souverain Mental', skill: 'Sphère Aurasphère' },
+        { minLvl: 10, name: 'Mewtwo Forge-X', title: 'Titan Psychique', skill: 'Choc Télékinésique' },
+        { minLvl: 16, name: 'Méga-Mewtwo Apex', title: 'Divinité Psychique', skill: 'Supernova Psy' }
+      ]
     }
+  };
+
+  const BALL_TYPES = {
+    forge: { id: 'forge', name: 'ForgeBall', mult: 1.0, color: '#f97316', accent: '#f8fafc', desc: 'Taux standard (×1)' },
+    hyper: { id: 'hyper', name: 'HyperBall', mult: 1.85, color: '#eab308', accent: '#1e293b', desc: 'Haute puissance (×1.85)' },
+    master: { id: 'master', name: 'MasterBall', mult: 99, color: '#a855f7', accent: '#f0abfc', desc: 'Capture 100 % garantie !' }
   };
 
   const MUSCLES = ['Pectoraux', 'Dos', 'Abdos & Lombaires', 'Jambes', 'Épaules', 'Biceps', 'Triceps', 'Cardio'];
@@ -361,37 +457,180 @@
     recovery: 'Récupération / Gainage'
   };
 
+  function renderBallSVG(ballType = 'forge', sizePx = 38, extraClass = '') {
+    const b = BALL_TYPES[ballType] || BALL_TYPES.forge;
+    const isMaster = ballType === 'master';
+    const isHyper = ballType === 'hyper';
+    return `
+      <svg viewBox="0 0 64 64" width="${sizePx}" height="${sizePx}" class="${extraClass} shrink-0" role="img" aria-label="${esc(b.name)}">
+        <defs>
+          <radialGradient id="bg_${ballType}_${sizePx}" cx="35%" cy="28%" r="70%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.45"/>
+            <stop offset="55%" stop-color="${b.color}" stop-opacity="1"/>
+            <stop offset="100%" stop-color="#0b0e13" stop-opacity="0.65"/>
+          </radialGradient>
+        </defs>
+        <circle cx="32" cy="32" r="28" fill="#e2e8f0" stroke="#0f172a" stroke-width="3"/>
+        <path d="M 4 32 A 28 28 0 0 1 60 32 Z" fill="url(#bg_${ballType}_${sizePx})" stroke="#0f172a" stroke-width="2.5"/>
+        ${isMaster ? `<circle cx="17" cy="18" r="5" fill="#ec4899" opacity="0.9"/><circle cx="47" cy="18" r="5" fill="#ec4899" opacity="0.9"/><path d="M 24 21 L 27 12 L 32 19 L 37 12 L 40 21" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+        ${isHyper ? `<path d="M 16 10 L 22 24 M 48 10 L 42 24" stroke="#1e293b" stroke-width="4.5" stroke-linecap="round"/>` : ''}
+        <rect x="4" y="29" width="56" height="6" fill="#0f172a"/>
+        <circle cx="32" cy="32" r="9" fill="#0f172a"/>
+        <circle cx="32" cy="32" r="5.5" fill="${isMaster ? '#f0abfc' : '#ffffff'}"/>
+        <circle cx="22" cy="15" r="3" fill="#ffffff" opacity="0.4"/>
+      </svg>
+    `;
+  }
+
   function renderCompanionSVG(speciesId, stageIndex, sizePx = 112) {
     const sp = COMPANION_SPECIES[speciesId] || COMPANION_SPECIES.pyrox;
     const c1 = sp.color, c2 = sp.accent, s = Math.max(0, Math.min(3, stageIndex));
-    const auraR = 46 + s * 6, bodyScale = 0.82 + s * 0.08;
+    const gid = `cg_${speciesId}_${s}_${sizePx}`;
+
+    // SPECIAL ICONIC ULTRA-BADASS MEWTWO SVG
+    if (speciesId === 'mewtwo') {
+      return `
+        <svg viewBox="0 0 140 140" width="${sizePx}" height="${sizePx}" class="creature-float shrink-0" role="img" aria-label="Mewtwo Légendaire">
+          <defs>
+            <radialGradient id="${gid}_aura" cx="50%" cy="48%" r="50%">
+              <stop offset="0%" stop-color="#c084fc" stop-opacity="0.58"/>
+              <stop offset="55%" stop-color="#9333ea" stop-opacity="0.22"/>
+              <stop offset="100%" stop-color="#9333ea" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="${gid}_body" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#f3e8ff"/>
+              <stop offset="55%" stop-color="#d8b4fe"/>
+              <stop offset="100%" stop-color="#a855f7"/>
+            </linearGradient>
+            <linearGradient id="${gid}_tail" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#a855f7"/>
+              <stop offset="100%" stop-color="#6b21a8"/>
+            </linearGradient>
+          </defs>
+          <!-- Deep Psychic Aura & Orbiting Rings -->
+          <circle cx="70" cy="70" r="62" fill="url(#${gid}_aura)" class="svg-aura"/>
+          <g class="svg-orbit">
+            <ellipse cx="70" cy="70" rx="54" ry="18" fill="none" stroke="#e879f9" stroke-width="1.6" stroke-dasharray="10 6" opacity="0.7" transform="rotate(-24 70 70)"/>
+            <circle cx="118" cy="52" r="4.5" fill="#f0abfc"/>
+            <circle cx="22" cy="88" r="3.8" fill="#c084fc"/>
+          </g>
+          <g class="svg-orbit-rev">
+            <ellipse cx="70" cy="70" rx="48" ry="14" fill="none" stroke="#a855f7" stroke-width="1.2" stroke-dasharray="6 8" opacity="0.6" transform="rotate(28 70 70)"/>
+          </g>
+          <!-- Iconic Long Sweeping Psychic Tail -->
+          <path d="M 74 96 C 102 108, 126 88, 120 56 C 117 42, 106 34, 102 42 C 110 52, 110 78, 92 88 C 84 92, 78 90, 74 88 Z" fill="url(#${gid}_tail)" stroke="#3b0764" stroke-width="1.4"/>
+          <!-- Levitating Shadow -->
+          <ellipse cx="70" cy="128" rx="22" ry="4.5" fill="#a855f7" opacity="0.35"/>
+          <!-- Sleek Muscular Legs -->
+          <path d="M 56 88 Q 48 102 54 117 L 62 117 Q 60 102 65 92 Z" fill="url(#${gid}_body)" stroke="#4c1d95" stroke-width="1.2"/>
+          <path d="M 84 88 Q 92 102 86 117 L 78 117 Q 80 102 75 92 Z" fill="url(#${gid}_body)" stroke="#4c1d95" stroke-width="1.2"/>
+          <!-- Lower Purple Pelvis / Abdomen -->
+          <path d="M 55 76 Q 70 84 85 76 L 83 93 Q 70 99 57 93 Z" fill="url(#${gid}_tail)"/>
+          <!-- Sculpted Upper Torso & Chest Plate -->
+          <path d="M 54 53 Q 70 48 86 53 L 82 78 Q 70 83 58 78 Z" fill="url(#${gid}_body)" stroke="#4c1d95" stroke-width="1.2"/>
+          <path d="M 58 57 Q 70 64 82 57 L 79 70 Q 70 74 61 70 Z" fill="#f5f3ff" opacity="0.85"/>
+          <!-- Iconic Neck Psychic Tube -->
+          <path d="M 70 42 C 82 40, 88 48, 84 55" fill="none" stroke="#e9d5ff" stroke-width="4" stroke-linecap="round"/>
+          <!-- Arms & Glowing Psychic Energy Sphere in Hand -->
+          <path d="M 54 55 L 36 68 L 42 74 L 57 64 Z" fill="url(#${gid}_body)" stroke="#4c1d95" stroke-width="1.1"/>
+          <path d="M 86 55 L 104 64 L 98 71 L 83 63 Z" fill="url(#${gid}_body)" stroke="#4c1d95" stroke-width="1.1"/>
+          <circle cx="34" cy="70" r="8.5" fill="#e879f9" opacity="0.85" class="svg-aura"/>
+          <circle cx="34" cy="70" r="4.5" fill="#ffffff"/>
+          <!-- Sleek Head & Sharp Cat-like Psychic Horns/Ears -->
+          <path d="M 57 30 L 50 14 L 64 25 Z M 83 30 L 90 14 L 76 25 Z" fill="url(#${gid}_body)" stroke="#4c1d95" stroke-width="1.2"/>
+          <path d="M 55 34 Q 70 22 85 34 Q 86 48 70 50 Q 54 48 55 34 Z" fill="url(#${gid}_body)" stroke="#4c1d95" stroke-width="1.2"/>
+          ${s >= 2 ? `<path d="M 70 23 Q 84 10 96 18" fill="none" stroke="#f0abfc" stroke-width="3.2" stroke-linecap="round"/>` : ''}
+          <!-- Fierce Piercing Glowing Eyes -->
+          <polygon points="58,36 67,39 60,41" fill="#c026d3"/>
+          <polygon points="82,36 73,39 80,41" fill="#c026d3"/>
+          <circle cx="62.5" cy="38.5" r="1.4" fill="#ffffff"/>
+          <circle cx="77.5" cy="38.5" r="1.4" fill="#ffffff"/>
+        </svg>
+      `;
+    }
+
+    // ULTRA-BADASS LAYERED ARTWORK FOR ALL OTHER 9 COLLECTIBLE CREATURES
+    const isWinged = s >= 2 || ['drakonyx', 'valkyrion', 'kaiserox'].includes(speciesId);
+    const isCrowned = s >= 3 || ['valkyrion', 'kaiserox'].includes(speciesId);
+    const isBeast = ['umbrak', 'voltax'].includes(speciesId);
+    const isTitan = ['ferrox', 'goliathor', 'cryorex'].includes(speciesId);
+    const bodyScale = 0.86 + s * 0.055;
+
+    const wingPath = speciesId === 'valkyrion'
+      ? `M 42 64 L 6 32 L 16 58 L 8 72 L 42 78 Z M 98 64 L 134 32 L 124 58 L 132 72 L 98 78 Z`
+      : speciesId === 'drakonyx' || speciesId === 'kaiserox'
+      ? `M 44 68 L 6 36 L 14 68 L 28 76 L 44 82 Z M 96 68 L 134 36 L 126 68 L 112 76 L 96 82 Z`
+      : `M 40 68 L 10 42 L 22 66 L 38 76 Z M 100 68 L 130 42 L 118 66 L 102 76 Z`;
+
+    const tailPath = speciesId === 'pyrox' || speciesId === 'goliathor'
+      ? `<path d="M 92 94 Q 120 84 116 56 Q 106 68 100 62 Q 108 78 90 88 Z" fill="${c2}" stroke="#0b0e13" stroke-width="1.2"/>`
+      : speciesId === 'voltax' || speciesId === 'kaiserox'
+      ? `<path d="M 92 92 L 116 76 L 106 76 L 126 54 L 100 72 L 109 72 Z" fill="${c2}" stroke="#0b0e13" stroke-width="1.2"/>`
+      : `<path d="M 90 92 Q 118 96 122 72 L 108 78 Q 106 88 88 86 Z" fill="${c2}" stroke="#0b0e13" stroke-width="1.2"/>`;
+
+    const hornsPath = isBeast
+      ? `<path d="M 52 38 L 38 14 L 61 31 Z M 88 38 L 102 14 L 79 31 Z" fill="${c2}" stroke="#0b0e13" stroke-width="1.3"/>`
+      : isTitan
+      ? `<path d="M 50 40 L 36 22 L 56 32 Z M 90 40 L 104 22 L 84 32 Z" fill="${c2}" stroke="#0b0e13" stroke-width="1.3"/>`
+      : `<path d="M 52 37 L 40 16 L 62 32 Z M 88 37 L 100 16 L 78 32 Z" fill="${c2}" stroke="#0b0e13" stroke-width="1.3"/>`;
+
     return `
-      <svg viewBox="0 0 140 140" width="${sizePx}" height="${sizePx}" class="creature-float shrink-0" role="img" aria-label="Compagnon évolutif">
-        <defs><radialGradient id="cg_${speciesId}_${sizePx}" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="${c1}" stop-opacity="0.32" /><stop offset="100%" stop-color="${c1}" stop-opacity="0" /></radialGradient></defs>
-        <circle cx="70" cy="72" r="${auraR}" fill="url(#cg_${speciesId}_${sizePx})" />
-        ${s >= 2 ? `<path d="M 28 74 L 10 50 L 34 58 Z M 112 74 L 130 50 L 106 58 Z" fill="${c2}" opacity="0.88" />` : ''}
-        ${s >= 3 ? `<path d="M 52 24 L 60 12 L 70 22 L 80 12 L 88 24 L 84 31 L 56 31 Z" fill="${c2}" />` : ''}
+      <svg viewBox="0 0 140 140" width="${sizePx}" height="${sizePx}" class="creature-float shrink-0" role="img" aria-label="${esc(sp.stages[s]?.name || sp.id)}">
+        <defs>
+          <radialGradient id="${gid}_a" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="${c1}" stop-opacity="0.46"/>
+            <stop offset="65%" stop-color="${c2}" stop-opacity="0.12"/>
+            <stop offset="100%" stop-color="${c1}" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="${gid}_b" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="${c2}"/>
+            <stop offset="38%" stop-color="${c1}"/>
+            <stop offset="100%" stop-color="#0f172a"/>
+          </linearGradient>
+        </defs>
+        <!-- Pulsing Elemental Aura -->
+        <circle cx="70" cy="72" r="${52 + s * 4}" fill="url(#${gid}_a)" class="svg-aura"/>
+        ${s >= 2 || sp.rarity === 'mythic' ? `
+          <g class="svg-orbit">
+            <circle cx="70" cy="70" r="56" fill="none" stroke="${c2}" stroke-width="1.3" stroke-dasharray="9 9" opacity="0.48"/>
+            <circle cx="126" cy="70" r="3.5" fill="${c2}"/>
+          </g>
+        ` : ''}
+        <!-- Badass Wings -->
+        ${isWinged ? `<path d="${wingPath}" fill="${c2}" stroke="#0b0e13" stroke-width="1.5" opacity="0.92"/>` : ''}
+        <!-- Crown / Halo at Apex -->
+        ${isCrowned ? `<path d="M 52 22 L 58 8 L 70 19 L 82 8 L 88 22 L 83 28 L 57 28 Z" fill="${c2}" stroke="#0b0e13" stroke-width="1.2"/>` : ''}
+
         <g transform="translate(70,76) scale(${bodyScale}) translate(-70,-76)">
-          <ellipse cx="70" cy="116" rx="28" ry="6" fill="var(--foreground)" opacity="0.16" />
-          ${speciesId === 'pyrox' ? `<path d="M 94 94 Q 116 86 112 64 Q 104 72 98 68 Q 104 82 90 88 Z" fill="${c2}" />`
-            : speciesId === 'voltax' ? `<path d="M 94 92 L 112 78 L 104 78 L 120 60 L 100 74 L 107 74 Z" fill="${c2}" />`
-            : `<path d="M 92 94 L 114 86 L 108 98 Z" fill="${c2}" />`}
-          <rect x="51" y="96" width="13" height="17" rx="6" fill="${c1}" />
-          <rect x="76" y="96" width="13" height="17" rx="6" fill="${c1}" />
-          <path d="M ${42 - s * 3} 64 Q 70 ${50 - s * 2} ${98 + s * 3} 64 L ${90 + s} 100 Q 70 106 ${50 - s} 100 Z" fill="${c1}" />
-          <path d="M 53 70 L 70 66 L 87 70 L 82 92 Q 70 96 58 92 Z" fill="var(--card)" opacity="0.9" />
-          <path d="M 70 68 L 70 93 M 56 79 L 84 79" stroke="${c1}" stroke-width="2" opacity="0.55" />
-          ${s >= 1 ? `<circle cx="${40 - s * 2}" cy="69" r="${9 + s}" fill="${c2}" /><circle cx="${100 + s * 2}" cy="69" r="${9 + s}" fill="${c2}" />` : ''}
-          <rect x="${32 - s * 2}" y="70" width="12" height="24" rx="6" fill="${c1}" />
-          <rect x="${96 + s * 2}" y="70" width="12" height="24" rx="6" fill="${c1}" />
-          <rect x="48" y="34" width="44" height="34" rx="14" fill="${c1}" />
-          ${s >= 1 ? `<path d="M 52 38 L 44 22 L 60 34 Z M 88 38 L 96 22 L 80 34 Z" fill="${c2}" />` : `<path d="M 65 34 L 70 24 L 75 34 Z" fill="${c2}" />`}
-          <ellipse cx="60" cy="50" rx="4.2" ry="${s >= 2 ? 3.2 : 4.5}" fill="var(--background)" />
-          <ellipse cx="80" cy="50" rx="4.2" ry="${s >= 2 ? 3.2 : 4.5}" fill="var(--background)" />
-          <circle cx="61" cy="50" r="2" fill="var(--foreground)" />
-          <circle cx="81" cy="50" r="2" fill="var(--foreground)" />
-          ${s >= 2 ? `<path d="M 54 45 L 65 48 M 86 45 L 75 48" stroke="var(--background)" stroke-width="2" stroke-linecap="round" />` : ''}
-          <path d="M 64 59 Q 70 63 76 59" fill="none" stroke="var(--background)" stroke-width="2" stroke-linecap="round" />
+          <ellipse cx="70" cy="119" rx="30" ry="6" fill="#000000" opacity="0.32"/>
+          ${tailPath}
+          <!-- Armored Legs -->
+          <path d="M 50 94 L 64 94 L 62 115 L 48 115 Z" fill="url(#${gid}_b)" stroke="#0b0e13" stroke-width="1.4"/>
+          <path d="M 76 94 L 90 94 L 92 115 L 78 115 Z" fill="url(#${gid}_b)" stroke="#0b0e13" stroke-width="1.4"/>
+          <!-- Muscular V-Taper Torso -->
+          <path d="M ${38 - s * 2} 58 L 70 ${48 - s} L ${102 + s * 2} 58 L ${90 + s} 100 L 70 106 L ${50 - s} 100 Z" fill="url(#${gid}_b)" stroke="#0b0e13" stroke-width="1.6"/>
+          <!-- Chest Armor & Glowing Core -->
+          <path d="M 52 64 L 70 59 L 88 64 L 82 91 L 70 96 L 58 91 Z" fill="#0f172a" opacity="0.88"/>
+          <polygon points="70,66 78,75 70,86 62,75" fill="${c2}"/>
+          <polygon points="70,70 74,75 70,81 66,75" fill="#ffffff" opacity="0.85"/>
+          <!-- Spiked Pauldrons -->
+          ${s >= 1 || isTitan ? `
+            <polygon points="${38 - s * 2},56 ${24 - s * 2},64 ${36 - s},76 ${48},68" fill="${c2}" stroke="#0b0e13" stroke-width="1.3"/>
+            <polygon points="${102 + s * 2},56 ${116 + s * 2},64 ${104 + s},76 ${92},68" fill="${c2}" stroke="#0b0e13" stroke-width="1.3"/>
+          ` : ''}
+          <!-- Gauntlet Arms -->
+          <path d="M ${30 - s * 2} 68 L ${42 - s} 68 L ${40 - s} 95 L ${26 - s * 2} 92 Z" fill="url(#${gid}_b)" stroke="#0b0e13" stroke-width="1.4"/>
+          <path d="M ${98 + s} 68 L ${110 + s * 2} 68 L ${114 + s * 2} 92 L ${100 + s} 95 Z" fill="url(#${gid}_b)" stroke="#0b0e13" stroke-width="1.4"/>
+          <!-- Fierce Armored Head & Horns -->
+          ${s >= 1 || sp.rarity !== 'starter' ? hornsPath : `<polygon points="65,33 70,19 75,33" fill="${c2}" stroke="#0b0e13" stroke-width="1.2"/>`}
+          <path d="M 48 36 L 70 28 L 92 36 L 88 60 L 70 66 L 52 60 Z" fill="url(#${gid}_b)" stroke="#0b0e13" stroke-width="1.5"/>
+          <!-- Glowing Visor / Eyes -->
+          <polygon points="54,44 67,48 56,51" fill="#ffffff"/>
+          <polygon points="86,44 73,48 84,51" fill="#ffffff"/>
+          <circle cx="60" cy="47.5" r="1.8" fill="${c2}"/>
+          <circle cx="80" cy="47.5" r="1.8" fill="${c2}"/>
+          <!-- Jaw / Visor Plate -->
+          <path d="M 60 57 L 70 61 L 80 57" fill="none" stroke="${c2}" stroke-width="2" stroke-linecap="round"/>
         </g>
       </svg>
     `;
@@ -624,6 +863,32 @@
     ];
   }
 
+  function createDefaultRpg() {
+    return {
+      species: 'pyrox',
+      companionNickname: '',
+      captured: ['pyrox', 'ferrox', 'voltax'],
+      balls: { forge: 5, hyper: 2, master: 0 },
+      raidCharges: 3,
+      mewtwo: { hp: 10000, maxHp: 10000, defeatedCount: 0, captured: false, attempts: 0 }
+    };
+  }
+
+  function ensureRpgDefaults(st) {
+    if (!st.rpg) st.rpg = createDefaultRpg();
+    if (!Array.isArray(st.rpg.captured)) st.rpg.captured = ['pyrox', 'ferrox', 'voltax'];
+    for (const sid of ['pyrox', 'ferrox', 'voltax']) {
+      if (!st.rpg.captured.includes(sid)) st.rpg.captured.push(sid);
+    }
+    if (!st.rpg.balls) st.rpg.balls = { forge: 5, hyper: 2, master: 0 };
+    if (typeof st.rpg.balls.forge !== 'number') st.rpg.balls.forge = 5;
+    if (typeof st.rpg.balls.hyper !== 'number') st.rpg.balls.hyper = 2;
+    if (typeof st.rpg.balls.master !== 'number') st.rpg.balls.master = 0;
+    if (typeof st.rpg.raidCharges !== 'number') st.rpg.raidCharges = 3;
+    if (!st.rpg.mewtwo) st.rpg.mewtwo = { hp: 10000, maxHp: 10000, defeatedCount: 0, captured: false, attempts: 0 };
+    if (st.rpg.captured.includes('mewtwo')) st.rpg.mewtwo.captured = true;
+  }
+
   function createInitialState(withDemo = true) {
     return {
       equipment: createDefaultEquipment(),
@@ -634,7 +899,7 @@
       bodyLogs: withDemo ? createDemoBodyLogs() : [],
       progressPhotos: [],
       activeWorkout: null,
-      rpg: { species: 'pyrox', companionNickname: '' },
+      rpg: createDefaultRpg(),
       settings: { weeklyGoal: 6, defaultRestSec: 90, preferredDuration: 'medium', soundEnabled: true, theme: 'dark', heightCm: 177, baseWeightKg: 80, isDemoData: withDemo }
     };
   }
@@ -643,7 +908,7 @@
   // STATE & UI STATE
   // ============================================================
   let state = loadState() || createInitialState(true);
-  if (!state.rpg) state.rpg = { species: 'pyrox', companionNickname: '' };
+  ensureRpgDefaults(state);
   if (!state.goals) state.goals = createDefaultGoals();
   if (!state.progressPhotos) state.progressPhotos = [];
   if (!state.settings.preferredDuration) state.settings.preferredDuration = 'medium';
@@ -664,6 +929,9 @@
     compareAfterId: '',
     compareSplit: 50,
     bossShake: false,
+    captureBusy: false,
+    captureState: null,
+    raidLog: '',
     restTimer: { running: false, remaining: 0, total: 90, intervalId: null },
     elapsedIntervalId: null
   };
@@ -671,12 +939,45 @@
   function persist() { saveState(state); }
 
   // ============================================================
-  // RPG ENGINE: RELIC BONUSES, BOSS PHASES, STATS, XP
+  // RPG ENGINE: RELIC BONUSES, BOSS PHASES, STATS, XP, CAPTURE & MEWTWO RAID
   // ============================================================
   function getEquipmentById(id) { return state.equipment.find(e => e.id === id); }
   function getExerciseById(id) { return state.exercises.find(e => e.id === id); }
   function getDurationMode(id) { return DURATION_MODES.find(d => d.id === id) || DURATION_MODES[1]; }
   function isExerciseAvailable(ex) { const eq = getEquipmentById(ex.equipmentId); return eq ? !!eq.available : true; }
+
+  function pickWildEncounter(preferredSpeciesId = null) {
+    if (preferredSpeciesId && COMPANION_SPECIES[preferredSpeciesId]) return preferredSpeciesId;
+    const wildIds = Object.values(COMPANION_SPECIES)
+      .filter(s => s.rarity !== 'starter' && !s.isBonusBoss)
+      .map(s => s.id);
+    const uncaptured = wildIds.filter(id => !state.rpg.captured.includes(id));
+    const pool = uncaptured.length ? uncaptured : wildIds;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  function calcCatchChance(speciesId, ballType, isMewtwoWeakened = false) {
+    const sp = COMPANION_SPECIES[speciesId];
+    const ball = BALL_TYPES[ballType] || BALL_TYPES.forge;
+    if (!sp) return 0;
+    if (ballType === 'master') return 1.0;
+    let base = sp.catchRate || 0.4;
+    if (speciesId === 'mewtwo') {
+      base = isMewtwoWeakened ? 0.24 : 0.10;
+      if (state.rpg.mewtwo.hp <= 0) base = 0.30;
+    }
+    return Math.min(0.95, Math.max(0.08, base * ball.mult));
+  }
+
+  function calcMewtwoRaidStrike() {
+    const comp = getCompanionInfo();
+    const statSum = comp.stats.ATK + comp.stats.DEF + comp.stats.CORE + comp.stats.VIT + comp.stats.TEC;
+    const isCrit = Math.random() < 0.28;
+    const baseDmg = 1350 + comp.level * 140 + statSum * 12;
+    const finalDmg = Math.round(baseDmg * (isCrit ? 1.55 : 1.0));
+    const skillName = comp.learnedSkills[comp.learnedSkills.length - 1] || comp.stage.skill;
+    return { dmg: finalDmg, isCrit, skillName, attackerName: comp.displayName };
+  }
 
   function calcSetBossDamage(exerciseId, setObj, unlockedRelics = []) {
     if (!setObj || setObj.done === false) return 0;
@@ -691,6 +992,15 @@
       if (rel.type === 'all') mult += rel.mult;
       else if (ex && rel.type === ex.muscle) mult += rel.mult;
       else if (ex && rel.type === 'core_legs' && (ex.muscle === 'Abdos & Lombaires' || ex.muscle === 'Jambes')) mult += rel.mult;
+    }
+    // Apply Active Companion passive bonus
+    const activeSp = COMPANION_SPECIES[state.rpg?.species];
+    if (activeSp?.passive) {
+      const p = activeSp.passive;
+      if (p.type === 'allDmg') mult += p.bonus;
+      else if (p.type === 'legendary') mult += p.dmgBonus;
+      else if (p.type === 'prDmg' && setObj.isPR) mult += p.bonus;
+      else if (p.type === 'muscleDmg' && ex && ex.muscle === p.muscle) mult += p.bonus;
     }
     dmg = Math.round(dmg * mult);
 
@@ -1343,21 +1653,44 @@
     state.activeWorkout = null;
     stopRestTimer();
     if (ui.elapsedIntervalId) clearInterval(ui.elapsedIntervalId);
-    persist();
+
+    // v4 Loot: ForgeBalls, Raid Charges & Psychic Barrier damage on Mewtwo
+    const lootBalls = { forge: 2, hyper: (setCount >= 10 || prCount >= 1) ? 1 : 0, master: 0, raid: 1 };
+    state.rpg.balls.forge += lootBalls.forge;
+    state.rpg.balls.hyper += lootBalls.hyper;
+    state.rpg.raidCharges = Math.min(9, (state.rpg.raidCharges || 0) + lootBalls.raid);
+    const mewtwoChip = Math.round(dmgDealt * 0.35);
+    if (state.rpg.mewtwo && state.rpg.mewtwo.hp > 0) {
+      state.rpg.mewtwo.hp = Math.max(0, state.rpg.mewtwo.hp - mewtwoChip);
+    }
 
     const newComp = getCompanionInfo();
     const newCamp = getCampaignProgress();
+    if ((newComp.level >= 10 || newCamp.defeatedCount >= 3) && !state.rpg.mewtwo.captured && state.rpg.balls.master === 0 && !state.rpg.masterAwarded) {
+      state.rpg.balls.master += 1;
+      state.rpg.masterAwarded = true;
+      lootBalls.master = 1;
+    }
+    const bossDefeated = newCamp.defeatedCount > prevCamp.defeatedCount ? STORY_CHAPTERS[prevCamp.currentIdx] : null;
+    if (bossDefeated) {
+      state.rpg.balls.hyper += 1;
+      state.rpg.raidCharges = Math.min(9, state.rpg.raidCharges + 1);
+      lootBalls.hyper += 1;
+      lootBalls.raid += 1;
+    }
+    persist();
+
     const newRanked = getGlobalRankedSummary();
     const mmrDelta = newRanked.isRanked ? (newRanked.globalMmr - (prevRanked.isRanked ? prevRanked.globalMmr : newRanked.globalMmr)) : 0;
     const promoted = newRanked.isRanked && (!prevRanked.isRanked || newRanked.globalRank.rankScore > prevRanked.globalRank.rankScore);
     const leveledUp = newComp.level > prevComp.level;
     const evolved = newComp.stageIdx > prevComp.stageIdx;
-    const bossDefeated = newCamp.defeatedCount > prevCamp.defeatedCount ? STORY_CHAPTERS[prevCamp.currentIdx] : null;
     if (leveledUp || bossDefeated || promoted) playSound('crit');
 
+    const wildSpotId = pickWildEncounter();
     ui.tab = 'adventure';
     render();
-    openVictoryModal({ completed, dmgDealt, xpEarned, prCount, prevComp, newComp, leveledUp, evolved, bossDefeated, prevRanked, newRanked, mmrDelta, promoted });
+    openVictoryModal({ completed, dmgDealt, xpEarned, prCount, prevComp, newComp, leveledUp, evolved, bossDefeated, prevRanked, newRanked, mmrDelta, promoted, lootBalls, wildSpotId });
   }
 
   // ============================================================
@@ -1496,15 +1829,24 @@
       { label: 'TEC · Bras/Épaules', val: comp.stats.TEC, color: 'var(--chart-4)' }
     ];
 
+    const mw = state.rpg.mewtwo || { hp: 10000, maxHp: 10000, defeatedCount: 0, captured: false };
+    const mwPct = Math.max(0, Math.min(100, Math.round((mw.hp / mw.maxHp) * 100)));
+    const mwWeakened = mwPct <= 25;
+    const caughtCount = (state.rpg.captured || []).length;
+    const totalDex = Object.keys(COMPANION_SPECIES).length;
+
     return `
       <div class="stack-4">
         <section class="grid grid-hero gap-4">
           <!-- Companion Collector Card -->
-          <div class="surface-card p-4 flex flex-col justify-between gap-3">
+          <div class="surface-card p-4 flex flex-col justify-between gap-3 ${comp.speciesId === 'mewtwo' ? 'mewtwo-card shine-card' : ''}">
             <div class="flex flex-col sm-row-start gap-3 items-center">
-              <div class="surface-subtle p-2 flex flex-col items-center">
-                ${renderCompanionSVG(comp.speciesId, comp.stageIdx, 114)}
-                <span class="badge mt-1">Évolution ${comp.stageIdx + 1}/4</span>
+              <div class="companion-pedestal shrink-0">
+                ${renderCompanionSVG(comp.speciesId, comp.stageIdx, 122)}
+                <div class="flex items-center gap-1 mt-1">
+                  <span class="rarity-pill rarity-${comp.species.rarity}">${esc(comp.species.rarityLabel)}</span>
+                  <span class="badge">Stade ${comp.stageIdx + 1}/4</span>
+                </div>
               </div>
 
               <div class="flex-1 min-w-0 w-full stack-2">
@@ -1514,17 +1856,17 @@
                       <h2 class="text-base font-bold" style="margin:0;">${esc(comp.displayName)}</h2>
                       <span class="badge" style="background:var(--primary);color:var(--primary-foreground);">Niv. ${comp.level}</span>
                     </div>
-                    <div class="text-xs muted mt-1">${esc(comp.stage.title)} · ${esc(comp.species.element)}</div>
+                    <div class="text-xs muted mt-1">${esc(comp.stage.title)} · <span style="color:${comp.species.color};font-weight:600;">${esc(comp.species.element)}</span></div>
+                    <div class="text-xs text-success font-semibold mt-1">⚡ Passif : ${esc(comp.species.passiveText || '')}</div>
                   </div>
-                  <button data-action="open-companion-modal" class="text-link text-xs">Changer</button>
                 </div>
 
                 <div>
                   <div class="flex justify-between text-xs mb-1 tabular-nums">
                     <span class="font-semibold">EXP : ${fmtNum(comp.xp)}</span>
-                    <span class="muted">${comp.nextStage ? `Évolue en ${esc(comp.nextStage.name)} (Niv. ${comp.nextStage.minLvl})` : 'Forme Légendaire !'}</span>
+                    <span class="muted">${comp.nextStage ? `Évolue en ${esc(comp.nextStage.name)} (Niv. ${comp.nextStage.minLvl})` : 'Forme Ultime !'}</span>
                   </div>
-                  <div class="bar-track"><div class="bar-fill" style="width:${comp.pct}%;background:var(--primary);"></div></div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${comp.pct}%;background:${comp.species.color};"></div></div>
                   <div class="text-xs muted mt-1 tabular-nums">Encore ${fmtNum(comp.toNext)} XP → Niv. ${comp.level + 1}</div>
                 </div>
 
@@ -1540,9 +1882,15 @@
               </div>
             </div>
 
-            <div class="divider-t pt-2 flex flex-wrap items-center gap-1-5">
-              <span class="text-xs muted">Attaques :</span>
-              ${comp.learnedSkills.map(sk => `<span class="badge">✦ ${esc(sk)}</span>`).join('')}
+            <div class="divider-t pt-2 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1-5">
+                <span class="text-xs muted">Attaques :</span>
+                ${comp.learnedSkills.map(sk => `<span class="badge">✦ ${esc(sk)}</span>`).join('')}
+              </div>
+              <div class="flex flex-wrap gap-1-5">
+                <button data-action="open-wild-hunt" class="btn-primary px-2-5 py-1-5 text-xs">🎯 Chasser (${state.rpg.balls.forge + state.rpg.balls.hyper + state.rpg.balls.master} Balls)</button>
+                <button data-action="open-companion-modal" class="btn-secondary px-2-5 py-1-5 text-xs">📖 ForgeDex (${caughtCount}/${totalDex})</button>
+              </div>
             </div>
           </div>
 
@@ -1588,6 +1936,44 @@
                 ${camp.unlockedRelics.length ? camp.unlockedRelics.map(r => `<span title="${esc(r.name)} : ${esc(r.bonus)}" class="badge badge-success">${r.icon}</span>`).join('') : '<span class="muted">Terrasse KRAAG !</span>'}
               </div>
               <button data-action="switch-tab" data-tab="quests" class="text-link text-xs">Grimoire →</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- NIVEAU BONUS : SANCTUAIRE PSY — RAID MEWTWO -->
+        <section class="surface-card mewtwo-card shine-card p-4">
+          <div class="flex flex-col sm-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3 min-w-0 w-full">
+              <div class="shrink-0">${renderCompanionSVG('mewtwo', mw.captured ? 3 : 1, 92)}</div>
+              <div class="min-w-0 flex-1 stack-2">
+                <div class="flex items-center gap-1-5 flex-wrap">
+                  <span class="badge mewtwo-badge">🟣 NIVEAU BONUS · RAID LÉGENDAIRE</span>
+                  ${mw.captured ? `<span class="badge badge-success">✓ MEWTWO CAPTURÉ</span>` : (mwWeakened ? `<span class="badge badge-primary">⚡ CAPTURE OUVERTE !</span>` : '')}
+                </div>
+                <h2 class="text-base font-bold" style="margin:0;color:#e9d5ff;">Sanctuaire Azuré : MEWTWO</h2>
+                <div class="text-xs muted">
+                  ${mw.captured
+                    ? 'Tu as dompté Mewtwo ! Équipe-le dans ton ForgeDex (+15 % Dégâts Boss & +15 % XP) ou relance un Raid Revanche.'
+                    : 'Brise sa Barrière Psychique en combat (ou via tes séances) jusqu’à ≤ 25 % pour tenter de capturer MEWTWO !'}
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs mb-1 tabular-nums">
+                    <span class="font-semibold" style="color:#d8b4fe;">Barrière Psychique</span>
+                    <strong>${fmtNum(mw.hp)} / ${fmtNum(mw.maxHp)} PV (${mwPct}%)</strong>
+                  </div>
+                  <div class="bar-track bar-track-lg bar-track-bg">
+                    <div class="bar-fill" style="width:${mwPct}%;background:linear-gradient(90deg,#9333ea,#e879f9);"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-col gap-2 shrink-0 w-full sm-w-72" style="max-width:210px;">
+              <button data-action="open-mewtwo-raid" class="btn-psychic px-3 py-2-5 text-xs w-full">
+                ${mw.captured ? '🟣 Raid Revanche Mewtwo' : (mwWeakened ? '🟣 Capturer MEWTWO !' : `⚡ Entrer dans le Raid (${state.rpg.raidCharges}⚡)`)}
+              </button>
+              <div class="text-xs muted text-center tabular-nums">
+                ⚡ ${state.rpg.raidCharges} charges · 🔴 ${state.rpg.balls.forge} · 🟡 ${state.rpg.balls.hyper} · 🟣 ${state.rpg.balls.master}
+              </div>
             </div>
           </div>
         </section>
@@ -2538,11 +2924,12 @@
     `);
   }
 
-  function openVictoryModal({ completed, dmgDealt, xpEarned, prCount, prevComp, newComp, leveledUp, evolved, bossDefeated, prevRanked, newRanked, mmrDelta, promoted }) {
+  function openVictoryModal({ completed, dmgDealt, xpEarned, prCount, prevComp, newComp, leveledUp, evolved, bossDefeated, prevRanked, newRanked, mmrDelta, promoted, lootBalls, wildSpotId }) {
+    const wildSp = wildSpotId ? COMPANION_SPECIES[wildSpotId] : null;
     openModal(promoted ? '🏆 PROMOTION RANKED !' : evolved ? '✨ ÉVOLUTION DÉCLENCHÉE !' : bossDefeated ? '👑 GARDIEN TERRASSÉ !' : '⚔️ Combat terminé — Victoire !', `
       <div class="stack-3">
         <div class="flex flex-col items-center text-center gap-1">
-          ${renderCompanionSVG(newComp.speciesId, newComp.stageIdx, 104)}
+          ${renderCompanionSVG(newComp.speciesId, newComp.stageIdx, 108)}
           <div class="text-base font-bold">${esc(newComp.displayName)} — Niveau ${newComp.level}</div>
           ${evolved ? `<div class="text-sm font-semibold text-primary">Évolution en ${esc(newComp.stage.name)} !</div>` : ''}
           ${leveledUp && !evolved ? `<div class="text-sm font-semibold text-success">⬆️ LEVEL UP ! Niv. ${prevComp.level} → Niv. ${newComp.level}</div>` : ''}
@@ -2571,6 +2958,29 @@
           <div class="surface-subtle p-2"><div class="text-xs muted">XP</div><div class="font-bold tabular-nums text-primary">+${xpEarned}</div></div>
           <div class="surface-subtle p-2"><div class="text-xs muted">PR Crit.</div><div class="font-bold tabular-nums">${prCount}</div></div>
         </div>
+
+        ${lootBalls ? `
+          <div class="surface-subtle p-2-5 flex flex-wrap items-center justify-center gap-2 text-xs">
+            <span class="font-bold text-primary">🎁 Butin :</span>
+            <span class="badge">+${lootBalls.forge} ForgeBalls</span>
+            ${lootBalls.hyper ? `<span class="badge badge-primary">+${lootBalls.hyper} HyperBall</span>` : ''}
+            ${lootBalls.master ? `<span class="badge mewtwo-badge">+${lootBalls.master} MASTERBALL !</span>` : ''}
+            <span class="badge mewtwo-badge">+${lootBalls.raid}⚡ Raid Mewtwo</span>
+          </div>
+        ` : ''}
+
+        ${wildSp ? `
+          <div class="surface-subtle p-3 flex items-center justify-between gap-2" style="border-color:${wildSp.color};">
+            <div class="flex items-center gap-2 min-w-0">
+              ${renderCompanionSVG(wildSp.id, 1, 52)}
+              <div class="min-w-0">
+                <div class="text-xs font-bold" style="color:${wildSp.color};">⚡ Un ${esc(wildSp.stages[0].name)} sauvage apparaît !</div>
+                <div class="text-xs muted">${esc(wildSp.rarityLabel)} · ${esc(wildSp.passiveText)}</div>
+              </div>
+            </div>
+            <button data-action="start-capture-species" data-id="${wildSp.id}" class="btn-primary px-3 py-2 text-xs shrink-0">🎯 Capturer</button>
+          </div>
+        ` : ''}
 
         ${bossDefeated ? `
           <div class="surface-subtle p-3 stack-2" style="border-color:var(--success);">
@@ -2607,7 +3017,7 @@
         </div>
         <div class="grid grid-2 gap-2">
           <div><label class="text-xs muted">Pose</label><select name="pose" class="input-field mt-1">${PHOTO_POSES.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('')}</select></div>
-          <div><label class="text-xs muted">Poids (kg)</label><input name="weightKg" type="number" inputmode="decimal" step="0.1" value="${esc(lastWeight)}" placeholder="76.5" class="input-field mt-1 tabular-nums" /></div>
+          <div><label class="text-xs muted">Poids (kg)</label><input name="weightKg" type="number" inputmode="decimal" step="0.1" value="${esc(lastWeight)}" placeholder="80.0" class="input-field mt-1 tabular-nums" /></div>
         </div>
         <div><label class="text-xs muted">Note (optionnel)</label><input name="note" class="input-field mt-1" placeholder="Congestion pecs post-séance..." /></div>
         <div class="flex justify-end gap-2 pt-2">
@@ -2639,28 +3049,292 @@
 
   function openCompanionModal() {
     const curr = state.rpg.species || 'pyrox', comp = getCompanionInfo();
-    openModal('Mon Partenaire Évolutif', `
-      <form id="companion-form" class="stack-3">
-        <div><label class="text-xs muted">Surnom (optionnel)</label><input name="nickname" value="${esc(state.rpg.companionNickname || '')}" placeholder="Ex : Rex, Forge..." class="input-field mt-1" /></div>
-        <div class="stack-2">
-          ${Object.values(COMPANION_SPECIES).map(sp => `
-            <label class="surface-subtle p-2-5 flex items-center gap-3" style="cursor:pointer;${curr === sp.id ? 'border-color:var(--primary);' : ''}">
-              <input type="radio" name="species" value="${sp.id}" ${curr === sp.id ? 'checked' : ''} />
-              ${renderCompanionSVG(sp.id, comp.stageIdx, 60)}
-              <div class="min-w-0">
-                <div class="text-sm font-bold">${esc(sp.stages[0].name)} → ${esc(sp.stages[3].name)}</div>
-                <div class="text-xs" style="color:${sp.color};">${esc(sp.element)}</div>
-                <div class="text-xs muted">${esc(sp.desc)}</div>
+    const caught = state.rpg.captured || ['pyrox', 'ferrox', 'voltax'];
+    const allList = Object.values(COMPANION_SPECIES);
+
+    openModal(`📖 ForgeDex & Équipe (${caught.length}/${allList.length})`, `
+      <div class="stack-3">
+        <!-- Inventory Strip -->
+        <div class="surface-subtle p-2-5 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-3 text-xs tabular-nums">
+            <span class="flex items-center gap-1">${renderBallSVG('forge', 20)} <strong>${state.rpg.balls.forge}</strong></span>
+            <span class="flex items-center gap-1">${renderBallSVG('hyper', 20)} <strong>${state.rpg.balls.hyper}</strong></span>
+            <span class="flex items-center gap-1">${renderBallSVG('master', 20)} <strong>${state.rpg.balls.master}</strong></span>
+          </div>
+          <div class="flex gap-1-5">
+            <button data-action="open-wild-hunt" class="btn-primary px-2-5 py-1-5 text-xs">🎯 Chasser</button>
+            <button data-action="open-mewtwo-raid" class="btn-psychic px-2-5 py-1-5 text-xs">🟣 Raid Mewtwo</button>
+          </div>
+        </div>
+
+        <form id="companion-form" class="flex gap-2 items-end">
+          <div class="flex-1">
+            <label class="text-xs muted">Surnom du compagnon actif</label>
+            <input name="nickname" value="${esc(state.rpg.companionNickname || '')}" placeholder="Ex : Rex, Mewtwo Prime..." class="input-field mt-1" />
+          </div>
+          <input type="hidden" name="species" value="${esc(curr)}" />
+          <button type="submit" class="btn-secondary px-3 py-2 text-xs">Renommer</button>
+        </form>
+
+        <div class="dex-grid">
+          ${allList.map(sp => {
+            const owned = caught.includes(sp.id);
+            const active = curr === sp.id;
+            const stage = sp.stages[Math.min(comp.stageIdx, sp.stages.length - 1)];
+            return `
+              <div class="dex-card ${active ? 'dex-card-active' : ''} ${sp.rarity === 'legendary' ? 'dex-card-legendary' : ''} ${!owned ? 'dex-locked' : ''}">
+                <span class="rarity-pill rarity-${sp.rarity}">${esc(sp.rarityLabel)}</span>
+                ${renderCompanionSVG(sp.id, owned ? comp.stageIdx : 1, 74)}
+                <div class="text-xs font-bold">${owned ? esc(stage.name) : (sp.isBonusBoss ? 'MEWTWO (Boss)' : '???')}</div>
+                <div class="text-xs muted" style="font-size:11px;">${owned ? esc(sp.passiveText) : esc(sp.element)}</div>
+                ${owned
+                  ? (active
+                    ? `<span class="badge badge-primary" style="font-size:11px;">★ Équipé</span>`
+                    : `<button data-action="equip-species" data-id="${sp.id}" class="btn-secondary w-full py-1 text-xs">Équiper</button>`)
+                  : (sp.isBonusBoss
+                    ? `<button data-action="open-mewtwo-raid" class="btn-psychic w-full py-1 text-xs">🟣 Raid Bonus</button>`
+                    : `<button data-action="start-capture-species" data-id="${sp.id}" class="btn-primary w-full py-1 text-xs">🎯 Traquer</button>`)}
               </div>
-            </label>
-          `).join('')}
+            `;
+          }).join('')}
         </div>
-        <div class="flex justify-end gap-2">
-          <button type="button" data-action="close-modal" class="btn-secondary px-3 py-2 text-xs">Annuler</button>
-          <button type="submit" class="btn-primary px-4 py-2 text-xs">Valider</button>
-        </div>
-      </form>
+      </div>
     `);
+  }
+
+  function openCaptureModal(speciesId, isMewtwo = false) {
+    const sp = COMPANION_SPECIES[speciesId];
+    if (!sp) return;
+    ui.captureBusy = false;
+    const comp = getCompanionInfo();
+    const mw = state.rpg.mewtwo;
+    const isWeakened = isMewtwo ? (mw.hp <= mw.maxHp * 0.25) : true;
+    const alreadyOwned = (state.rpg.captured || []).includes(speciesId);
+    const stageName = sp.stages[Math.min(isMewtwo ? 2 : 1, sp.stages.length - 1)].name;
+    const pForge = Math.round(calcCatchChance(speciesId, 'forge', isWeakened) * 100);
+    const pHyper = Math.round(calcCatchChance(speciesId, 'hyper', isWeakened) * 100);
+    const pMaster = 100;
+
+    ui.captureState = { speciesId, isMewtwo, isWeakened };
+
+    openModal(isMewtwo ? '🟣 CAPTURE LÉGENDAIRE : MEWTWO' : `🎯 Rencontre Sauvage : ${stageName}`, `
+      <div class="stack-3">
+        <div id="capture-stage-box" class="capture-stage ${isMewtwo ? 'capture-stage-psychic' : ''}">
+          <span class="rarity-pill rarity-${sp.rarity}" style="position:absolute;top:10px;left:12px;">${esc(sp.rarityLabel)} · ${esc(sp.element)}</span>
+          ${alreadyOwned ? `<span class="badge badge-success" style="position:absolute;top:10px;right:12px;">✓ Déjà capturé</span>` : ''}
+          <div id="capture-actor">${renderCompanionSVG(speciesId, isMewtwo ? 2 : Math.min(comp.stageIdx, 2), 132)}</div>
+          <div id="capture-status-text" class="text-xs font-semibold text-center mt-2">
+            ${isMewtwo
+              ? 'Mewtwo est affaibli ! Lance une capsule pour tenter de le capturer !'
+              : `${esc(stageName)} sauvage t’observe ! Passif : ${esc(sp.passiveText)}`}
+          </div>
+        </div>
+
+        <div class="text-xs muted text-center">Choisis ta Capsule (tu en gagnes à chaque séance terminée) :</div>
+
+        <div id="capture-balls-grid" class="grid grid-3 gap-2">
+          <button data-action="throw-ball" data-ball="forge" class="ball-btn" ${state.rpg.balls.forge <= 0 ? 'disabled' : ''}>
+            ${renderBallSVG('forge', 36)}
+            <span class="text-xs font-bold">ForgeBall</span>
+            <span class="text-xs muted tabular-nums">×${state.rpg.balls.forge} · ${pForge}%</span>
+          </button>
+          <button data-action="throw-ball" data-ball="hyper" class="ball-btn" ${state.rpg.balls.hyper <= 0 ? 'disabled' : ''}>
+            ${renderBallSVG('hyper', 36)}
+            <span class="text-xs font-bold">HyperBall</span>
+            <span class="text-xs muted tabular-nums">×${state.rpg.balls.hyper} · ${pHyper}%</span>
+          </button>
+          <button data-action="throw-ball" data-ball="master" class="ball-btn" ${state.rpg.balls.master <= 0 ? 'disabled' : ''}>
+            ${renderBallSVG('master', 36)}
+            <span class="text-xs font-bold" style="color:#d8b4fe;">MasterBall</span>
+            <span class="text-xs muted tabular-nums">×${state.rpg.balls.master} · ${pMaster}%</span>
+          </button>
+        </div>
+
+        <div id="capture-footer-actions" class="flex justify-between gap-2">
+          <button data-action="open-companion-modal" class="btn-secondary px-3 py-2 text-xs">📖 ForgeDex</button>
+          <button data-action="close-modal" class="btn-secondary px-3 py-2 text-xs">Fuir</button>
+        </div>
+      </div>
+    `);
+  }
+
+  function executeBallThrow(ballType) {
+    if (ui.captureBusy || !ui.captureState) return;
+    if ((state.rpg.balls[ballType] || 0) <= 0) {
+      showToast('Plus de capsules de ce type ! Termine une séance pour en gagner.', 'warning');
+      return;
+    }
+    const { speciesId, isMewtwo, isWeakened } = ui.captureState;
+    const sp = COMPANION_SPECIES[speciesId];
+    if (!sp) return;
+
+    ui.captureBusy = true;
+    state.rpg.balls[ballType] -= 1;
+    if (isMewtwo) state.rpg.mewtwo.attempts = (state.rpg.mewtwo.attempts || 0) + 1;
+    persist();
+
+    const chance = calcCatchChance(speciesId, ballType, isWeakened);
+    const success = Math.random() <= chance;
+
+    const actor = document.getElementById('capture-actor');
+    const status = document.getElementById('capture-status-text');
+    const stageBox = document.getElementById('capture-stage-box');
+    const ballsGrid = document.getElementById('capture-balls-grid');
+    if (ballsGrid) ballsGrid.querySelectorAll('button').forEach(b => { b.disabled = true; });
+
+    // Phase 1: Throw ball
+    playSound('hit');
+    if (actor) actor.innerHTML = renderBallSVG(ballType, 74, 'ball-throw-anim');
+    if (status) status.textContent = `Lancer de ${BALL_TYPES[ballType].name}...`;
+
+    // Phase 2: 3 dramatic wobbles
+    setTimeout(() => {
+      if (actor) actor.innerHTML = renderBallSVG(ballType, 74, 'ball-wobble-anim');
+      if (status) status.textContent = '1... 2... 3... ⚡';
+      playSound('hit');
+    }, 620);
+
+    // Phase 3: Resolution
+    setTimeout(() => {
+      ui.captureBusy = false;
+      if (success) {
+        playSound('crit');
+        const isNew = !state.rpg.captured.includes(speciesId);
+        if (isNew) state.rpg.captured.push(speciesId);
+        if (isMewtwo) {
+          state.rpg.mewtwo.captured = true;
+          state.rpg.mewtwo.defeatedCount = (state.rpg.mewtwo.defeatedCount || 0) + 1;
+        }
+        persist();
+        render();
+
+        if (stageBox) {
+          const ring = document.createElement('div');
+          ring.className = 'capture-burst-ring';
+          stageBox.appendChild(ring);
+          setTimeout(() => ring.remove(), 750);
+        }
+        if (actor) actor.innerHTML = renderCompanionSVG(speciesId, isMewtwo ? 3 : 2, 132);
+        if (status) {
+          status.innerHTML = `<span class="text-success font-bold">✨ ${esc(sp.stages[0].name.toUpperCase())} CAPTURÉ ! ${isNew ? (isMewtwo ? '(+500 XP !)' : '(+100 XP !)') : ''}</span>`;
+        }
+        const footer = document.getElementById('capture-footer-actions');
+        if (footer) {
+          footer.innerHTML = `
+            <button data-action="equip-species" data-id="${speciesId}" class="btn-primary flex-1 py-2 text-xs">★ Équiper comme Compagnon Actif</button>
+            <button data-action="open-companion-modal" class="btn-secondary px-3 py-2 text-xs">📖 ForgeDex</button>
+          `;
+        }
+        showToast(`🎉 ${sp.stages[0].name} rejoint ton équipe !`, 'success');
+      } else {
+        if (actor) actor.innerHTML = renderCompanionSVG(speciesId, isMewtwo ? 2 : 1, 132);
+        if (status) status.innerHTML = `<span class="text-error font-semibold">💥 Il s’est échappé de la ${esc(BALL_TYPES[ballType].name)} ! Retente ta chance !</span>`;
+        render();
+        // Refresh ball counts & re-enable
+        setTimeout(() => openCaptureModal(speciesId, isMewtwo), 900);
+      }
+    }, 2450);
+  }
+
+  function openMewtwoRaidModal() {
+    const mw = state.rpg.mewtwo;
+    const comp = getCompanionInfo();
+    const mwPct = Math.max(0, Math.min(100, Math.round((mw.hp / mw.maxHp) * 100)));
+    const canCatch = mwPct <= 25;
+    const quote = mw.hp <= 0
+      ? '« Ta volonté naturelle a brisé mon bouclier... Prouve que tu peux me maîtriser. »'
+      : canCatch
+      ? '« Impossible... Ma barrière vacille sous ta puissance brute ! »'
+      : '« Seuls les athlètes naturels capables de briser mes 10 000 PV méritent de m’affronter. »';
+
+    openModal('🟣 NIVEAU BONUS : SANCTUAIRE DE MEWTWO', `
+      <div class="stack-3">
+        <div id="raid-arena-box" class="capture-stage capture-stage-psychic" style="min-height:205px;">
+          <span class="badge mewtwo-badge" style="position:absolute;top:10px;left:12px;">BOSS LÉGENDAIRE · NIVEAU BONUS</span>
+          <span class="badge" style="position:absolute;top:10px;right:12px;">⚡ ${state.rpg.raidCharges} charges</span>
+          <div class="flex items-center justify-around w-full gap-2 mt-3">
+            <div class="flex flex-col items-center">
+              ${renderCompanionSVG(comp.speciesId, comp.stageIdx, 88)}
+              <span class="text-xs font-bold mt-1">${esc(comp.displayName)}</span>
+              <span class="text-xs muted">Niv. ${comp.level}</span>
+            </div>
+            <div class="text-xl font-bold text-primary">VS</div>
+            <div id="raid-mewtwo-sprite" class="flex flex-col items-center">
+              ${renderCompanionSVG('mewtwo', mw.captured ? 3 : 2, 114)}
+              <span class="text-xs font-bold" style="color:#e9d5ff;">MEWTWO</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="surface-subtle p-3 stack-2" style="border-color:rgba(192,132,252,0.45);">
+          <div class="flex justify-between text-xs tabular-nums">
+            <span class="font-bold" style="color:#d8b4fe;">BARRIÈRE PSYCHIQUE DE MEWTWO</span>
+            <strong>${fmtNum(mw.hp)} / ${fmtNum(mw.maxHp)} PV (${mwPct}%)</strong>
+          </div>
+          <div class="bar-track bar-track-lg bar-track-bg">
+            <div class="bar-fill" style="width:${mwPct}%;background:linear-gradient(90deg,#9333ea,#e879f9);"></div>
+          </div>
+          <div class="text-xs italic muted">${esc(quote)}</div>
+          ${ui.raidLog ? `<div class="text-xs font-semibold text-primary">${esc(ui.raidLog)}</div>` : ''}
+        </div>
+
+        <div class="stack-2">
+          ${canCatch ? `
+            <button data-action="start-capture-mewtwo" class="btn-psychic w-full py-2-5 text-sm">
+              🟣 TENTER DE CAPTURER MEWTWO !
+            </button>
+          ` : ''}
+          ${mw.hp > 0 ? `
+            <button data-action="raid-attack-mewtwo" class="btn-primary w-full py-2-5 text-xs" ${state.rpg.raidCharges <= 0 ? 'disabled' : ''}>
+              ⚔️ Lancer « ${esc(comp.learnedSkills[comp.learnedSkills.length - 1] || comp.stage.skill)} » (1⚡ · reste ${state.rpg.raidCharges})
+            </button>
+          ` : `
+            <button data-action="raid-reset-mewtwo" class="btn-secondary w-full py-2 text-xs">
+              🔄 Relancer un Raid Revanche (+1 HyperBall en récompense)
+            </button>
+          `}
+        </div>
+
+        <div class="text-xs muted text-center">
+          Astuce : Chaque séance terminée inflige automatiquement 35 % de ses dégâts à Mewtwo et recharge +1⚡ (et débloque une <strong>MasterBall</strong> au Niv. 10 ou après 3 Boss !).
+        </div>
+      </div>
+    `);
+  }
+
+  function executeMewtwoRaidAttack() {
+    if ((state.rpg.raidCharges || 0) <= 0) {
+      showToast('Plus de charges ⚡ ! Termine une séance pour recharger ton énergie de Raid.', 'warning');
+      return;
+    }
+    const mw = state.rpg.mewtwo;
+    if (mw.hp <= 0) return;
+
+    state.rpg.raidCharges -= 1;
+    const hit = calcMewtwoRaidStrike();
+    mw.hp = Math.max(0, mw.hp - hit.dmg);
+    let bonusMsg = '';
+    if (mw.hp === 0) {
+      state.rpg.balls.hyper += 1;
+      bonusMsg = ' · Barrière BRISÉE ! (+1 HyperBall bonus !)';
+    }
+    ui.raidLog = `${hit.isCrit ? '💥 CRITIQUE ! ' : '⚔️ '}${hit.attackerName} lance ${hit.skillName} : -${fmtNum(hit.dmg)} PV !${bonusMsg}`;
+    persist();
+    playSound(hit.isCrit || mw.hp === 0 ? 'crit' : 'hit');
+    spawnDamagePop(`${hit.isCrit ? '💥 CRIT ' : '⚡ '}-${fmtNum(hit.dmg)} PV`, hit.isCrit);
+
+    const sprite = document.getElementById('raid-mewtwo-sprite');
+    const arena = document.getElementById('raid-arena-box');
+    if (sprite) sprite.classList.add('boss-shake');
+    if (arena) {
+      const fx = document.createElement('div');
+      fx.className = 'raid-slash-fx';
+      fx.textContent = hit.isCrit ? '💥' : '⚡';
+      arena.appendChild(fx);
+      setTimeout(() => fx.remove(), 500);
+    }
+    render();
+    setTimeout(() => openMewtwoRaidModal(), 340);
   }
 
   function openAddGoalModal() {
@@ -2829,7 +3503,7 @@
     else if (ui.tab === 'library') body = renderLibraryTab();
     else if (ui.tab === 'progress') body = renderProgressTab();
 
-    root.innerHTML = renderHeader() + `<main>${body}</main>`;
+    root.innerHTML = renderHeader() + `<main class="view-enter">${body}</main>`;
     if (state.activeWorkout && ui.tab === 'workout') ensureElapsedTicker();
   }
 
@@ -2844,6 +3518,25 @@
     else if (a === 'close-modal') closeModal();
     else if (a === 'open-settings') openSettingsModal();
     else if (a === 'open-companion-modal') openCompanionModal();
+    else if (a === 'open-wild-hunt') openCaptureModal(pickWildEncounter(), false);
+    else if (a === 'start-capture-species') openCaptureModal(t.dataset.id, false);
+    else if (a === 'start-capture-mewtwo') openCaptureModal('mewtwo', true);
+    else if (a === 'throw-ball') executeBallThrow(t.dataset.ball);
+    else if (a === 'equip-species') {
+      const sid = t.dataset.id;
+      if (COMPANION_SPECIES[sid] && state.rpg.captured.includes(sid)) {
+        state.rpg.species = sid;
+        persist(); closeModal(); render(); playSound('crit');
+        showToast(`★ ${COMPANION_SPECIES[sid].stages[0].name} équipé comme Compagnon Actif !`, 'success');
+      }
+    }
+    else if (a === 'open-mewtwo-raid') { ui.raidLog = ''; openMewtwoRaidModal(); }
+    else if (a === 'raid-attack-mewtwo') executeMewtwoRaidAttack();
+    else if (a === 'raid-reset-mewtwo') {
+      state.rpg.mewtwo.hp = state.rpg.mewtwo.maxHp;
+      ui.raidLog = '🟣 Mewtwo a régénéré sa Barrière Psychique (10 000 PV) !';
+      persist(); render(); openMewtwoRaidModal();
+    }
     else if (a === 'open-chapter-lore') openChapterLoreModal(Number(t.dataset.idx));
     else if (a === 'open-ranked-modal') openRankedLadderModal();
     else if (a === 'open-add-goal') openAddGoalModal();
@@ -2993,7 +3686,7 @@
           const p = JSON.parse(r.result);
           if (p && Array.isArray(p.equipment) && Array.isArray(p.exercises)) {
             state = p;
-            if (!state.rpg) state.rpg = { species: 'pyrox', companionNickname: '' };
+            ensureRpgDefaults(state);
             if (!state.goals) state.goals = createDefaultGoals();
             if (!state.progressPhotos) state.progressPhotos = [];
             if (!state.settings) state.settings = {};
