@@ -602,78 +602,34 @@
   function renderStanleySVG(level = 1, sizePx = 68) {
     const elite = level >= 18;
     const legend = level >= 35;
+    const border = legend ? '#dc2626' : (elite ? '#f97316' : 'rgba(249,115,22,0.55)');
     return `
-      <svg viewBox="0 0 120 120" width="${sizePx}" height="${sizePx}" role="img" aria-label="Stanley le Malinois">
-        <defs>
-          <radialGradient id="st_bg_${sizePx}" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="${legend ? '#dc2626' : '#f97316'}" stop-opacity="${elite ? '0.32' : '0.14'}"/>
-            <stop offset="100%" stop-color="#09090b" stop-opacity="0"/>
-          </radialGradient>
-        </defs>
-        <circle cx="60" cy="60" r="56" fill="url(#st_bg_${sizePx})"/>
-        <!-- Sharp Malinois ears -->
-        <polygon points="36,48 27,14 52,36" fill="#9a5b20" stroke="#09090b" stroke-width="2.6" stroke-linejoin="round"/>
-        <polygon points="84,48 93,14 68,36" fill="#9a5b20" stroke="#09090b" stroke-width="2.6" stroke-linejoin="round"/>
-        <polygon points="34,42 30,22 46,36" fill="#18181b"/>
-        <polygon points="86,42 90,22 74,36" fill="#18181b"/>
-        <!-- Neck & Fur -->
-        <path d="M32,84 L38,108 L82,108 L88,84 Z" fill="#b46927" stroke="#09090b" stroke-width="2.5"/>
-        <!-- Malinois Head (Fawn + Black Mask) -->
-        <path d="M33,50 L44,34 L76,34 L87,50 L82,78 L60,92 L38,78 Z" fill="#c2742d" stroke="#09090b" stroke-width="2.6" stroke-linejoin="round"/>
-        <!-- Signature Black Malinois Mask -->
-        <path d="M40,54 L60,46 L80,54 L76,78 L60,91 L44,78 Z" fill="#18181b"/>
-        <!-- Fierce Manga Eyes -->
-        <polygon points="43,53 54,56 46,60" fill="${legend ? '#f97316' : '#facc15'}" stroke="#09090b" stroke-width="1.2"/>
-        <polygon points="77,53 66,56 74,60" fill="${legend ? '#f97316' : '#facc15'}" stroke="#09090b" stroke-width="1.2"/>
-        <!-- Snout & Fangs -->
-        <polygon points="54,67 66,67 60,74" fill="#09090b"/>
-        <path d="M48,79 Q60,86 72,79" fill="none" stroke="#f8fafc" stroke-width="2" stroke-linecap="round"/>
-        <polygon points="51,79 54,84 56,80" fill="#f8fafc"/>
-        <polygon points="69,79 66,84 64,80" fill="#f8fafc"/>
-        <!-- War Collar -->
-        <path d="M34,88 Q60,98 86,88 L88,97 Q60,107 32,97 Z" fill="${elite ? '#7f1d1d' : '#27272a'}" stroke="#09090b" stroke-width="2"/>
-        <circle cx="60" cy="97" r="4" fill="${elite ? '#facc15' : '#94a3b8'}" stroke="#09090b" stroke-width="1.3"/>
-      </svg>
+      <div class="shrink-0" style="width:${sizePx}px;height:${sizePx}px;border-radius:12px;overflow:hidden;border:2px solid ${border};box-shadow:0 4px 14px rgba(0,0,0,0.55);background:#09090b;">
+        <img src="./assets/stanley.jpg?v=13" alt="Stanley le Malinois" style="width:100%;height:100%;object-fit:cover;display:block;" loading="lazy" />
+      </div>
     `;
   }
 
   function renderLoupSVG(level = 1, sizePx = 68) {
     const elite = level >= 18;
     const legend = level >= 35;
+    const border = legend ? '#f59e0b' : (elite ? '#cbd5e1' : 'rgba(148,163,184,0.45)');
     return `
-      <svg viewBox="0 0 120 120" width="${sizePx}" height="${sizePx}" role="img" aria-label="Loup l'étalon noir">
-        <defs>
-          <radialGradient id="lp_bg_${sizePx}" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="${legend ? '#f59e0b' : '#64748b'}" stop-opacity="${elite ? '0.32' : '0.16'}"/>
-            <stop offset="100%" stop-color="#09090b" stop-opacity="0"/>
-          </radialGradient>
-        </defs>
-        <circle cx="60" cy="60" r="56" fill="url(#lp_bg_${sizePx})"/>
-        <!-- Flowing Black Mane -->
-        <path d="M56,22 C78,24 94,42 96,72 C88,66 84,78 88,96 L64,96 Z" fill="#09090b" stroke="${legend ? '#f97316' : '#334155'}" stroke-width="1.8"/>
-        <!-- Majestic Full Black Stallion Neck & Head -->
-        <path d="M40,108 L46,66 L26,74 L20,62 L38,40 L48,22 L56,30 L64,18 L68,36 L82,58 L78,108 Z" fill="#111827" stroke="#020617" stroke-width="2.6" stroke-linejoin="round"/>
-        <!-- Manga Rim Highlights on Black Coat -->
-        <path d="M48,27 L41,44 L26,62" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round"/>
-        <path d="M62,48 Q70,68 68,94" fill="none" stroke="#334155" stroke-width="2" stroke-linecap="round"/>
-        <!-- Intense Stallion Eye -->
-        <polygon points="44,47 54,45 50,52" fill="${legend ? '#f97316' : '#facc15'}" stroke="#020617" stroke-width="1.2"/>
-        <!-- Outlaw / Spartan Bridle -->
-        <path d="M25,64 L54,54 L66,68" fill="none" stroke="${elite ? '#d97706' : '#78350f'}" stroke-width="2.6" stroke-linecap="round"/>
-        <circle cx="54" cy="54" r="3.2" fill="${elite ? '#facc15' : '#94a3b8'}" stroke="#09090b" stroke-width="1"/>
-      </svg>
+      <div class="shrink-0" style="width:${sizePx}px;height:${sizePx}px;border-radius:12px;overflow:hidden;border:2px solid ${border};box-shadow:0 4px 14px rgba(0,0,0,0.55);background:#09090b;">
+        <img src="./assets/loup.jpg?v=13" alt="Loup l’étalon noir" style="width:100%;height:100%;object-fit:cover;display:block;" loading="lazy" />
+      </div>
     `;
   }
 
   // ============================================================
-  // GUERRIER MANGA-SEINEN (BERSERK × KRATOS × ARTHUR MORGAN)
+  // GUERRIER MANGA-SEINEN (BERSERK × KRATOS × ARTHUR MORGAN) — 5 PALIERS HD
   // ============================================================
   const WARRIOR_TIERS = [
-    { minLvl: 1,  title: 'Errant des Cendres',     quote: '« Un homme ne vaut que par ce qu’il soulève quand personne ne regarde. »', color: '#94a3b8', aura: 'none' },
-    { minLvl: 12, title: 'Forgeron de Guerre',     quote: '« La douleur passe. Les cicatrices et le muscle restent. »', color: '#f97316', aura: 'ember' },
-    { minLvl: 28, title: 'Briseur de Fer',         quote: '« Chaque plaque ajoutée forge une armure de chair et de volonté. »', color: '#ef4444', aura: 'crimson' },
-    { minLvl: 48, title: 'Seigneur Spartiate',     quote: '« Ne prie pas pour des charges légères. Prie pour des épaules plus larges. »', color: '#f59e0b', aura: 'spartan' },
-    { minLvl: 70, title: 'Dieu de la Fonte',       quote: '« Le fer plie. Les colosses tombent. Seule ta discipline demeure. »', color: '#fbbf24', aura: 'god' }
+    { stage: 1, minLvl: 1,  img: './assets/warrior-1.jpg?v=13', title: 'Errant des Cendres',     quote: '« Un homme ne vaut que par ce qu’il soulève quand personne ne regarde. »', color: '#94a3b8' },
+    { stage: 2, minLvl: 12, img: './assets/warrior-2.jpg?v=13', title: 'Forgeron de Guerre',     quote: '« La douleur passe. Les cicatrices et le muscle restent. »', color: '#f97316' },
+    { stage: 3, minLvl: 28, img: './assets/warrior-3.jpg?v=13', title: 'Briseur de Fer',         quote: '« Chaque plaque ajoutée forge une armure de chair et de volonté. »', color: '#ef4444' },
+    { stage: 4, minLvl: 48, img: './assets/warrior-4.jpg?v=13', title: 'Seigneur Spartiate',     quote: '« Ne prie pas pour des charges légères. Prie pour des épaules plus larges. »', color: '#f59e0b' },
+    { stage: 5, minLvl: 70, img: './assets/warrior-5.jpg?v=13', title: 'Dieu de la Fonte',       quote: '« Le fer plie. Les colosses tombent. Seule ta discipline demeure. »', color: '#fbbf24' }
   ];
 
   function getWarriorTier(level) {
@@ -682,148 +638,14 @@
     return cur;
   }
 
-  function renderWarriorSVG(stats, level = 1, sizePx = 160) {
-    const s = stats || { ATK: 10, DEF: 10, CORE: 10, VIT: 10, TEC: 10 };
+  function renderWarriorSVG(stats, level = 1, sizePx = 148) {
     const tier = getWarriorTier(level);
-    // Real 1-year morphological muscle scaling (10 -> 90+)
-    const pecF  = Math.min(1, Math.max(0, (s.ATK  - 10) / 78));
-    const backF = Math.min(1, Math.max(0, (s.DEF  - 10) / 78));
-    const absF  = Math.min(1, Math.max(0, (s.CORE - 10) / 78));
-    const legF  = Math.min(1, Math.max(0, (s.VIT  - 10) / 78));
-    const armF  = Math.min(1, Math.max(0, (s.TEC  - 10) / 78));
-
-    const shoulderHalf = 27 + backF * 20 + pecF * 7;   // 27..54 dramatic V-taper
-    const trapLift     = 3 + backF * 11;               // traps rise toward ears
-    const chestHalf    = 21 + pecF * 16 + backF * 6;   // massive chest spread
-    const waistHalf    = 16 + absF * 3.5;              // razor V-taper waist
-    const deltR        = 7 + armF * 9;                 // manga cannonball delts
-    const armW         = 8.5 + armF * 9;               // thick forearm & bicep
-    const thighW       = 11 + legF * 9;                // powerful quads
-    const pecShade     = (0.30 + pecF * 0.65).toFixed(2);
-    const absShade     = (0.20 + absF * 0.78).toFixed(2);
-    const hasTattoo    = level >= 6;
-    const hasBracers   = level >= 18;
-    const hasPauldron  = level >= 32;
-    const hasAxe       = level >= 42;
-    const hasGodAura   = level >= 65;
-
-    const u = `ms_${Math.round(level)}_${Math.round(s.ATK)}_${sizePx}`;
+    const h = Math.round(sizePx * 1.32);
     return `
-      <svg viewBox="0 0 200 230" width="${sizePx}" height="${Math.round(sizePx * 1.15)}" role="img" aria-label="Guerrier ${esc(tier.title)}">
-        <defs>
-          <radialGradient id="aura_${u}" cx="50%" cy="44%" r="54%">
-            <stop offset="0%" stop-color="${tier.color}" stop-opacity="${hasGodAura ? '0.46' : (level >= 12 ? '0.26' : '0.12')}"/>
-            <stop offset="100%" stop-color="#09090b" stop-opacity="0"/>
-          </radialGradient>
-          <linearGradient id="skin_${u}" x1="15%" y1="0%" x2="85%" y2="100%">
-            <stop offset="0%" stop-color="#ebd0bc"/>
-            <stop offset="52%" stop-color="#c99573"/>
-            <stop offset="100%" stop-color="#7c4a30"/>
-          </linearGradient>
-          <linearGradient id="steel_${u}" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#cbd5e1"/>
-            <stop offset="50%" stop-color="#475569"/>
-            <stop offset="100%" stop-color="#0f172a"/>
-          </linearGradient>
-        </defs>
-
-        <!-- Seinen Manga Speed / Ember Aura -->
-        <circle cx="100" cy="106" r="90" fill="url(#aura_${u})"/>
-        ${level >= 15 ? `
-          <g stroke="${tier.color}" stroke-width="1.4" opacity="0.38" stroke-linecap="round">
-            <line x1="22" y1="36" x2="36" y2="52"/><line x1="178" y1="36" x2="164" y2="52"/>
-            <line x1="16" y1="112" x2="30" y2="112"/><line x1="184" y1="112" x2="170" y2="112"/>
-            <line x1="28" y1="182" x2="40" y2="168"/><line x1="172" y1="182" x2="160" y2="168"/>
-          </g>
-        ` : ''}
-        ${hasGodAura ? `<circle cx="100" cy="106" r="80" fill="none" stroke="${tier.color}" stroke-width="1.8" stroke-dasharray="10 6" opacity="0.65"/>` : ''}
-
-        <!-- Back Leviathan Forge Axe (Seinen Ink) -->
-        ${hasAxe ? `
-          <g>
-            <line x1="156" y1="22" x2="54" y2="168" stroke="#451a03" stroke-width="6.5" stroke-linecap="round"/>
-            <line x1="156" y1="22" x2="54" y2="168" stroke="#09090b" stroke-width="2" stroke-linecap="round"/>
-            <path d="M148,14 C174,14 184,34 176,58 C164,48 152,48 142,52 Z" fill="url(#steel_${u})" stroke="#09090b" stroke-width="2.4" stroke-linejoin="round"/>
-            <path d="M172,22 C178,34 178,44 174,54" stroke="#f97316" stroke-width="2.4" fill="none"/>
-          </g>
-        ` : ''}
-
-        <!-- Outlaw Leather Cloak / Cape (Arthur Morgan × Spartan) -->
-        <path d="M${100 - shoulderHalf - 2},68 L${100 - shoulderHalf - 14},196 L${100 + shoulderHalf + 14},196 L${100 + shoulderHalf + 2},68 Z" fill="#18181b" stroke="#09090b" stroke-width="2.2" opacity="0.88"/>
-
-        <!-- Legs / Quads (scales with VIT) -->
-        <path d="M${100 - waistHalf},146 L${100 - waistHalf - thighW * 0.55},216 L${100 - 4},216 L${100 - 3},156 Z" fill="#1e293b" stroke="#09090b" stroke-width="2.4" stroke-linejoin="round"/>
-        <path d="M${100 + waistHalf},146 L${100 + waistHalf + thighW * 0.55},216 L${100 + 4},216 L${100 + 3},156 Z" fill="#1e293b" stroke="#09090b" stroke-width="2.4" stroke-linejoin="round"/>
-        <path d="M${100 - waistHalf + 3},158 Q${100 - waistHalf - 3},182 ${100 - 9},206" stroke="#64748b" stroke-width="${(1.8 + legF * 3.2).toFixed(1)}" fill="none" stroke-linecap="round" opacity="0.65"/>
-        <path d="M${100 + waistHalf - 3},158 Q${100 + waistHalf + 3},182 ${100 + 9},206" stroke="#64748b" stroke-width="${(1.8 + legF * 3.2).toFixed(1)}" fill="none" stroke-linecap="round" opacity="0.65"/>
-
-        <!-- Torso & V-Taper Lats (scales with DEF / Dos) -->
-        <path d="M${100 - shoulderHalf},68 Q${100 - chestHalf - 7},100 ${100 - waistHalf},138 L${100 + waistHalf},138 Q${100 + chestHalf + 7},100 ${100 + shoulderHalf},68 Z" fill="url(#skin_${u})" stroke="#09090b" stroke-width="2.6" stroke-linejoin="round"/>
-        <!-- Hard Manga Side Shadow (Cel-Shading) -->
-        <path d="M${100 + chestHalf * 0.45},72 Q${100 + chestHalf + 4},102 ${100 + waistHalf},138 L${100 + waistHalf - 6},138 Q${100 + chestHalf * 0.7},104 ${100 + chestHalf * 0.35},74 Z" fill="#09090b" opacity="0.24"/>
-
-        <!-- Trapezius (scales with DEF / Dos) -->
-        <path d="M85,54 Q100,${49 - trapLift * 0.55} 115,54 L${100 + shoulderHalf * 0.9},70 L${100 - shoulderHalf * 0.9},70 Z" fill="url(#skin_${u})" stroke="#09090b" stroke-width="2.4" stroke-linejoin="round"/>
-
-        <!-- Manga Cannonball Deltoids & Arms (scales with TEC) -->
-        <ellipse cx="${100 - shoulderHalf}" cy="75" rx="${deltR.toFixed(1)}" ry="${(deltR * 1.06).toFixed(1)}" fill="url(#skin_${u})" stroke="#09090b" stroke-width="2.5"/>
-        <ellipse cx="${100 + shoulderHalf}" cy="75" rx="${deltR.toFixed(1)}" ry="${(deltR * 1.06).toFixed(1)}" fill="url(#skin_${u})" stroke="#09090b" stroke-width="2.5"/>
-        <rect x="${(100 - shoulderHalf - armW * 0.62).toFixed(1)}" y="79" width="${armW.toFixed(1)}" height="58" rx="${(armW * 0.42).toFixed(1)}" fill="url(#skin_${u})" stroke="#09090b" stroke-width="2.5"/>
-        <rect x="${(100 + shoulderHalf - armW * 0.38).toFixed(1)}" y="79" width="${armW.toFixed(1)}" height="58" rx="${(armW * 0.42).toFixed(1)}" fill="url(#skin_${u})" stroke="#09090b" stroke-width="2.5"/>
-
-        <!-- Runic Forge Bracers -->
-        ${hasBracers ? `
-          <rect x="${(100 - shoulderHalf - armW * 0.68).toFixed(1)}" y="114" width="${(armW * 1.12).toFixed(1)}" height="20" rx="4" fill="url(#steel_${u})" stroke="#09090b" stroke-width="2"/>
-          <rect x="${(100 + shoulderHalf - armW * 0.44).toFixed(1)}" y="114" width="${(armW * 1.12).toFixed(1)}" height="20" rx="4" fill="url(#steel_${u})" stroke="#09090b" stroke-width="2"/>
-          <line x1="${(100 - shoulderHalf - armW * 0.5).toFixed(1)}" y1="124" x2="${(100 - shoulderHalf + armW * 0.2).toFixed(1)}" y2="124" stroke="${tier.color}" stroke-width="2"/>
-          <line x1="${(100 + shoulderHalf - armW * 0.2).toFixed(1)}" y1="124" x2="${(100 + shoulderHalf + armW * 0.5).toFixed(1)}" y2="124" stroke="${tier.color}" stroke-width="2"/>
-        ` : ''}
-
-        <!-- Sculpted Manga Pectorals (scales with ATK / Pecs) -->
-        <path d="M100,76 L${100 - chestHalf * 0.88},79 Q${100 - chestHalf * 0.85},98 ${100 - 2},96 Z" fill="#9c6142" opacity="${pecShade}" stroke="#09090b" stroke-width="${(1.6 + pecF * 1.2).toFixed(1)}" stroke-linejoin="round"/>
-        <path d="M100,76 L${100 + chestHalf * 0.88},79 Q${100 + chestHalf * 0.85},98 ${100 + 2},96 Z" fill="#9c6142" opacity="${pecShade}" stroke="#09090b" stroke-width="${(1.6 + pecF * 1.2).toFixed(1)}" stroke-linejoin="round"/>
-        <line x1="100" y1="76" x2="100" y2="96" stroke="#09090b" stroke-width="2"/>
-
-        <!-- Kratos Crimson War Paint Tattoo -->
-        ${hasTattoo ? `
-          <path d="M${100 - shoulderHalf * 0.86},70 C${100 - chestHalf * 0.45},80 ${100 - chestHalf * 0.2},98 ${100 - waistHalf * 0.52},136" stroke="#dc2626" stroke-width="${(5 + pecF * 3).toFixed(1)}" fill="none" stroke-linecap="round" opacity="0.92"/>
-        ` : ''}
-
-        <!-- Seinen 6-Pack Abs (scales with CORE / Abdos) -->
-        <g opacity="${absShade}" stroke="#09090b" stroke-width="1.6" fill="#8f5639">
-          <rect x="90" y="101" width="8.5" height="8" rx="2"/>
-          <rect x="101.5" y="101" width="8.5" height="8" rx="2"/>
-          <rect x="90" y="112" width="8.5" height="8" rx="2"/>
-          <rect x="101.5" y="112" width="8.5" height="8" rx="2"/>
-          <rect x="91" y="123" width="7.5" height="7.5" rx="2"/>
-          <rect x="101.5" y="123" width="7.5" height="7.5" rx="2"/>
-        </g>
-
-        <!-- Outlaw War Belt & Buckle -->
-        <rect x="${100 - waistHalf - 2}" y="135" width="${(waistHalf + 2) * 2}" height="15" rx="3" fill="#27272a" stroke="#09090b" stroke-width="2.2"/>
-        <rect x="92" y="136" width="16" height="13" rx="2" fill="${tier.color}" stroke="#09090b" stroke-width="1.8"/>
-
-        <!-- Spartan Shoulder Pauldron (level >= 32) -->
-        ${hasPauldron ? `
-          <path d="M${100 + shoulderHalf - 12},60 Q${100 + shoulderHalf + 15},62 ${100 + shoulderHalf + 14},83 L${100 + shoulderHalf - 9},80 Z" fill="url(#steel_${u})" stroke="#09090b" stroke-width="2.3"/>
-          <path d="M${100 + shoulderHalf - 8},67 L${100 + shoulderHalf + 9},71" stroke="${tier.color}" stroke-width="2.2"/>
-        ` : ''}
-
-        <!-- Seinen Manga Head: Fierce Kratos × Arthur Morgan -->
-        <rect x="92" y="45" width="16" height="14" rx="4" fill="url(#skin_${u})" stroke="#09090b" stroke-width="2"/>
-        <path d="M84,28 L90,17 L110,17 L116,28 L115,44 L100,56 L85,44 Z" fill="url(#skin_${u})" stroke="#09090b" stroke-width="2.4" stroke-linejoin="round"/>
-        <!-- Sharp Seinen Hair -->
-        <path d="M83,29 L86,14 L96,17 L102,12 L110,16 L117,29 Q108,21 100,22 Q92,21 83,29 Z" fill="#18181b" stroke="#09090b" stroke-width="1.8"/>
-        <!-- Intense Manga Brows & Eyes -->
-        <path d="M88,31 L97,34" stroke="#09090b" stroke-width="2.8" stroke-linecap="round"/>
-        <path d="M112,31 L103,34" stroke="#09090b" stroke-width="2.8" stroke-linecap="round"/>
-        <polygon points="89,35 96,36 92,38" fill="${hasGodAura ? '#facc15' : '#f8fafc'}" stroke="#09090b" stroke-width="1"/>
-        <polygon points="111,35 104,36 108,38" fill="${hasGodAura ? '#facc15' : '#f8fafc'}" stroke="#09090b" stroke-width="1"/>
-        <!-- Crimson Kratos Eye Scar -->
-        <path d="M107,23 L106,42" stroke="#dc2626" stroke-width="2.2" stroke-linecap="round"/>
-        <!-- Thick Sculpted Beard (Kratos × Arthur) -->
-        <path d="M84,38 L88,54 L100,60 L112,54 L116,38 Q109,45 100,45 Q91,45 84,38 Z" fill="#18181b" stroke="#09090b" stroke-width="1.8" stroke-linejoin="round"/>
-      </svg>
+      <div class="shrink-0" style="width:${sizePx}px;height:${h}px;border-radius:14px;overflow:hidden;border:2px solid ${tier.color};box-shadow:0 8px 24px rgba(0,0,0,0.65), 0 0 18px ${tier.color}33;background:#09090b;position:relative;">
+        <img src="${tier.img}" alt="Guerrier ${esc(tier.title)}" style="width:100%;height:100%;object-fit:cover;object-position:top center;display:block;" />
+        <span style="position:absolute;bottom:6px;left:6px;background:rgba(9,9,11,0.84);color:${tier.color};font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;border:1px solid ${tier.color}66;">STADE ${tier.stage}/5</span>
+      </div>
     `;
   }
 
@@ -1968,9 +1790,32 @@
     return total;
   }
 
+  const INTERMEDIATE_ENEMIES = [
+    ['Éclaireur de Carrière', 'Briseur d’Enclume', 'Garde de Granit'],
+    ['Corsaire des Eaux Noires', 'Harponneur du Givre', 'Garde du Maelström'],
+    ['Guetteur d’Orage', 'Porteur de Foudre', 'Sentinelle d’Acier'],
+    ['Traqueur des Ronces', 'Faucheur de Cendre', 'Champion de la Forêt'],
+    ['Ombre du Cimetière', 'Rôdeur d’Obsidienne', 'Exécuteur du Linceul'],
+    ['Forgeron de Lave', 'Brute de la Caldeira', 'Garde du Brasier'],
+    ['Chasseur des Cimes', 'Chevalier Draconique', 'Héraut du Wyrm'],
+    ['Vétéran du Panthéon', 'Seigneur de Cendre', 'Garde Prétorien de Fer']
+  ];
+
+  function getActStages(ch, actIdx) {
+    const bossHp = Math.round(ch.hp * 4.2);
+    const names = INTERMEDIATE_ENEMIES[actIdx] || ['Avant-poste', 'Lieutenant', 'Garde d’Élite'];
+    return [
+      { stageNum: 1, name: names[0], role: 'Avant-poste · Combat 1/4', icon: '🗡️', hp: Math.round(bossHp * 0.28), isBoss: false, rewardXP: 80 },
+      { stageNum: 2, name: names[1], role: 'Lieutenant · Combat 2/4',  icon: '🪓', hp: Math.round(bossHp * 0.40), isBoss: false, rewardXP: 110 },
+      { stageNum: 3, name: names[2], role: 'Garde d’Élite · Combat 3/4', icon: '🛡️', hp: Math.round(bossHp * 0.55), isBoss: false, rewardXP: 150 },
+      { stageNum: 4, name: ch.bossName, role: `COLOSSE FINAL · ${ch.actLabel}`, icon: ch.bossIcon, hp: bossHp, isBoss: true, rewardXP: ch.rewardXP }
+    ];
+  }
+
   function getCampaignProgress() {
     let totalDmg = 0;
-    let defeatedCount = 0;
+    let defeatedCount = 0;      // Full Acts (Bosses) defeated
+    let stageIdxInAct = 0;      // 0..2 = intermediate fights, 3 = Act Boss
     let bossBonusXP = 0;
     let remaining = 0;
     const unlockedRelics = [];
@@ -1980,29 +1825,56 @@
     if (state.activeWorkout) allSessions.push(state.activeWorkout);
 
     for (const wk of allSessions) {
-      const curBossTypes = STORY_CHAPTERS[Math.min(STORY_CHAPTERS.length - 1, defeatedCount)]?.bossTypes || null;
-      const wkDmg = calcWorkoutBossDamage(wk, unlockedRelics, curBossTypes);
+      const wkDmg = calcWorkoutBossDamage(wk, unlockedRelics, null);
       totalDmg += wkDmg;
       remaining += wkDmg;
-      while (defeatedCount < STORY_CHAPTERS.length && remaining >= STORY_CHAPTERS[defeatedCount].hp) {
+      while (defeatedCount < STORY_CHAPTERS.length) {
         const ch = STORY_CHAPTERS[defeatedCount];
-        remaining -= ch.hp;
-        bossBonusXP += ch.rewardXP;
-        unlockedRelics.push(ch.relic);
-        unlockedBadges.push(ch.badge);
-        defeatedCount++;
+        const stages = getActStages(ch, defeatedCount);
+        const curStage = stages[stageIdxInAct];
+        if (remaining >= curStage.hp) {
+          remaining -= curStage.hp;
+          bossBonusXP += curStage.rewardXP;
+          if (curStage.isBoss) {
+            unlockedRelics.push(ch.relic);
+            unlockedBadges.push(ch.badge);
+            defeatedCount++;
+            stageIdxInAct = 0;
+          } else {
+            stageIdxInAct++;
+          }
+        } else {
+          break;
+        }
       }
     }
 
     const allCleared = defeatedCount >= STORY_CHAPTERS.length;
     const currentIdx = Math.min(STORY_CHAPTERS.length - 1, defeatedCount);
     const chapter = STORY_CHAPTERS[currentIdx];
-    const bossHpLeft = allCleared ? 0 : Math.max(0, chapter.hp - remaining);
-    const bossHpPct = allCleared ? 0 : Math.round((bossHpLeft / chapter.hp) * 100);
-    const isEnraged = !allCleared && bossHpPct <= 40;
-    const activeTaunt = allCleared ? chapter.victoryText : (isEnraged ? chapter.tauntEnraged : chapter.tauntP1);
+    const stages = getActStages(chapter, currentIdx);
+    const currentEnemy = allCleared ? stages[3] : stages[stageIdxInAct];
+    const bossHpLeft = allCleared ? 0 : Math.max(0, currentEnemy.hp - remaining);
+    const bossHpPct = allCleared ? 0 : Math.round((bossHpLeft / Math.max(1, currentEnemy.hp)) * 100);
+    const isEnraged = !allCleared && bossHpPct <= 35;
+    const isBossStage = allCleared || currentEnemy.isBoss;
+    const activeTaunt = allCleared
+      ? chapter.victoryText
+      : !isBossStage
+      ? `« Tu n’atteindras jamais ${chapter.bossName.split(',')[0]} ! Passe-moi sur le corps d’abord ! »`
+      : (isEnraged ? chapter.tauntEnraged : chapter.tauntP1);
 
-    return { totalDmg, chapter, currentIdx, defeatedCount, bossHpLeft, bossHpPct, isEnraged, activeTaunt, allCleared, bossBonusXP, unlockedRelics, unlockedBadges };
+    const actStages = stages.map((st, i) => ({
+      ...st,
+      status: allCleared || i < stageIdxInAct ? 'done' : (i === stageIdxInAct ? 'active' : 'locked')
+    }));
+
+    return {
+      totalDmg, chapter, currentIdx, defeatedCount,
+      stageIdxInAct, currentEnemy, isBossStage, actStages,
+      bossHpLeft, bossHpPct, isEnraged, activeTaunt,
+      allCleared, bossBonusXP, unlockedRelics, unlockedBadges
+    };
   }
 
   function getGoalCurrentValue(goal) {
@@ -2017,8 +1889,6 @@
   function computeTotalXP() {
     const camp = getCampaignProgress();
     let xpMult = camp.unlockedRelics.some(r => r.type === 'xp') ? 1.10 : 1.0;
-    const activePoke = getPoke(state.rpg?.activeId || 4);
-    if (activePoke.rarity === 'legendaire') xpMult += 0.15;
     let sessionXP = 0;
     for (const wk of state.workouts) {
       if (typeof wk.xpEarned === 'number') sessionXP += wk.xpEarned;
@@ -2970,34 +2840,65 @@
             </div>
           </div>
 
-          <!-- COLOSSE DE LA CAMPAGNE (GOD OF WAR × RDR2) -->
+          <!-- COLOSSE & ÉTAPES DE L'ACTE (GOD OF WAR × RDR2) -->
           <div class="surface-card p-4 flex flex-col justify-between gap-3 ${camp.isEnraged ? 'boss-enraged-box' : ''}">
             <div class="stack-2-5">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1-5 flex-wrap">
                   <span class="badge badge-primary">${esc(camp.chapter.actLabel)}</span>
+                  ${camp.allCleared
+                    ? `<span class="badge badge-success">👑 CAMPAGNE VAINCUE</span>`
+                    : camp.isBossStage
+                    ? `<span class="badge badge-error">👑 COLOSSE FINAL</span>`
+                    : `<span class="badge" style="background:rgba(245,158,11,0.16);color:#f59e0b;border:1px solid rgba(245,158,11,0.35);">⚔️ COMBAT ${camp.stageIdxInAct + 1}/3 AVANT BOSS</span>`}
                   ${camp.isEnraged ? `<span class="badge badge-error">🔴 FUREUR</span>` : ''}
                 </div>
                 <button data-action="open-chapter-lore" data-idx="${camp.currentIdx}" class="text-link text-xs">📖 Carnet de Fer</button>
               </div>
 
+              <!-- 4-STAGE ACT TRACKER (3 INTERMÉDIAIRES → BOSS FINAL) -->
+              <div class="mt-1" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;">
+                ${camp.actStages.map((st, idx) => {
+                  const isDone = st.status === 'done';
+                  const isAct = st.status === 'active';
+                  const borderCol = isDone ? 'rgba(34,197,94,0.45)' : isAct ? (st.isBoss ? '#ef4444' : '#f59e0b') : 'rgba(255,255,255,0.08)';
+                  const bgCol = isDone ? 'rgba(34,197,94,0.10)' : isAct ? (st.isBoss ? 'rgba(239,68,68,0.14)' : 'rgba(245,158,11,0.14)') : 'rgba(255,255,255,0.02)';
+                  const statusMark = isDone ? '✓' : isAct ? '⚔️' : '🔒';
+                  const shortLbl = st.isBoss ? 'BOSS' : `Étape ${idx + 1}`;
+                  return `
+                    <div style="border:1px solid ${borderCol};background:${bgCol};border-radius:8px;padding:5px 4px;text-align:center;">
+                      <div style="font-size:13px;line-height:1.1;">${isDone ? '✅' : st.icon}</div>
+                      <div style="font-size:9.5px;font-weight:700;color:${isAct ? 'var(--foreground)' : 'var(--muted)'};margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${shortLbl}</div>
+                      <div style="font-size:9px;color:${isDone ? '#22c55e' : isAct ? '#f59e0b' : 'var(--muted)'};">${statusMark}</div>
+                    </div>`;
+                }).join('')}
+              </div>
+
               <div class="flex items-center gap-3 mt-1">
-                <div class="shrink-0">${renderBadgeSVG(camp.chapter.badge, camp.allCleared, 50)}</div>
+                <div class="shrink-0">
+                  ${camp.isBossStage
+                    ? renderBadgeSVG(camp.chapter.badge, camp.allCleared, 50)
+                    : `<div style="width:50px;height:50px;border-radius:12px;background:rgba(245,158,11,0.12);border:1.5px solid rgba(245,158,11,0.45);display:flex;align-items:center;justify-content:center;font-size:24px;">${camp.currentEnemy.icon}</div>`}
+                </div>
                 <div class="min-w-0">
-                  <h3 class="text-sm font-bold" style="margin:0;">${esc(camp.chapter.bossName)}</h3>
-                  <div class="text-xs muted">${esc(camp.chapter.title)} · ${esc(camp.chapter.relic.name)}</div>
+                  <h3 class="text-sm font-bold" style="margin:0;">${esc(camp.currentEnemy.name)}</h3>
+                  <div class="text-xs muted">${esc(camp.currentEnemy.role)} · ${esc(camp.chapter.title)}</div>
                 </div>
               </div>
 
               <div class="surface-subtle p-3 stack-2 mt-1">
                 <div class="flex justify-between text-xs tabular-nums">
-                  <span class="font-bold">PV DU COLOSSE</span>
-                  <strong>${camp.allCleared ? 'TERRASSÉ 👑' : `${fmtNum(camp.bossHpLeft)} / ${fmtNum(camp.chapter.hp)}`}</strong>
+                  <span class="font-bold">${camp.isBossStage ? 'PV DU COLOSSE' : 'PV DE LA CIBLE'}</span>
+                  <strong>${camp.allCleared ? 'TERRASSÉ 👑' : `${fmtNum(camp.bossHpLeft)} / ${fmtNum(camp.currentEnemy.hp)}`}</strong>
                 </div>
                 <div class="bar-track bar-track-lg bar-track-bg">
-                  <div class="bar-fill" style="width:${camp.bossHpPct}%;background:${camp.isEnraged ? 'var(--warning)' : 'var(--error)'};"></div>
+                  <div class="bar-fill" style="width:${camp.bossHpPct}%;background:${camp.isEnraged ? 'var(--warning)' : camp.isBossStage ? 'var(--error)' : '#f59e0b'};"></div>
                 </div>
-                <div class="text-xs muted">Relique : <strong style="color:var(--foreground);">${camp.chapter.relic.icon} ${esc(camp.chapter.relic.name)}</strong> (${esc(camp.chapter.relic.bonus)})</div>
+                <div class="text-xs muted">
+                  ${camp.isBossStage
+                    ? `Relique du Colosse : <strong style="color:var(--foreground);">${camp.chapter.relic.icon} ${esc(camp.chapter.relic.name)}</strong> (${esc(camp.chapter.relic.bonus)})`
+                    : `Abats les 3 gardes pour débloquer le Colosse : <strong style="color:var(--foreground);">${esc(camp.chapter.bossName.split(',')[0])}</strong>`}
+                </div>
               </div>
 
               <div class="journal-box text-xs">
@@ -3181,13 +3082,13 @@
           </div>
 
           <div class="surface-subtle px-3 py-2 flex items-center gap-2-5 ${ui.bossShake ? 'boss-shake' : ''} ${camp.isEnraged ? 'boss-enraged-box' : ''}">
-            <span class="text-lg shrink-0">${camp.chapter.bossIcon}</span>
+            <span class="text-lg shrink-0">${camp.currentEnemy.icon}</span>
             <div class="flex-1 min-w-0">
               <div class="flex justify-between text-xs mb-1 tabular-nums">
-                <span class="font-bold truncate">${esc(camp.chapter.bossName)} ${camp.isEnraged ? '🔴' : ''}</span>
+                <span class="font-bold truncate">${camp.isBossStage ? '👑 ' : `⚔️ ${camp.stageIdxInAct + 1}/3 · `}${esc(camp.currentEnemy.name)} ${camp.isEnraged ? '🔴' : ''}</span>
                 <span>${camp.allCleared ? 'VAINCU !' : `${fmtNum(camp.bossHpLeft)} PV`}</span>
               </div>
-              <div class="bar-track bar-track-sm bar-track-bg"><div class="bar-fill" style="width:${camp.bossHpPct}%;background:${camp.isEnraged ? 'var(--warning)' : 'var(--error)'};"></div></div>
+              <div class="bar-track bar-track-sm bar-track-bg"><div class="bar-fill" style="width:${camp.bossHpPct}%;background:${camp.isEnraged ? 'var(--warning)' : camp.isBossStage ? 'var(--error)' : '#f59e0b'};"></div></div>
             </div>
           </div>
 

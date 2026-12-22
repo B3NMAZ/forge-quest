@@ -1,4 +1,4 @@
-const CACHE_NAME = 'forge-quest-v12';
+const CACHE_NAME = 'forge-quest-v13';
 const ASSETS = [
   './',
   './index.html',
@@ -7,7 +7,14 @@ const ASSETS = [
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
-  './apple-touch-icon.png'
+  './apple-touch-icon.png',
+  './assets/warrior-1.jpg',
+  './assets/warrior-2.jpg',
+  './assets/warrior-3.jpg',
+  './assets/warrior-4.jpg',
+  './assets/warrior-5.jpg',
+  './assets/stanley.jpg',
+  './assets/loup.jpg'
 ];
 
 self.addEventListener('install', (event) => {
