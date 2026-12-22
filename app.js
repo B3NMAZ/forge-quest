@@ -212,92 +212,135 @@
   }
 
   // ============================================================
-  // EPIC 8-ACT SAGA: LES CHRONIQUES DE LA FORGE D'ACIER
+  // EPIC 8-ACT SAGA: LES CENDRES DE LA FORGE (GOD OF WAR × RDR2)
   // ============================================================
-  const SAGA_PROLOGUE = 'La Brume de l’Inertie a englouti le monde. Seuls ceux qui descendent dans la Forge d’Acier pour soulever le fer brut réveillent leur Titan intérieur. Huit Gardiens colossaux verrouillent les portes de ta métamorphose : chaque série validée les frappe, chaque record PR les brise.';
+  const SAGA_PROLOGUE = '« Les dieux ne donnent rien aux hommes qui supplient. Et le vent d’hiver n’a aucune pitié pour ceux qui restent au coin du feu. » — Dans cette vallée de fer et de cendres, huit Colosse-Gardiens verrouillent les huit Badges de la Forge. Choisis tes Pokémon selon leurs faiblesses, fais-les monter au combat série après série, et grave ton nom dans l’acier.';
 
   const STORY_CHAPTERS = [
     {
-      id: 'act_1', num: 1, actLabel: 'ACTE I', title: 'L’Éveil dans les Cendres',
-      bossName: 'KRAAG, Le Golem de Rouille', bossTitle: 'Sentinelle des Débutants', bossIcon: '🪨',
+      id: 'act_1', num: 1, actLabel: 'ACTE I', title: 'La Poussière et le Fer',
+      bossName: 'KRAAG, Le Golem de Carrière', bossTitle: 'Sentinelle de Roche · Badge #1', bossIcon: '🪨',
+      bossTypes: ['Roche', 'Sol'],
+      badge: { id: 'badge_1', name: 'Badge de la Carrière', color: '#a16207', glow: '#f59e0b', icon: '🪨' },
       hp: 12000, rewardXP: 250,
       relic: { id: 'rel_1', icon: '⚙️', name: 'Sceau de Fonte', bonus: '+5% dégâts globaux', type: 'all', mult: 0.05 },
-      lore: 'Les portes de ta salle grondent. KRAAG, un colosse d’acier oxydé, garde le premier seuil. Il se nourrit des séances annulées et des excuses de dernière minute.',
-      tauntP1: '« Encore un touriste qui croit que trois séances suffisent… tes bras vont trembler avant la fin de l’échauffement. »',
-      tauntEnraged: '« QUOI ?! Ma carapace se fissure… ARRÊTE DE CHARGER CETTE BARRE ! »',
-      victoryText: 'Dans un fracas métallique, KRAAG s’écroule en poussière de fonte. La rouille tombe de tes mains : la Forge vient de reconnaître un vrai combattant.'
+      journal: 'Carnet de Fer, Jour 1 — Le froid mord les jointures avant même la première barre. Un vieux sage m’a dit un jour qu’on ne devient pas un homme en fuyant la tempête. On serre les dents, on attache ses sangles, et on avance dans la boue avec son compagnon à ses côtés.',
+      lore: 'À l’entrée du canyon se dresse KRAAG, un géant taillé dans le granit et la rouille. Il broie ceux qui cherchent des raccourcis. Envoie un Pokémon Eau, Plante ou Combat pour fendre sa carapace.',
+      tauntP1: '« Encore un errant aux mains tendres… La poussière de cette vallée a déjà enterré plus fort que toi. Pose ta barre et rentre chez toi. »',
+      tauntEnraged: '« MA ROCHE SE FISSURE ?! TU FRAPPES COMME UN DIEU EN COLÈRE… ALORS VIENS M’ACHEVER ! »',
+      victoryText: 'KRAAG s’effondre dans un nuage de granit. Tu ramasses le Badge de la Carrière encore tiède dans la cendre. Le premier serment est tenu, partenaire.'
     },
     {
-      id: 'act_2', num: 2, actLabel: 'ACTE II', title: 'Les Portes de l’Enclume',
-      bossName: 'VEXAR, Le Bastion d’Obsidienne', bossTitle: 'Mur de Fer Indestructible', bossIcon: '🛡️',
+      id: 'act_2', num: 2, actLabel: 'ACTE II', title: 'Les Eaux Noires de l’Enclume',
+      bossName: 'VEXAR, La Chimère des Abysses', bossTitle: 'Terreur des Profondeurs · Badge #2', bossIcon: '🌊',
+      bossTypes: ['Eau', 'Glace'],
+      badge: { id: 'badge_2', name: 'Badge du Maelström', color: '#0ea5e9', glow: '#38bdf8', icon: '🌊' },
       hp: 28000, rewardXP: 400,
       relic: { id: 'rel_2', icon: '🛡️', name: 'Plastron Brisé', bonus: '+10% dégâts Pectoraux', type: 'Pectoraux', mult: 0.10 },
-      lore: 'Derrière le premier seuil se dresse VEXAR, un titan blindé dont le torse n’a jamais plié. Seule la surcharge progressive sur l’incliné Smith, les Dips et les poulies INSPIRE peut fendre son armure.',
-      tauntP1: '« Mon plastron a brisé mille épaules. Montre-moi si ton développé incliné est capable ne serait-ce que de me rayer. »',
-      tauntEnraged: '« Impossible ! Tes pecs encaissent la charge sans broncher… JE VAIS T’ÉCRASER SOUS L’ACIER ! »',
-      victoryText: 'D’une dernière répétition arrachée au mental, tu fais exploser le torse d’obsidienne de VEXAR. Son énergie fusionne avec ton partenaire.'
+      journal: 'Carnet de Fer — La pluie tombe à l’horizontale sur le quai noir. Mes épaules brûlent, mais la fatigue est juste une vieille dette qu’on paie comptant. Ne prie pas pour des mers calmes : deviens la tempête.',
+      lore: 'Sous les chutes gelées attend VEXAR. Son écume glace le sang des faibles. Déchaîne la foudre (Électrik), la nature (Plante) ou la puissance pure (Combat) et écrase-le sous ton développé incliné.',
+      tauntP1: '« L’eau froide avale les orgueilleux. Tes pectoraux vont céder avant même que tu n’atteignes la moitié de ta séance. »',
+      tauntEnraged: '« IMPOSSIBLE ! La mer bouillonne sous tes coups… JE VAIS T’ENGLOUTIR AVEC TON POKÉMON ! »',
+      victoryText: 'Les vagues s’ouvrent dans un fracas de tonnerre. VEXAR sombre dans l’abîme et te cède le Badge du Maelström. Tes coups pèsent désormais le poids de l’océan.'
     },
     {
-      id: 'act_3', num: 3, actLabel: 'ACTE III', title: 'La Faille des Titans',
-      bossName: 'DRAVOK, Le Léviathan de Fer', bossTitle: 'Seigneur des Hauteurs', bossIcon: '🐉',
+      id: 'act_3', num: 3, actLabel: 'ACTE III', title: 'La Crête des Tonnerres',
+      bossName: 'MALTHOR, Le Colosse d’Orage', bossTitle: 'Seigneur de la Foudre · Badge #3', bossIcon: '⚡',
+      bossTypes: ['Électrik', 'Acier'],
+      badge: { id: 'badge_3', name: 'Badge de l’Orage', color: '#eab308', glow: '#fde047', icon: '⚡' },
       hp: 50000, rewardXP: 550,
       relic: { id: 'rel_3', icon: '🦅', name: 'Ailes d’Acier', bonus: '+10% dégâts Dos', type: 'Dos', mult: 0.10 },
-      lore: 'Au-dessus de la Faille plane DRAVOK, une bête ailée forgée de câbles et de chaînes. Les faibles ne savent que pousser : pour le terrasser, il va falloir tirer lourd et forger un dos en V impitoyable.',
-      tauntP1: '« Tu sais pousser, mortel… mais as-tu la poigne et le dos pour me faire tomber du ciel ? »',
-      tauntEnraged: '« Tu me ramènes au sol à mains nues ?! Lâche ces tractions, espèce de monstre ! »',
-      victoryText: 'Traction après traction, rowing après rowing, tu cloues DRAVOK au plancher. Des ailes de granit se dessinent dans ton dos.'
+      journal: 'Carnet de Fer — On a campé sous les pins brûlés par la foudre. J’ai regardé mon Pokémon dormir près des braises. On a fait trop de chemin pour reculer devant un géant de métal. Demain, on tire jusqu’à arracher le ciel.',
+      lore: 'Au sommet des câbles tendus trône MALTHOR, cuirassé d’acier et crépitant d’éclairs. Un Pokémon Sol, Feu ou Combat perce son armure — et tes tractions achèvent le travail.',
+      tauntP1: '« Tu sais pousser le fer, étranger… Mais as-tu le dos assez large pour encaisser la foudre des cimes ? »',
+      tauntEnraged: '« TU ARRACHES MES CÂBLES À MAINS NUES ?! QUEL MONSTRE AS-TU RÉVEILLÉ EN TOI ?! »',
+      victoryText: 'MALTHOR s’agenouille dans une gerbe d’étincelles. Le Badge de l’Orage brille sur ta veste : ton dos porte la marque des vrais colosses.'
     },
     {
-      id: 'act_4', num: 4, actLabel: 'ACTE IV', title: 'Le Fourneau du Noyau',
-      bossName: 'MALAKOR, L’Hydre Incandescente', bossTitle: 'Dévoreuse d’Endurance', bossIcon: '🔥',
+      id: 'act_4', num: 4, actLabel: 'ACTE IV', title: 'Les Ronces de Cendre',
+      bossName: 'SYLVANA, La Veuve des Cendres', bossTitle: 'Reine des Ronces · Badge #4', bossIcon: '🌿',
+      bossTypes: ['Plante', 'Poison'],
+      badge: { id: 'badge_4', name: 'Badge des Ronces', color: '#22c55e', glow: '#4ade80', icon: '🌿' },
       hp: 80000, rewardXP: 700,
       relic: { id: 'rel_4', icon: '🔥', name: 'Cœur de Magma', bonus: '+10% dégâts Abdos & Jambes', type: 'core_legs', mult: 0.10 },
-      lore: 'Au cœur du volcan de la Forge brûle MALAKOR. Ici, seuls des abdos d’acier sur l’AbCoaster, des squats profonds à la Smith et un souffle inépuisable sur le Tapis 15% permettent de survivre.',
-      tauntP1: '« Un haut du corps massif sans noyau solide n’est qu’une statue d’argile. Mes flammes vont plier ta taille et tes genoux ! »',
-      tauntEnraged: '« Tes abdos ne brûlent donc jamais ?! Et tes jambes tiennent encore debout dans le brasier ?! »',
-      victoryText: 'Tu traverses le Fourneau sans un pas en arrière. Les trois têtes de MALAKOR s’éteignent dans un grondement sourd.'
+      journal: 'Carnet de Fer — Le marais sent la résine et le sang séché. Le poison du doute s’infiltre toujours quand on est seul face au miroir. Alors on respire, on gaine le ventre, et on brûle les ronces une par une.',
+      lore: 'Dans la forêt morte règne SYLVANA. Ses lianes étouffent ceux dont le gainage et les jambes flanchent. Envoie un Pokémon Feu, Psy, Glace ou Vol pour réduire son domaine en braises.',
+      tauntP1: '« Un torse massif sur des jambes fragiles n’est qu’un arbre creux. Mes épines vont te briser la taille. »',
+      tauntEnraged: '« LE FEU NE TE FAIT PAS RECULER… TES ABDOS SONT TAILLÉS DANS LE FER PUR ! »',
+      victoryText: 'Les ronces se consument au lever du soleil. Tu attaches le Badge des Ronces : ni la douleur ni la fatigue n’ont prise sur ton tronc.'
     },
     {
-      id: 'act_5', num: 5, actLabel: 'ACTE V', title: 'L’Arène Sans Pitié',
-      bossName: 'VALKHOR, Le Champion Sans Repos', bossTitle: 'Invaincu des 7 Jours', bossIcon: '⚔️',
+      id: 'act_5', num: 5, actLabel: 'ACTE V', title: 'Le Cimetière des Serments',
+      bossName: 'MORVATH, Le Spectre d’Obsidienne', bossTitle: 'Faucheur de Volonté · Badge #5', bossIcon: '👻',
+      bossTypes: ['Spectre', 'Poison'],
+      badge: { id: 'badge_5', name: 'Badge du Linceul', color: '#6366f1', glow: '#a855f7', icon: '👻' },
       hp: 115000, rewardXP: 900,
       relic: { id: 'rel_5', icon: '👑', name: 'Couronne de Surcharge', bonus: '+15% dégâts Coups Critiques PR', type: 'crit', mult: 0.15 },
-      lore: 'L’Arène s’illumine. VALKHOR ne connaît ni fatigue ni relâche : il détruit tous ceux qui s’arrêtent au premier coup de mou. Même tes séances express de 35 minutes deviennent des armes mortelles.',
-      tauntP1: '« Tu t’entraînes seulement quand t’es motivé ? Moi je ne dors jamais. Tiens la cadence, ou fuis mon arène ! »',
-      tauntEnraged: '« Même quand tu n’as que 35 minutes tu frappes aussi fort… QUELLE RAGE ! »',
-      victoryText: 'Le colisée tremble sous les acclamations. VALKHOR pose un genou à terre et te remet la Couronne de Surcharge.'
+      journal: 'Carnet de Fer — Les fantômes du passé nous rattrapent toujours à la tombée de la nuit. Toutes les fois où on a douté, où on a voulu lâcher. Mais un guerrier ne tue pas ses démons en pleurant : il les écrase sous un nouveau PR.',
+      lore: 'MORVATH hante l’arène brumeuse. Il murmure l’abandon à chaque dernière répétition. Seuls les types Psy, Sol ou Spectre — et ta rage sur les records personnels — peuvent le trancher.',
+      tauntP1: '« Rentre dormir, cow-boy… Tu as déjà fait assez cette semaine. Personne ne verra si tu sautes cette série. »',
+      tauntEnraged: '« MES MURMURES NE T’ATTEIGNENT PLUS ?! TA DISCIPLINE ME DÉCHIRE L’ÂME ! »',
+      victoryText: 'Le spectre se dissout dans la lumière blanche. Le Badge du Linceul scelle ton pacte : plus aucune excuse ne survivra dans ta tête.'
     },
     {
-      id: 'act_6', num: 6, actLabel: 'ACTE VI', title: 'L’Abîme de la Gravité',
-      bossName: 'GRAVION, Le Seigneur du Tonnage', bossTitle: 'Maître des Charges Lourdes', bossIcon: '⛓️',
+      id: 'act_6', num: 6, actLabel: 'ACTE VI', title: 'La Caldeira du Sang',
+      bossName: 'PYROTH, Le Seigneur du Magma', bossTitle: 'Forgeron des Volcans · Badge #6', bossIcon: '🔥',
+      bossTypes: ['Feu', 'Roche'],
+      badge: { id: 'badge_6', name: 'Badge du Brasier', color: '#ef4444', glow: '#f97316', icon: '🔥' },
       hp: 160000, rewardXP: 1100,
       relic: { id: 'rel_6', icon: '⛓️', name: 'Chaînes Brisées', bonus: '+8% dégâts Musculation', type: 'all', mult: 0.08 },
-      lore: 'Dans l’Abîme, chaque disque semble peser le double. GRAVION écrase les corps et les egos. Seule ta progression factuelle — kilo après kilo, semaine après semaine — peut briser ses chaînes.',
-      tauntP1: '« Personne n’a jamais accumulé assez de tonnage pour sortir de mon puits gravitationnel. »',
-      tauntEnraged: '« La gravité se plie sous ton volume… tu es en train de briser les lois de l’Abîme ! »',
-      victoryText: 'Les chaînes de GRAVION volent en éclats. Ta force brute et ta densité musculaire entrent dans une autre ligue.'
+      journal: 'Carnet de Fer — La chaleur ici fait fondre les faux durs. Mais le fer ne devient une lame qu’en passant par la fournaise. On reste debout, partenaire. On encaisse le feu, et on en sort plus dur que la roche.',
+      lore: 'Au cœur du cratère attend PYROTH, une montagne de lave vivante. Utilise un Pokémon Eau, Sol ou Combat pour refroidir sa fureur et briser son record de tonnage.',
+      tauntP1: '« Le feu ne ment jamais. S’il reste une once de faiblesse dans tes muscles, ma fournaise va la révéler ! »',
+      tauntEnraged: '« TU MARCHES DANS LA LAVE SANS PLIER LE GENOU ?! QUELLE VOLONTÉ DE FER ! »',
+      victoryText: 'Le volcan s’apaise sous ton dernier soupir. Le Badge du Brasier brûle d’une lueur éternelle : tu es officiellement forgé au feu.'
     },
     {
-      id: 'act_7', num: 7, actLabel: 'ACTE VII', title: 'La Citadelle des Ombres',
-      bossName: 'NYXARIS, Le Spectre de l’Abandon', bossTitle: 'Murmure de la Fatigue', bossIcon: '🌑',
+      id: 'act_7', num: 7, actLabel: 'ACTE VII', title: 'Le Pic des Dragons',
+      bossName: 'VYRAX, L’Empereur Draconique', bossTitle: 'Souffle des Cimes · Badge #7', bossIcon: '🐉',
+      bossTypes: ['Dragon', 'Vol'],
+      badge: { id: 'badge_7', name: 'Badge du Wyrm', color: '#7c3aed', glow: '#c084fc', icon: '🐉' },
       hp: 215000, rewardXP: 1300,
       relic: { id: 'rel_7', icon: '🕯️', name: 'Flamme Éternelle', bonus: '+10% XP sur toutes tes séances', type: 'xp', mult: 0.10 },
-      lore: 'Avant le trône final rôde l’ennemi le plus vicieux : NYXARIS. Il ne frappe pas tes muscles, il attaque ton mental avec le doute et la flemme.',
-      tauntP1: '« Tu as déjà bien progressé… reste au chaud aujourd’hui, saute la séance. Personne ne le verra. »',
-      tauntEnraged: '« Mes murmures n’ont aucun effet sur toi ?! Ta discipline me réduit en cendres ! »',
-      victoryText: 'Tu dissipes le Spectre d’un seul regard. Plus aucune excuse ne peut t’arrêter : les grandes portes du Trône de Titane s’ouvrent.'
+      journal: 'Carnet de Fer — Là-haut, l’air est rare et le silence est immense. J’ai vu le dragon fendre les nuages rouges. Pas de peur. Juste cette paix froide qu’on ressent quand on sait qu’on a tout donné sans jamais tricher.',
+      lore: 'VYRAX règne sur les cimes enneigées. Seuls les types Glace, Dragon ou Roche percent ses écailles ancestrales. Chaque séance lourde rapproche le dragon du sol.',
+      tauntP1: '« Des milliers ont gravi cette montagne. Aucun mortel naturel n’a jamais tenu mon regard sous cette gravité. »',
+      tauntEnraged: '« UN HUMAIN QUI FAIT TREMBLER UN DRAGON ?! MONTRE-MOI TA PLEINE PUISSANCE ! »',
+      victoryText: 'VYRAX incline sa tête immense et te remet le Badge du Wyrm. Il ne reste plus qu’une porte : le Trône du Panthéon.'
     },
     {
-      id: 'act_8', num: 8, actLabel: 'ACTE VIII · FINAL', title: 'Le Trône de Titane',
-      bossName: 'KRONOS-X, L’Empereur de la Forge', bossTitle: 'Ton Potentiel Absolu', bossIcon: '👑',
+      id: 'act_8', num: 8, actLabel: 'ACTE VIII · FINAL', title: 'Le Panthéon de Cendre',
+      bossName: 'KRONOS-FER, Le Titan Primordial', bossTitle: 'Reflet de ton Potentiel · Badge #8', bossIcon: '👑',
+      bossTypes: ['Acier', 'Combat'],
+      badge: { id: 'badge_8', name: 'Badge du Panthéon', color: '#facc15', glow: '#fef08a', icon: '👑' },
       hp: 300000, rewardXP: 2000,
       relic: { id: 'rel_8', icon: '⚡', name: 'Sceptre du Titan', bonus: '+15% dégâts globaux · Rang Légende', type: 'all', mult: 0.15 },
-      lore: 'Au sommet de la Forge t’attend KRONOS-X. Il porte tes propres cicatrices de combat : il est le reflet de ce que tu peux devenir si tu ne lâches jamais rien.',
-      tauntP1: '« Bienvenue au sommet, guerrier. Je suis l’incarnation de ta limite ultime. Prouve-moi que tu mérites le Trône ! »',
-      tauntEnraged: '« OUI !! C’EST ÇA QUE J’ATTENDAIS ! DÉCHAÎNE TOUT CE QUE TU AS FORGÉ DEPUIS LE JOUR 1 ! »',
-      victoryText: 'LÉGENDE ABSOLUE. KRONOS-X s’incline et te cède le Trône de Titane. Tu es devenu le Maître de la Forge — ton compagnon et ton physique entrent dans l’histoire !'
+      journal: 'Carnet de Fer, Dernière Page — On y est, mon vieux. Le soleil se lève rouge sang sur la crête. Si c’est ici qu’on doit tout laisser sur le sol, alors on le fera debout, la barre haute, avec nos compagnons et nos 8 badges. Pour la rédemption. Pour la gloire.',
+      lore: 'Au sommet du Panthéon t’attend KRONOS-FER. Il porte tes cicatrices et ta propre détermination. Affronte-le avec tes meilleurs Pokémon Feu, Combat ou Sol pour devenir Maître Absolu.',
+      tauntP1: '« Te voilà enfin, guerrier. Je suis le mur ultime entre l’homme que tu étais et la légende que tu veux devenir. Frappe-moi de toute ton âme ! »',
+      tauntEnraged: '« OUI !! BRISES MES CHAÎNES !! PROUVE AUX DIEUX QUE LA DISCIPLINE SURPASSE TOUT ! »',
+      victoryText: 'LÉGENDE IMMORTELLE. KRONOS-FER pose le genou à terre et te remet le 8e Badge : le Badge du Panthéon. La poussière retombe. Tu es devenu le Maître de la Forge.'
     }
   ];
+
+  function renderBadgeSVG(badge, unlocked = false, sizePx = 42) {
+    const c = unlocked ? badge.color : '#334155';
+    const g = unlocked ? badge.glow : '#475569';
+    return `
+      <svg viewBox="0 0 64 64" width="${sizePx}" height="${sizePx}" class="shrink-0" role="img" aria-label="${esc(badge.name)}">
+        <defs>
+          <linearGradient id="bdg_${badge.id}_${unlocked ? '1' : '0'}" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="${g}"/>
+            <stop offset="55%" stop-color="${c}"/>
+            <stop offset="100%" stop-color="#0f172a"/>
+          </linearGradient>
+        </defs>
+        <polygon points="32,4 56,16 56,42 32,60 8,42 8,16" fill="url(#bdg_${badge.id}_${unlocked ? '1' : '0'})" stroke="${unlocked ? '#f8fafc' : '#475569'}" stroke-width="2" opacity="${unlocked ? '1' : '0.42'}"/>
+        <polygon points="32,10 50,19 50,39 32,53 14,39 14,19" fill="#0b0e13" opacity="0.52"/>
+        <text x="32" y="39" text-anchor="middle" font-size="22" opacity="${unlocked ? '1' : '0.35'}">${badge.icon}</text>
+      </svg>
+    `;
+  }
 
   const PHOTO_POSES = ['Face / Pecs', 'Dos', 'Profil', 'Congestion'];
 
@@ -863,12 +906,54 @@
     ];
   }
 
+  const DEX = window.FORGE_POKEDEX || { POKEDEX: [], POKEDEX_MAP: {}, TYPE_META: {}, getTypeEffectiveness: () => 1 };
+  const getPoke = (id) => DEX.POKEDEX_MAP[Number(id)] || DEX.POKEDEX_MAP[4] || { id: 4, numStr: '0004', name: 'Salamèche', types: ['Feu'], color: '#f97316', accent: '#facc15', icon: '🔥', muscle: 'Pectoraux', evoTo: 5, evoLvl: 6, rarity: 'starter', rarityLabel: 'Starter', rarityCls: 'rarity-starter', catchRate: 0.55, passiveBonus: 0.08, passiveText: '+8 % dégâts Pectoraux', artUrl: '' };
+
+  function renderPokemonArt(pokeId, sizePx = 104, extraClass = '') {
+    const p = getPoke(pokeId);
+    if (Number(pokeId) === 150) {
+      // Mewtwo: official artwork with fallback to our custom badass Mewtwo SVG!
+      return `
+        <div class="poke-art-wrap ${extraClass} shrink-0" style="width:${sizePx}px;height:${sizePx}px;--poke-glow:${p.color};">
+          <img src="${p.artUrl}" alt="${esc(p.name)}" width="${sizePx}" height="${sizePx}" loading="lazy" class="poke-art-img creature-float"
+            onerror="this.style.display='none';this.nextElementSibling.style.display='block';" />
+          <div style="display:none;">${renderCompanionSVG('mewtwo', 3, sizePx)}</div>
+        </div>
+      `;
+    }
+    return `
+      <div class="poke-art-wrap ${extraClass} shrink-0" style="width:${sizePx}px;height:${sizePx}px;--poke-glow:${p.color};">
+        <img src="${p.artUrl}" alt="${esc(p.name)}" width="${sizePx}" height="${sizePx}" loading="lazy" class="poke-art-img creature-float"
+          onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+        <div class="poke-art-fallback" style="display:none;width:${sizePx}px;height:${sizePx}px;border-color:${p.color};">
+          <span style="font-size:${Math.round(sizePx * 0.36)}px;">${p.icon}</span>
+          <span style="font-size:11px;font-weight:700;">#${p.numStr}</span>
+        </div>
+      </div>
+    `;
+  }
+
+  function calcPokeLevelFromXP(xp) {
+    const lvl = Math.max(1, Math.floor(Math.sqrt((Number(xp) || 0) / 85)) + 1);
+    const currFloor = Math.pow(lvl - 1, 2) * 85;
+    const nextFloor = Math.pow(lvl, 2) * 85;
+    const pct = Math.min(100, Math.round((((Number(xp) || 0) - currFloor) / (nextFloor - currFloor)) * 100));
+    return { level: lvl, pct, toNext: Math.max(0, nextFloor - (Number(xp) || 0)) };
+  }
+
   function createDefaultRpg() {
     return {
       species: 'pyrox',
       companionNickname: '',
+      activeId: 4,
+      team: [4, 7, 1],
+      roster: {
+        4: { id: 4, xp: 340, caughtAt: isoDaysAgo(14), nickname: '' },
+        7: { id: 7, xp: 180, caughtAt: isoDaysAgo(14), nickname: '' },
+        1: { id: 1, xp: 180, caughtAt: isoDaysAgo(14), nickname: '' }
+      },
       captured: ['pyrox', 'ferrox', 'voltax'],
-      balls: { forge: 5, hyper: 2, master: 0 },
+      balls: { forge: 6, hyper: 2, master: 0 },
       raidCharges: 3,
       mewtwo: { hp: 10000, maxHp: 10000, defeatedCount: 0, captured: false, attempts: 0 }
     };
@@ -876,17 +961,38 @@
 
   function ensureRpgDefaults(st) {
     if (!st.rpg) st.rpg = createDefaultRpg();
-    if (!Array.isArray(st.rpg.captured)) st.rpg.captured = ['pyrox', 'ferrox', 'voltax'];
-    for (const sid of ['pyrox', 'ferrox', 'voltax']) {
-      if (!st.rpg.captured.includes(sid)) st.rpg.captured.push(sid);
+    if (!st.rpg.roster || typeof st.rpg.roster !== 'object') {
+      st.rpg.roster = {
+        4: { id: 4, xp: 340, caughtAt: new Date().toISOString(), nickname: '' },
+        7: { id: 7, xp: 180, caughtAt: new Date().toISOString(), nickname: '' },
+        1: { id: 1, xp: 180, caughtAt: new Date().toISOString(), nickname: '' }
+      };
     }
-    if (!st.rpg.balls) st.rpg.balls = { forge: 5, hyper: 2, master: 0 };
-    if (typeof st.rpg.balls.forge !== 'number') st.rpg.balls.forge = 5;
+    // Migrate v4 Mewtwo capture if present
+    if (Array.isArray(st.rpg.captured) && st.rpg.captured.includes('mewtwo') && !st.rpg.roster[150]) {
+      st.rpg.roster[150] = { id: 150, xp: 1200, caughtAt: new Date().toISOString(), nickname: '' };
+    }
+    for (const sid of [4, 7, 1]) {
+      if (!st.rpg.roster[sid] && !Object.keys(st.rpg.roster).some(k => Number(k) === sid + 1 || Number(k) === sid + 2)) {
+        st.rpg.roster[sid] = { id: sid, xp: sid === 4 ? 340 : 180, caughtAt: new Date().toISOString(), nickname: '' };
+      }
+    }
+    const ownedIds = Object.keys(st.rpg.roster).map(Number).filter(n => DEX.POKEDEX_MAP[n]);
+    if (!st.rpg.activeId || !st.rpg.roster[st.rpg.activeId]) st.rpg.activeId = ownedIds[0] || 4;
+    if (!Array.isArray(st.rpg.team) || !st.rpg.team.length) {
+      st.rpg.team = ownedIds.slice(0, 3);
+    } else {
+      st.rpg.team = st.rpg.team.map(Number).filter(id => st.rpg.roster[id]).slice(0, 3);
+      if (!st.rpg.team.includes(st.rpg.activeId)) st.rpg.team.unshift(st.rpg.activeId);
+      st.rpg.team = st.rpg.team.slice(0, 3);
+    }
+    if (!st.rpg.balls) st.rpg.balls = { forge: 6, hyper: 2, master: 0 };
+    if (typeof st.rpg.balls.forge !== 'number') st.rpg.balls.forge = 6;
     if (typeof st.rpg.balls.hyper !== 'number') st.rpg.balls.hyper = 2;
     if (typeof st.rpg.balls.master !== 'number') st.rpg.balls.master = 0;
     if (typeof st.rpg.raidCharges !== 'number') st.rpg.raidCharges = 3;
     if (!st.rpg.mewtwo) st.rpg.mewtwo = { hp: 10000, maxHp: 10000, defeatedCount: 0, captured: false, attempts: 0 };
-    if (st.rpg.captured.includes('mewtwo')) st.rpg.mewtwo.captured = true;
+    if (st.rpg.roster[150]) st.rpg.mewtwo.captured = true;
   }
 
   function createInitialState(withDemo = true) {
@@ -932,6 +1038,9 @@
     captureBusy: false,
     captureState: null,
     raidLog: '',
+    dexSearch: '',
+    dexFilter: 'all', // 'all' | 'owned' | 'missing' | type
+    huntBiome: 'Pectoraux',
     restTimer: { running: false, remaining: 0, total: 90, intervalId: null },
     elapsedIntervalId: null
   };
@@ -939,68 +1048,136 @@
   function persist() { saveState(state); }
 
   // ============================================================
-  // RPG ENGINE: RELIC BONUSES, BOSS PHASES, STATS, XP, CAPTURE & MEWTWO RAID
+  // RPG ENGINE: 151 POKÉMON, TYPE ADVANTAGES, BIOME CAPTURE & MEWTWO RAID
   // ============================================================
   function getEquipmentById(id) { return state.equipment.find(e => e.id === id); }
   function getExerciseById(id) { return state.exercises.find(e => e.id === id); }
   function getDurationMode(id) { return DURATION_MODES.find(d => d.id === id) || DURATION_MODES[1]; }
   function isExerciseAvailable(ex) { const eq = getEquipmentById(ex.equipmentId); return eq ? !!eq.available : true; }
 
-  function pickWildEncounter(preferredSpeciesId = null) {
-    if (preferredSpeciesId && COMPANION_SPECIES[preferredSpeciesId]) return preferredSpeciesId;
-    const wildIds = Object.values(COMPANION_SPECIES)
-      .filter(s => s.rarity !== 'starter' && !s.isBonusBoss)
-      .map(s => s.id);
-    const uncaptured = wildIds.filter(id => !state.rpg.captured.includes(id));
-    const pool = uncaptured.length ? uncaptured : wildIds;
-    return pool[Math.floor(Math.random() * pool.length)];
+  const SPORT_BIOMES = [
+    { id: 'Pectoraux',         label: '🔥 Forge Pecs',        types: ['Feu', 'Combat', 'Dragon'],           desc: 'Attire Feu, Combat & Dragon' },
+    { id: 'Dos',               label: '🪨 Canyon Dos',        types: ['Roche', 'Sol', 'Acier', 'Spectre'],  desc: 'Attire Roche, Sol, Acier & Spectre' },
+    { id: 'Abdos & Lombaires', label: '🔮 Crypte Core',       types: ['Psy', 'Poison', 'Insecte'],          desc: 'Attire Psy, Poison & Insecte' },
+    { id: 'Jambes',            label: '🌊 Fjords Jambes',     types: ['Eau', 'Glace', 'Plante'],            desc: 'Attire Eau, Glace & Plante' },
+    { id: 'Cardio',            label: '⚡ Plaines Bras/Cardio', types: ['Électrik', 'Vol', 'Normal', 'Fée'], desc: 'Attire Électrik, Vol, Normal & Fée' },
+    { id: 'Légendaire',        label: '👑 Sanctuaire Légendaire', types: ['Légendaire'],                    desc: 'Artikodin, Électhor, Sulfura & Mew' }
+  ];
+
+  function pickWildEncounter(preferredPokeId = null, biomeId = null) {
+    if (preferredPokeId && DEX.POKEDEX_MAP[Number(preferredPokeId)]) return Number(preferredPokeId);
+    const owned = state.rpg.roster || {};
+    const biome = SPORT_BIOMES.find(b => b.id === (biomeId || ui.huntBiome)) || SPORT_BIOMES[0];
+
+    let pool;
+    if (biome.id === 'Légendaire') {
+      const ownedCount = Object.keys(owned).length;
+      const legIds = [144, 145, 146];
+      if (state.rpg.mewtwo?.captured || ownedCount >= 12) legIds.push(151); // Mew unlocked!
+      pool = legIds.map(id => DEX.POKEDEX_MAP[id]).filter(Boolean);
+    } else {
+      pool = DEX.POKEDEX.filter(p => p.rarity !== 'legendaire' && p.types.some(t => biome.types.includes(t)));
+    }
+    const uncaptured = pool.filter(p => !owned[p.id]);
+    const finalPool = uncaptured.length ? uncaptured : pool;
+    if (!finalPool.length) return 25;
+    return finalPool[Math.floor(Math.random() * finalPool.length)].id;
   }
 
-  function calcCatchChance(speciesId, ballType, isMewtwoWeakened = false) {
-    const sp = COMPANION_SPECIES[speciesId];
+  function getSportSynergyBonus(pokeId) {
+    const p = getPoke(pokeId);
+    const sets7d = getMuscleSetsLast7Days();
+    const mSets = sets7d[p.muscle] || 0;
+    return mSets >= 4 ? 0.12 : 0;
+  }
+
+  function calcCatchChance(pokeId, ballType, isMewtwoWeakened = false) {
+    const p = getPoke(pokeId);
     const ball = BALL_TYPES[ballType] || BALL_TYPES.forge;
-    if (!sp) return 0;
     if (ballType === 'master') return 1.0;
-    let base = sp.catchRate || 0.4;
-    if (speciesId === 'mewtwo') {
+    let base = p.catchRate || 0.42;
+    if (Number(pokeId) === 150) {
       base = isMewtwoWeakened ? 0.24 : 0.10;
       if (state.rpg.mewtwo.hp <= 0) base = 0.30;
     }
-    return Math.min(0.95, Math.max(0.08, base * ball.mult));
+    const synergy = getSportSynergyBonus(pokeId);
+    return Math.min(0.95, Math.max(0.08, (base + synergy) * ball.mult));
+  }
+
+  function getBossTypeEffectiveness(pokeId, bossTypes) {
+    const p = getPoke(pokeId);
+    return DEX.getTypeEffectiveness(p.types, bossTypes || []);
   }
 
   function calcMewtwoRaidStrike() {
     const comp = getCompanionInfo();
     const statSum = comp.stats.ATK + comp.stats.DEF + comp.stats.CORE + comp.stats.VIT + comp.stats.TEC;
+    const eff = getBossTypeEffectiveness(comp.pokeId, ['Psy']);
     const isCrit = Math.random() < 0.28;
-    const baseDmg = 1350 + comp.level * 140 + statSum * 12;
+    const baseDmg = (1350 + comp.pokeLevel * 150 + statSum * 12) * eff;
     const finalDmg = Math.round(baseDmg * (isCrit ? 1.55 : 1.0));
-    const skillName = comp.learnedSkills[comp.learnedSkills.length - 1] || comp.stage.skill;
-    return { dmg: finalDmg, isCrit, skillName, attackerName: comp.displayName };
+    const skillName = `Assaut ${comp.poke.types[0]}`;
+    return { dmg: finalDmg, isCrit, eff, skillName, attackerName: comp.displayName };
   }
 
-  function calcSetBossDamage(exerciseId, setObj, unlockedRelics = []) {
+  function awardTeamPokemonXP(baseXP) {
+    const team = state.rpg.team || [state.rpg.activeId];
+    const readyToEvolve = [];
+    team.forEach((pid, idx) => {
+      const entry = state.rpg.roster[pid];
+      if (!entry) return;
+      const gain = idx === 0 ? baseXP : Math.round(baseXP * 0.55);
+      entry.xp = (Number(entry.xp) || 0) + gain;
+      const p = getPoke(pid);
+      const lvlInfo = calcPokeLevelFromXP(entry.xp);
+      if (p.evoTo && lvlInfo.level >= p.evoLvl) {
+        readyToEvolve.push({ fromId: pid, toId: p.evoTo, name: p.name, nextName: getPoke(p.evoTo).name });
+      }
+    });
+    return readyToEvolve;
+  }
+
+  function evolvePokemon(pokeId) {
+    const pid = Number(pokeId);
+    const entry = state.rpg.roster[pid];
+    const p = getPoke(pid);
+    if (!entry || !p.evoTo) return false;
+    const lvl = calcPokeLevelFromXP(entry.xp).level;
+    if (lvl < p.evoLvl) return false;
+    const nextId = p.evoTo;
+    const nextPoke = getPoke(nextId);
+    // Keep entry in roster under new evolved ID (keep old ID registered as seen/owned or evolve cleanly)
+    const evolvedEntry = { id: nextId, xp: entry.xp, caughtAt: entry.caughtAt, nickname: entry.nickname };
+    state.rpg.roster[nextId] = evolvedEntry;
+    if (state.rpg.activeId === pid) state.rpg.activeId = nextId;
+    state.rpg.team = (state.rpg.team || []).map(id => (id === pid ? nextId : id));
+    persist();
+    playSound('crit');
+    showToast(`✨ ÉVOLUTION ! ${p.name} devient ${nextPoke.name} !`, 'success');
+    return true;
+  }
+
+  function calcSetBossDamage(exerciseId, setObj, unlockedRelics = [], bossTypes = null) {
     if (!setObj || setObj.done === false) return 0;
     const ex = getExerciseById(exerciseId);
     const w = Number(setObj.weight) || 0, r = Number(setObj.reps) || 0;
     if (r <= 0) return 0;
     let dmg = ex && ex.type === 'cardio' ? Math.round(r * 160) : ex && ex.type === 'bodyweight' ? Math.round(230 + r * 15 + w * r) : Math.round(w * r);
 
-    // Apply earned Relic passive multipliers
     let mult = 1.0;
     for (const rel of unlockedRelics) {
       if (rel.type === 'all') mult += rel.mult;
       else if (ex && rel.type === ex.muscle) mult += rel.mult;
       else if (ex && rel.type === 'core_legs' && (ex.muscle === 'Abdos & Lombaires' || ex.muscle === 'Jambes')) mult += rel.mult;
     }
-    // Apply Active Companion passive bonus
-    const activeSp = COMPANION_SPECIES[state.rpg?.species];
-    if (activeSp?.passive) {
-      const p = activeSp.passive;
-      if (p.type === 'allDmg') mult += p.bonus;
-      else if (p.type === 'legendary') mult += p.dmgBonus;
-      else if (p.type === 'prDmg' && setObj.isPR) mult += p.bonus;
-      else if (p.type === 'muscleDmg' && ex && ex.muscle === p.muscle) mult += p.bonus;
+    // Active Pokémon passive & Type Advantage against Boss
+    const activePoke = getPoke(state.rpg?.activeId || 4);
+    if (activePoke) {
+      if (activePoke.rarity === 'legendaire') mult += 0.15;
+      else if (ex && ex.muscle === activePoke.muscle) mult += activePoke.passiveBonus;
+      if (bossTypes && bossTypes.length) {
+        mult *= getBossTypeEffectiveness(activePoke.id, bossTypes);
+      }
     }
     dmg = Math.round(dmg * mult);
 
@@ -1012,25 +1189,26 @@
     return Math.max(60, dmg);
   }
 
-  function calcWorkoutBossDamage(wk, unlockedRelics = []) {
+  function calcWorkoutBossDamage(wk, unlockedRelics = [], bossTypes = null) {
     let total = 0;
-    for (const e of wk.exercises || []) for (const s of e.sets || []) total += calcSetBossDamage(e.exerciseId, s, unlockedRelics);
+    for (const e of wk.exercises || []) for (const s of e.sets || []) total += calcSetBossDamage(e.exerciseId, s, unlockedRelics, bossTypes);
     return total;
   }
 
   function getCampaignProgress() {
-    // Progressive simulation across workouts so unlocked relics empower subsequent battles
     let totalDmg = 0;
     let defeatedCount = 0;
     let bossBonusXP = 0;
     let remaining = 0;
     const unlockedRelics = [];
+    const unlockedBadges = [];
 
     const allSessions = [...state.workouts].sort((a, b) => new Date(a.date) - new Date(b.date));
     if (state.activeWorkout) allSessions.push(state.activeWorkout);
 
     for (const wk of allSessions) {
-      const wkDmg = calcWorkoutBossDamage(wk, unlockedRelics);
+      const curBossTypes = STORY_CHAPTERS[Math.min(STORY_CHAPTERS.length - 1, defeatedCount)]?.bossTypes || null;
+      const wkDmg = calcWorkoutBossDamage(wk, unlockedRelics, curBossTypes);
       totalDmg += wkDmg;
       remaining += wkDmg;
       while (defeatedCount < STORY_CHAPTERS.length && remaining >= STORY_CHAPTERS[defeatedCount].hp) {
@@ -1038,6 +1216,7 @@
         remaining -= ch.hp;
         bossBonusXP += ch.rewardXP;
         unlockedRelics.push(ch.relic);
+        unlockedBadges.push(ch.badge);
         defeatedCount++;
       }
     }
@@ -1050,7 +1229,7 @@
     const isEnraged = !allCleared && bossHpPct <= 40;
     const activeTaunt = allCleared ? chapter.victoryText : (isEnraged ? chapter.tauntEnraged : chapter.tauntP1);
 
-    return { totalDmg, chapter, currentIdx, defeatedCount, bossHpLeft, bossHpPct, isEnraged, activeTaunt, allCleared, bossBonusXP, unlockedRelics };
+    return { totalDmg, chapter, currentIdx, defeatedCount, bossHpLeft, bossHpPct, isEnraged, activeTaunt, allCleared, bossBonusXP, unlockedRelics, unlockedBadges };
   }
 
   function getGoalCurrentValue(goal) {
@@ -1064,7 +1243,9 @@
 
   function computeTotalXP() {
     const camp = getCampaignProgress();
-    const xpMult = camp.unlockedRelics.some(r => r.type === 'xp') ? 1.10 : 1.0;
+    let xpMult = camp.unlockedRelics.some(r => r.type === 'xp') ? 1.10 : 1.0;
+    const activePoke = getPoke(state.rpg?.activeId || 4);
+    if (activePoke.rarity === 'legendaire') xpMult += 0.15;
     let sessionXP = 0;
     for (const wk of state.workouts) {
       if (typeof wk.xpEarned === 'number') sessionXP += wk.xpEarned;
@@ -1078,6 +1259,8 @@
     let total = Math.round(sessionXP * xpMult) + camp.bossBonusXP;
     for (const g of state.goals || []) if (getGoalCurrentValue(g) >= g.targetValue) total += (Number(g.xpReward) || 200);
     total += (state.progressPhotos || []).length * 30;
+    const ownedCount = Object.keys(state.rpg?.roster || {}).length;
+    total += Math.max(0, ownedCount - 3) * 80 + (state.rpg?.roster?.[150] ? 350 : 0);
     return total;
   }
 
@@ -1087,12 +1270,14 @@
     const currFloor = Math.pow(level - 1, 2) * 140;
     const nextFloor = Math.pow(level, 2) * 140;
     const pct = Math.min(100, Math.round(((xp - currFloor) / (nextFloor - currFloor)) * 100));
-    const sp = COMPANION_SPECIES[state.rpg.species] || COMPANION_SPECIES.pyrox;
-    let stageIdx = 0;
-    for (let i = 0; i < sp.stages.length; i++) if (level >= sp.stages[i].minLvl) stageIdx = i;
-    const stage = sp.stages[stageIdx];
-    const nextStage = sp.stages[stageIdx + 1] || null;
-    const displayName = (state.rpg.companionNickname || '').trim() || stage.name;
+
+    const pokeId = Number(state.rpg.activeId) || 4;
+    const poke = getPoke(pokeId);
+    const entry = state.rpg.roster[pokeId] || { id: pokeId, xp: 180, nickname: '' };
+    const pLvl = calcPokeLevelFromXP(entry.xp);
+    const canEvolve = !!(poke.evoTo && pLvl.level >= poke.evoLvl);
+    const evoTarget = poke.evoTo ? getPoke(poke.evoTo) : null;
+    const displayName = (entry.nickname || '').trim() || poke.name;
 
     const raw = { ATK: 12, DEF: 12, CORE: 12, VIT: 12, TEC: 10 };
     for (const wk of state.workouts) {
@@ -1105,7 +1290,25 @@
       }
     }
     const stats = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Math.min(99, Math.round(v))]));
-    return { species: sp, speciesId: sp.id, displayName, stageIdx, stage, nextStage, level, xp, pct, toNext: Math.max(0, nextFloor - xp), stats, learnedSkills: sp.stages.slice(0, stageIdx + 1).map(st => st.skill) };
+    const learnedSkills = [`Frappe ${poke.types[0]}`, poke.types[1] ? `Onde ${poke.types[1]}` : 'Rage du Fer', pLvl.level >= 8 ? 'Ultime 1RM' : 'Surcharge'];
+
+    const teamEntries = (state.rpg.team || [pokeId]).map(tid => {
+      const tp = getPoke(tid);
+      const te = state.rpg.roster[tid] || { id: tid, xp: 100 };
+      const tl = calcPokeLevelFromXP(te.xp);
+      return { id: tid, poke: tp, entry: te, level: tl.level, pct: tl.pct, canEvolve: !!(tp.evoTo && tl.level >= tp.evoLvl) };
+    });
+
+    return {
+      poke, pokeId, pokeLevel: pLvl.level, pokeXp: entry.xp, pokePct: pLvl.pct, pokeToNext: pLvl.toNext,
+      canEvolve, evoTarget, teamEntries,
+      species: { id: String(pokeId), element: poke.types.join(' · '), color: poke.color, accent: poke.accent, rarity: poke.rarity, rarityLabel: poke.rarityLabel, passiveText: poke.passiveText },
+      speciesId: String(pokeId),
+      displayName, stageIdx: poke.evoTo ? 1 : 3,
+      stage: { name: poke.name, title: `#${poke.numStr} · Affinité ${poke.muscle}`, skill: learnedSkills[0] },
+      nextStage: evoTarget ? { name: evoTarget.name, minLvl: poke.evoLvl } : null,
+      level, xp, pct, toNext: Math.max(0, nextFloor - xp), stats, learnedSkills
+    };
   }
 
   // ============================================================
@@ -1647,14 +1850,27 @@
     const xpEarned = 60 + setCount * 12 + prCount * 35;
 
     const completed = { id: aw.id, date: new Date().toISOString(), name: aw.name || 'Séance', durationSec, notes: aw.notes || '', exercises: cleaned, xpEarned };
-    const dmgDealt = calcWorkoutBossDamage(completed, prevCamp.unlockedRelics);
+    const dmgDealt = calcWorkoutBossDamage(completed, prevCamp.unlockedRelics, prevCamp.chapter?.bossTypes || null);
+
+    // Determine dominant muscle group trained in this workout for smart Sport-Capture biome
+    const mCount = {};
+    for (const e of cleaned) {
+      const ex = getExerciseById(e.exerciseId);
+      if (ex) mCount[ex.muscle] = (mCount[ex.muscle] || 0) + e.sets.length;
+    }
+    const topMuscle = Object.entries(mCount).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Pectoraux';
+    const biomeId = ['Pectoraux', 'Dos', 'Abdos & Lombaires', 'Jambes'].includes(topMuscle) ? topMuscle : 'Cardio';
+    ui.huntBiome = biomeId;
 
     state.workouts.push(completed);
     state.activeWorkout = null;
     stopRestTimer();
     if (ui.elapsedIntervalId) clearInterval(ui.elapsedIntervalId);
 
-    // v4 Loot: ForgeBalls, Raid Charges & Psychic Barrier damage on Mewtwo
+    // Individual Pokémon Team XP & Evolutions
+    const readyEvos = awardTeamPokemonXP(xpEarned);
+
+    // v5 Loot: ForgeBalls, Raid Charges & Psychic Barrier damage on Mewtwo
     const lootBalls = { forge: 2, hyper: (setCount >= 10 || prCount >= 1) ? 1 : 0, master: 0, raid: 1 };
     state.rpg.balls.forge += lootBalls.forge;
     state.rpg.balls.hyper += lootBalls.hyper;
@@ -1684,13 +1900,13 @@
     const mmrDelta = newRanked.isRanked ? (newRanked.globalMmr - (prevRanked.isRanked ? prevRanked.globalMmr : newRanked.globalMmr)) : 0;
     const promoted = newRanked.isRanked && (!prevRanked.isRanked || newRanked.globalRank.rankScore > prevRanked.globalRank.rankScore);
     const leveledUp = newComp.level > prevComp.level;
-    const evolved = newComp.stageIdx > prevComp.stageIdx;
-    if (leveledUp || bossDefeated || promoted) playSound('crit');
+    const evolved = readyEvos.length > 0;
+    if (leveledUp || bossDefeated || promoted || evolved) playSound('crit');
 
-    const wildSpotId = pickWildEncounter();
+    const wildSpotId = pickWildEncounter(null, biomeId);
     ui.tab = 'adventure';
     render();
-    openVictoryModal({ completed, dmgDealt, xpEarned, prCount, prevComp, newComp, leveledUp, evolved, bossDefeated, prevRanked, newRanked, mmrDelta, promoted, lootBalls, wildSpotId });
+    openVictoryModal({ completed, dmgDealt, xpEarned, prCount, prevComp, newComp, leveledUp, evolved, bossDefeated, prevRanked, newRanked, mmrDelta, promoted, lootBalls, wildSpotId, readyEvos });
   }
 
   // ============================================================
@@ -1832,20 +2048,25 @@
     const mw = state.rpg.mewtwo || { hp: 10000, maxHp: 10000, defeatedCount: 0, captured: false };
     const mwPct = Math.max(0, Math.min(100, Math.round((mw.hp / mw.maxHp) * 100)));
     const mwWeakened = mwPct <= 25;
-    const caughtCount = (state.rpg.captured || []).length;
-    const totalDex = Object.keys(COMPANION_SPECIES).length;
+    const caughtCount = Object.keys(state.rpg.roster || {}).length;
+    const totalDex = DEX.POKEDEX.length || 151;
+    const bossEff = getBossTypeEffectiveness(comp.pokeId, camp.chapter.bossTypes || []);
+    const effBadge = bossEff >= 1.35
+      ? `<span class="badge badge-success">🔥 SUPER EFFICACE ×${bossEff} vs ${esc(camp.chapter.bossName.split(',')[0])}</span>`
+      : bossEff <= 0.85
+      ? `<span class="badge badge-error">⚠️ PEU EFFICACE ×${bossEff} — Change de Pokémon !</span>`
+      : `<span class="badge">⚔️ Neutre (×1.0) vs Boss</span>`;
 
     return `
       <div class="stack-4">
         <section class="grid grid-hero gap-4">
-          <!-- Companion Collector Card -->
-          <div class="surface-card p-4 flex flex-col justify-between gap-3 ${comp.speciesId === 'mewtwo' ? 'mewtwo-card shine-card' : ''}">
+          <!-- ACTIVE POKÉMON & TACTICAL 3-SQUAD CARD -->
+          <div class="surface-card p-4 flex flex-col justify-between gap-3 ${comp.pokeId === 150 || comp.pokeId === 151 ? 'mewtwo-card shine-card' : ''}">
             <div class="flex flex-col sm-row-start gap-3 items-center">
               <div class="companion-pedestal shrink-0">
-                ${renderCompanionSVG(comp.speciesId, comp.stageIdx, 122)}
-                <div class="flex items-center gap-1 mt-1">
-                  <span class="rarity-pill rarity-${comp.species.rarity}">${esc(comp.species.rarityLabel)}</span>
-                  <span class="badge">Stade ${comp.stageIdx + 1}/4</span>
+                ${renderPokemonArt(comp.pokeId, 118)}
+                <div class="flex items-center gap-1 mt-1 flex-wrap justify-center">
+                  ${comp.poke.types.map(t => `<span class="type-chip" style="background:${(DEX.TYPE_META[t] || {}).color || '#64748b'};">${(DEX.TYPE_META[t] || {}).icon || ''} ${esc(t)}</span>`).join('')}
                 </div>
               </div>
 
@@ -1854,107 +2075,138 @@
                   <div>
                     <div class="flex items-center gap-2 flex-wrap">
                       <h2 class="text-base font-bold" style="margin:0;">${esc(comp.displayName)}</h2>
-                      <span class="badge" style="background:var(--primary);color:var(--primary-foreground);">Niv. ${comp.level}</span>
+                      <span class="badge" style="background:${comp.poke.color};color:#fff;">Niv. ${comp.pokeLevel}</span>
+                      <span class="rarity-pill ${comp.poke.rarityCls}">#${comp.poke.numStr}</span>
                     </div>
-                    <div class="text-xs muted mt-1">${esc(comp.stage.title)} · <span style="color:${comp.species.color};font-weight:600;">${esc(comp.species.element)}</span></div>
-                    <div class="text-xs text-success font-semibold mt-1">⚡ Passif : ${esc(comp.species.passiveText || '')}</div>
+                    <div class="text-xs text-success font-semibold mt-1">⚡ ${esc(comp.poke.passiveText)}</div>
+                    <div class="mt-1">${effBadge}</div>
                   </div>
                 </div>
 
                 <div>
                   <div class="flex justify-between text-xs mb-1 tabular-nums">
-                    <span class="font-semibold">EXP : ${fmtNum(comp.xp)}</span>
-                    <span class="muted">${comp.nextStage ? `Évolue en ${esc(comp.nextStage.name)} (Niv. ${comp.nextStage.minLvl})` : 'Forme Ultime !'}</span>
+                    <span class="font-semibold">EXP Pokémon : ${fmtNum(comp.pokeXp)}</span>
+                    <span class="muted">${comp.evoTarget ? `Évolue en ${esc(comp.evoTarget.name)} (Niv. ${comp.poke.evoLvl})` : 'Évolution Finale !'}</span>
                   </div>
-                  <div class="bar-track"><div class="bar-fill" style="width:${comp.pct}%;background:${comp.species.color};"></div></div>
-                  <div class="text-xs muted mt-1 tabular-nums">Encore ${fmtNum(comp.toNext)} XP → Niv. ${comp.level + 1}</div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${comp.pokePct}%;background:${comp.poke.color};"></div></div>
                 </div>
 
-                <div class="stack-2 pt-2">
-                  ${statDefs.map(st => `
-                    <div class="flex items-center gap-2 text-xs">
-                      <span style="width:118px;" class="muted truncate">${esc(st.label)}</span>
-                      <div class="bar-track bar-track-sm flex-1"><div class="bar-fill" style="width:${st.val}%;background:${st.color};"></div></div>
-                      <span style="width:24px;" class="text-right font-semibold tabular-nums">${st.val}</span>
-                    </div>
-                  `).join('')}
+                ${comp.canEvolve && comp.evoTarget ? `
+                  <button data-action="evolve-pokemon" data-id="${comp.pokeId}" class="btn-primary w-full py-2 text-xs">
+                    ✨ FAIRE ÉVOLUER ${esc(comp.poke.name.toUpperCase())} → ${esc(comp.evoTarget.name.toUpperCase())} !
+                  </button>
+                ` : ''}
+
+                <!-- 3-Pokémon Tactical Team Switcher -->
+                <div>
+                  <div class="text-xs muted mb-1">Équipe de combat (clique pour changer de Chef face au Boss) :</div>
+                  <div class="team-strip">
+                    ${comp.teamEntries.map(tm => {
+                      const isLead = tm.id === comp.pokeId;
+                      const tEff = getBossTypeEffectiveness(tm.id, camp.chapter.bossTypes || []);
+                      return `
+                        <button data-action="set-lead-pokemon" data-id="${tm.id}" class="team-slot ${isLead ? 'team-slot-lead' : ''}">
+                          ${renderPokemonArt(tm.id, 44)}
+                          <div class="text-xs font-bold truncate w-full">${esc(tm.poke.name)}</div>
+                          <div class="text-xs muted tabular-nums" style="font-size:11px;">Niv.${tm.level} ${tEff >= 1.35 ? '🔥' : tEff <= 0.85 ? '⚠️' : ''}</div>
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
                 </div>
               </div>
             </div>
 
             <div class="divider-t pt-2 flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-1-5">
-                <span class="text-xs muted">Attaques :</span>
-                ${comp.learnedSkills.map(sk => `<span class="badge">✦ ${esc(sk)}</span>`).join('')}
-              </div>
+              <div class="text-xs muted">Dresseur <strong>Niv. ${comp.level}</strong> · ${fmtNum(comp.xp)} XP</div>
               <div class="flex flex-wrap gap-1-5">
-                <button data-action="open-wild-hunt" class="btn-primary px-2-5 py-1-5 text-xs">🎯 Chasser (${state.rpg.balls.forge + state.rpg.balls.hyper + state.rpg.balls.master} Balls)</button>
-                <button data-action="open-companion-modal" class="btn-secondary px-2-5 py-1-5 text-xs">📖 ForgeDex (${caughtCount}/${totalDex})</button>
+                <button data-action="open-wild-hunt" class="btn-primary px-2-5 py-1-5 text-xs">🎯 Safari Sport (${state.rpg.balls.forge + state.rpg.balls.hyper + state.rpg.balls.master} Balls)</button>
+                <button data-action="open-companion-modal" class="btn-secondary px-2-5 py-1-5 text-xs">📖 Pokédex (${caughtCount}/${totalDex})</button>
               </div>
             </div>
           </div>
 
-          <!-- EPIC BOSS ENCOUNTER CARD -->
+          <!-- EPIC BOSS ENCOUNTER CARD (GOD OF WAR × RDR2) -->
           <div class="surface-card p-4 flex flex-col justify-between gap-3 ${camp.isEnraged ? 'boss-enraged-box' : ''}">
             <div class="stack-2-5">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1-5 flex-wrap">
                   <span class="badge badge-primary">${esc(camp.chapter.actLabel)}</span>
-                  ${camp.isEnraged ? `<span class="badge badge-error">🔴 PHASE ENRAGÉE</span>` : ''}
+                  ${(camp.chapter.bossTypes || []).map(t => `<span class="type-chip" style="background:${(DEX.TYPE_META[t] || {}).color || '#64748b'};">${(DEX.TYPE_META[t] || {}).icon || ''} ${esc(t)}</span>`).join('')}
+                  ${camp.isEnraged ? `<span class="badge badge-error">🔴 FUREUR</span>` : ''}
                 </div>
-                <button data-action="open-chapter-lore" data-idx="${camp.currentIdx}" class="text-link text-xs">📖 Lire l’Acte</button>
+                <button data-action="open-chapter-lore" data-idx="${camp.currentIdx}" class="text-link text-xs">📖 Carnet</button>
               </div>
 
-              <div class="flex items-center gap-3 mt-2">
-                <div class="surface-subtle flex items-center justify-center text-2xl shrink-0" style="width:52px;height:52px;">${camp.chapter.bossIcon}</div>
+              <div class="flex items-center gap-3 mt-1">
+                <div class="shrink-0">${renderBadgeSVG(camp.chapter.badge, camp.allCleared, 50)}</div>
                 <div class="min-w-0">
                   <h3 class="text-sm font-bold" style="margin:0;">${esc(camp.chapter.bossName)}</h3>
-                  <div class="text-xs muted">${esc(camp.chapter.title)} · ${esc(camp.chapter.bossTitle)}</div>
+                  <div class="text-xs muted">${esc(camp.chapter.title)} · ${esc(camp.chapter.badge.name)}</div>
                 </div>
               </div>
 
-              <div class="surface-subtle p-3 stack-2 mt-2">
+              <div class="surface-subtle p-3 stack-2 mt-1">
                 <div class="flex justify-between text-xs tabular-nums">
-                  <span class="font-bold">PV DU GARDIEN</span>
-                  <strong>${camp.allCleared ? 'VAINCU 👑' : `${fmtNum(camp.bossHpLeft)} / ${fmtNum(camp.chapter.hp)}`}</strong>
+                  <span class="font-bold">PV DU COLOSSE</span>
+                  <strong>${camp.allCleared ? 'TERRASSÉ 👑' : `${fmtNum(camp.bossHpLeft)} / ${fmtNum(camp.chapter.hp)}`}</strong>
                 </div>
                 <div class="bar-track bar-track-lg bar-track-bg">
                   <div class="bar-fill" style="width:${camp.bossHpPct}%;background:${camp.isEnraged ? 'var(--warning)' : 'var(--error)'};"></div>
                 </div>
-                <div class="text-xs muted">Butin : <strong style="color:var(--foreground);">${camp.chapter.relic.icon} ${esc(camp.chapter.relic.name)}</strong> (${esc(camp.chapter.relic.bonus)}) + ${camp.chapter.rewardXP} XP</div>
+                <div class="text-xs muted">Butin : <strong style="color:var(--foreground);">${camp.chapter.badge.icon} ${esc(camp.chapter.badge.name)}</strong> + ${camp.chapter.relic.icon} ${esc(camp.chapter.relic.name)}</div>
               </div>
 
-              <div class="quote-box ${camp.isEnraged ? 'quote-box-enraged' : ''} text-xs italic mt-2">
+              <div class="journal-box text-xs">
+                ${esc(camp.chapter.journal || camp.chapter.lore)}
+              </div>
+
+              <div class="quote-box ${camp.isEnraged ? 'quote-box-enraged' : ''} text-xs italic">
                 ${esc(camp.activeTaunt)}
               </div>
             </div>
 
-            <!-- Unlocked Relics Strip -->
             <div class="divider-t pt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div class="flex items-center gap-1 flex-wrap">
-                <span class="muted">Reliques (${camp.unlockedRelics.length}/8) :</span>
-                ${camp.unlockedRelics.length ? camp.unlockedRelics.map(r => `<span title="${esc(r.name)} : ${esc(r.bonus)}" class="badge badge-success">${r.icon}</span>`).join('') : '<span class="muted">Terrasse KRAAG !</span>'}
-              </div>
-              <button data-action="switch-tab" data-tab="quests" class="text-link text-xs">Grimoire →</button>
+              <span class="muted">Badges forgés : <strong style="color:var(--foreground);">${camp.unlockedBadges.length} / 8</strong></span>
+              <button data-action="switch-tab" data-tab="quests" class="text-link text-xs">Chroniques &amp; Quêtes →</button>
             </div>
           </div>
         </section>
 
-        <!-- NIVEAU BONUS : SANCTUAIRE PSY — RAID MEWTWO -->
+        <!-- BOÎTE À BADGES (8 BADGES DE LA FORGE) -->
+        <section class="surface-card p-3-5 p-4 stack-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-bold">🏅 BOÎTE À BADGES DE LA FORGE (${camp.unlockedBadges.length}/8)</div>
+            <span class="text-xs muted">Terrasse chaque Gardien pour forger son Badge</span>
+          </div>
+          <div class="badge-case">
+            ${STORY_CHAPTERS.map((ch, idx) => {
+              const earned = idx < camp.defeatedCount;
+              return `
+                <button data-action="open-chapter-lore" data-idx="${idx}" class="badge-slot ${earned ? 'badge-slot-earned' : ''}" style="cursor:pointer;" title="${esc(ch.badge.name)} — ${esc(ch.bossName)}">
+                  ${renderBadgeSVG(ch.badge, earned, 38)}
+                  <span class="text-xs truncate w-full ${earned ? 'font-bold' : 'muted'}" style="font-size:10.5px;">${esc(ch.badge.name.replace('Badge ', ''))}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </section>
+
+        <!-- NIVEAU BONUS : SANCTUAIRE AZURÉ — RAID MEWTWO (#150) & MEW (#151) -->
         <section class="surface-card mewtwo-card shine-card p-4">
           <div class="flex flex-col sm-row items-center justify-between gap-4">
             <div class="flex items-center gap-3 min-w-0 w-full">
-              <div class="shrink-0">${renderCompanionSVG('mewtwo', mw.captured ? 3 : 1, 92)}</div>
+              <div class="shrink-0">${renderPokemonArt(150, 96)}</div>
               <div class="min-w-0 flex-1 stack-2">
                 <div class="flex items-center gap-1-5 flex-wrap">
-                  <span class="badge mewtwo-badge">🟣 NIVEAU BONUS · RAID LÉGENDAIRE</span>
+                  <span class="badge mewtwo-badge">🟣 NIVEAU BONUS · #0150 MEWTWO</span>
                   ${mw.captured ? `<span class="badge badge-success">✓ MEWTWO CAPTURÉ</span>` : (mwWeakened ? `<span class="badge badge-primary">⚡ CAPTURE OUVERTE !</span>` : '')}
                 </div>
                 <h2 class="text-base font-bold" style="margin:0;color:#e9d5ff;">Sanctuaire Azuré : MEWTWO</h2>
                 <div class="text-xs muted">
                   ${mw.captured
-                    ? 'Tu as dompté Mewtwo ! Équipe-le dans ton ForgeDex (+15 % Dégâts Boss & +15 % XP) ou relance un Raid Revanche.'
-                    : 'Brise sa Barrière Psychique en combat (ou via tes séances) jusqu’à ≤ 25 % pour tenter de capturer MEWTWO !'}
+                    ? 'Tu as dompté Mewtwo (#150) ! Mew (#151) est désormais traquable dans le Safari Légendaire.'
+                    : 'Brise sa Barrière Psychique avec ton équipe Pokémon (ou via tes séances) jusqu’à ≤ 25 % pour tenter de capturer MEWTWO !'}
                 </div>
                 <div>
                   <div class="flex justify-between text-xs mb-1 tabular-nums">
@@ -2887,53 +3139,72 @@
     openModal(`${ch.actLabel} — ${ch.title}`, `
       <div class="stack-3">
         <div class="flex items-center gap-3">
-          <div class="surface-subtle flex items-center justify-center text-2xl shrink-0" style="width:56px;height:56px;">${ch.bossIcon}</div>
-          <div>
+          ${renderBadgeSVG(ch.badge, defeated, 58)}
+          <div class="min-w-0">
             <div class="text-base font-bold">${esc(ch.bossName)}</div>
-            <div class="text-xs muted">${esc(ch.bossTitle)} · ${fmtNum(ch.hp)} PV</div>
+            <div class="text-xs muted">${esc(ch.badge.name)} · ${fmtNum(ch.hp)} PV</div>
+            <div class="flex gap-1 mt-1 flex-wrap">
+              ${(ch.bossTypes || []).map(t => `<span class="type-chip" style="background:${(DEX.TYPE_META[t] || {}).color || '#64748b'};">${(DEX.TYPE_META[t] || {}).icon || ''} ${esc(t)}</span>`).join('')}
+            </div>
           </div>
+        </div>
+
+        <div class="journal-box text-xs" style="line-height:1.55;">
+          <div class="font-bold mb-1" style="font-style:normal;color:#f59e0b;">📜 CARNET DE FER</div>
+          ${esc(ch.journal || '')}
         </div>
 
         <p class="text-sm" style="margin:0;line-height:1.55;">${esc(ch.lore)}</p>
 
         <div class="quote-box text-xs italic">
-          <div class="font-bold mb-1" style="font-style:normal;">${esc(ch.bossName)} (Phase 1) :</div>
+          <div class="font-bold mb-1" style="font-style:normal;">${esc(ch.bossName)} :</div>
           ${esc(ch.tauntP1)}
         </div>
 
         ${(defeated || isCurrentEnraged) ? `
           <div class="quote-box quote-box-enraged text-xs italic">
-            <div class="font-bold mb-1 text-error" style="font-style:normal;">🔴 ${esc(ch.bossName)} (PHASE ENRAGÉE) :</div>
+            <div class="font-bold mb-1 text-error" style="font-style:normal;">🔴 FUREUR DU COLOSSE :</div>
             ${esc(ch.tauntEnraged)}
           </div>
         ` : ''}
 
         ${defeated ? `
           <div class="surface-subtle p-3" style="border-color:var(--success);">
-            <div class="text-xs font-bold text-success mb-1">🏆 RÉCIT DE VICTOIRE</div>
+            <div class="text-xs font-bold text-success mb-1">🏅 BADGE FORGÉ : ${esc(ch.badge.name.toUpperCase())}</div>
             <div class="text-xs">${esc(ch.victoryText)}</div>
           </div>
         ` : ''}
 
         <div class="surface-subtle p-3 text-xs">
-          <strong>Relique de l’Acte :</strong> ${ch.relic.icon} ${esc(ch.relic.name)} — <span class="text-primary">${esc(ch.relic.bonus)}</span> (+${ch.rewardXP} XP)
+          <strong>Relique :</strong> ${ch.relic.icon} ${esc(ch.relic.name)} — <span class="text-primary">${esc(ch.relic.bonus)}</span> (+${ch.rewardXP} XP)
         </div>
 
-        <button data-action="close-modal" class="btn-primary w-full py-2-5 text-sm">Fermer le Grimoire</button>
+        <button data-action="close-modal" class="btn-primary w-full py-2-5 text-sm">Fermer le Carnet</button>
       </div>
     `);
   }
 
-  function openVictoryModal({ completed, dmgDealt, xpEarned, prCount, prevComp, newComp, leveledUp, evolved, bossDefeated, prevRanked, newRanked, mmrDelta, promoted, lootBalls, wildSpotId }) {
-    const wildSp = wildSpotId ? COMPANION_SPECIES[wildSpotId] : null;
-    openModal(promoted ? '🏆 PROMOTION RANKED !' : evolved ? '✨ ÉVOLUTION DÉCLENCHÉE !' : bossDefeated ? '👑 GARDIEN TERRASSÉ !' : '⚔️ Combat terminé — Victoire !', `
+  function openVictoryModal({ completed, dmgDealt, xpEarned, prCount, prevComp, newComp, leveledUp, evolved, bossDefeated, prevRanked, newRanked, mmrDelta, promoted, lootBalls, wildSpotId, readyEvos }) {
+    const wildPoke = wildSpotId ? getPoke(wildSpotId) : null;
+    openModal(promoted ? '🏆 PROMOTION RANKED !' : evolved ? '✨ ÉVOLUTION PRÊTE !' : bossDefeated ? '🏅 BADGE FORGÉ !' : '⚔️ Combat terminé — Victoire !', `
       <div class="stack-3">
         <div class="flex flex-col items-center text-center gap-1">
-          ${renderCompanionSVG(newComp.speciesId, newComp.stageIdx, 108)}
-          <div class="text-base font-bold">${esc(newComp.displayName)} — Niveau ${newComp.level}</div>
-          ${evolved ? `<div class="text-sm font-semibold text-primary">Évolution en ${esc(newComp.stage.name)} !</div>` : ''}
-          ${leveledUp && !evolved ? `<div class="text-sm font-semibold text-success">⬆️ LEVEL UP ! Niv. ${prevComp.level} → Niv. ${newComp.level}</div>` : ''}
+          ${renderPokemonArt(newComp.pokeId, 108)}
+          <div class="text-base font-bold">${esc(newComp.displayName)} — Niv. ${newComp.pokeLevel}</div>
+          <div class="text-xs muted">Dresseur Niv. ${newComp.level} · +${xpEarned} XP équipe</div>
+          ${leveledUp ? `<div class="text-sm font-semibold text-success">⬆️ LEVEL UP DRESSEUR ! Niv. ${prevComp.level} → Niv. ${newComp.level}</div>` : ''}
         </div>
+
+        ${(readyEvos && readyEvos.length) ? `
+          <div class="rank-promo-box stack-2">
+            <div class="text-xs font-bold text-primary">✨ ÉVOLUTION PRÊTE !</div>
+            ${readyEvos.map(ev => `
+              <button data-action="evolve-pokemon" data-id="${ev.fromId}" class="btn-primary w-full py-2 text-xs">
+                ✨ Faire évoluer ${esc(ev.name)} → ${esc(ev.nextName)} !
+              </button>
+            `).join('')}
+          </div>
+        ` : ''}
 
         ${promoted && newRanked?.globalRank ? `
           <div class="rank-promo-box stack-2">
@@ -2969,24 +3240,29 @@
           </div>
         ` : ''}
 
-        ${wildSp ? `
-          <div class="surface-subtle p-3 flex items-center justify-between gap-2" style="border-color:${wildSp.color};">
+        ${wildPoke ? `
+          <div class="surface-subtle p-3 flex items-center justify-between gap-2" style="border-color:${wildPoke.color};">
             <div class="flex items-center gap-2 min-w-0">
-              ${renderCompanionSVG(wildSp.id, 1, 52)}
+              ${renderPokemonArt(wildPoke.id, 54)}
               <div class="min-w-0">
-                <div class="text-xs font-bold" style="color:${wildSp.color};">⚡ Un ${esc(wildSp.stages[0].name)} sauvage apparaît !</div>
-                <div class="text-xs muted">${esc(wildSp.rarityLabel)} · ${esc(wildSp.passiveText)}</div>
+                <div class="text-xs font-bold" style="color:${wildPoke.color};">⚡ #${wildPoke.numStr} ${esc(wildPoke.name)} attiré par ta séance !</div>
+                <div class="text-xs muted">${esc(wildPoke.types.join(' / '))} · ${esc(wildPoke.passiveText)}</div>
               </div>
             </div>
-            <button data-action="start-capture-species" data-id="${wildSp.id}" class="btn-primary px-3 py-2 text-xs shrink-0">🎯 Capturer</button>
+            <button data-action="start-capture-species" data-id="${wildPoke.id}" class="btn-primary px-3 py-2 text-xs shrink-0">🎯 Capturer</button>
           </div>
         ` : ''}
 
         ${bossDefeated ? `
           <div class="surface-subtle p-3 stack-2" style="border-color:var(--success);">
-            <div class="text-sm font-bold text-success">🏆 ${esc(bossDefeated.bossName)} VAINCU ! (+${bossDefeated.rewardXP} XP)</div>
+            <div class="flex items-center gap-2">
+              ${renderBadgeSVG(bossDefeated.badge, true, 42)}
+              <div>
+                <div class="text-sm font-bold text-success">🏅 ${esc(bossDefeated.badge.name)} FORGÉ !</div>
+                <div class="text-xs muted">${esc(bossDefeated.bossName)} terrassé (+${bossDefeated.rewardXP} XP)</div>
+              </div>
+            </div>
             <div class="text-xs">${esc(bossDefeated.victoryText)}</div>
-            <div class="badge badge-primary">Relique obtenue : ${bossDefeated.relic.icon} ${esc(bossDefeated.relic.name)} (${esc(bossDefeated.relic.bonus)})</div>
           </div>
         ` : ''}
 
@@ -3047,14 +3323,77 @@
     `);
   }
 
-  function openCompanionModal() {
-    const curr = state.rpg.species || 'pyrox', comp = getCompanionInfo();
-    const caught = state.rpg.captured || ['pyrox', 'ferrox', 'voltax'];
-    const allList = Object.values(COMPANION_SPECIES);
-
-    openModal(`📖 ForgeDex & Équipe (${caught.length}/${allList.length})`, `
+  function openWildHuntModal() {
+    const sets7d = getMuscleSetsLast7Days();
+    const ownedCount = Object.keys(state.rpg.roster || {}).length;
+    openModal('🎯 Safari Sport — Chasse par Biome', `
       <div class="stack-3">
-        <!-- Inventory Strip -->
+        <div class="surface-subtle p-2-5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-3 tabular-nums">
+            <span class="flex items-center gap-1">${renderBallSVG('forge', 20)} <strong>${state.rpg.balls.forge}</strong></span>
+            <span class="flex items-center gap-1">${renderBallSVG('hyper', 20)} <strong>${state.rpg.balls.hyper}</strong></span>
+            <span class="flex items-center gap-1">${renderBallSVG('master', 20)} <strong>${state.rpg.balls.master}</strong></span>
+          </div>
+          <span class="muted">Pokédex : <strong>${ownedCount}/151</strong></span>
+        </div>
+
+        <div class="text-xs muted">
+          Choisis un biome lié à tes séances : si tu as validé <strong>≥ 4 séries</strong> sur cette zone cette semaine, tu gagnes <strong>+12 % de Synergie Musculaire</strong> sur la capture !
+        </div>
+
+        <div class="stack-2">
+          ${SPORT_BIOMES.map(b => {
+            const mSets = b.id === 'Légendaire' ? 0 : (sets7d[b.id] || 0);
+            const hasBonus = mSets >= 4;
+            const isLeg = b.id === 'Légendaire';
+            return `
+              <button data-action="hunt-biome" data-biome="${esc(b.id)}" class="surface-subtle p-3 w-full text-left flex items-center justify-between gap-2 ${isLeg ? 'mewtwo-card' : ''}" style="cursor:pointer;">
+                <div class="min-w-0">
+                  <div class="text-sm font-bold">${esc(b.label)} ${hasBonus ? `<span class="badge badge-success" style="font-size:10px;">+12 % Synergie</span>` : ''}</div>
+                  <div class="text-xs muted">${esc(b.desc)}</div>
+                </div>
+                <span class="${isLeg ? 'btn-psychic' : 'btn-primary'} px-3 py-1-5 text-xs shrink-0">Chasser →</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="flex justify-between gap-2">
+          <button data-action="open-companion-modal" class="btn-secondary px-3 py-2 text-xs">📖 Pokédex 151</button>
+          <button data-action="open-mewtwo-raid" class="btn-psychic px-3 py-2 text-xs">🟣 Raid Mewtwo (#150)</button>
+        </div>
+      </div>
+    `);
+  }
+
+  function openCompanionModal() {
+    const roster = state.rpg.roster || {};
+    const team = state.rpg.team || [state.rpg.activeId];
+    const activeId = Number(state.rpg.activeId) || 4;
+    const camp = getCampaignProgress();
+    const bossTypes = camp.chapter?.bossTypes || [];
+    const caughtCount = Object.keys(roster).length;
+    const q = (ui.dexSearch || '').trim().toLowerCase();
+
+    const filtered = DEX.POKEDEX.filter(p => {
+      if (q && !p.name.toLowerCase().includes(q) && !p.numStr.includes(q) && !p.types.some(t => t.toLowerCase().includes(q))) return false;
+      if (ui.dexFilter === 'owned') return !!roster[p.id];
+      if (ui.dexFilter === 'missing') return !roster[p.id];
+      if (ui.dexFilter === 'legendary') return p.rarity === 'legendaire';
+      if (ui.dexFilter === 'boss') return getBossTypeEffectiveness(p.id, bossTypes) >= 1.35;
+      return true;
+    });
+
+    const filters = [
+      { id: 'all', label: `Tous (151)` },
+      { id: 'owned', label: `Capturés (${caughtCount})` },
+      { id: 'boss', label: `🔥 Efficaces vs Boss` },
+      { id: 'missing', label: `Manquants` },
+      { id: 'legendary', label: `👑 Légendaires` }
+    ];
+
+    openModal(`📖 Pokédex Kanto 151 (${caughtCount}/151)`, `
+      <div class="stack-3">
         <div class="surface-subtle p-2-5 flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-3 text-xs tabular-nums">
             <span class="flex items-center gap-1">${renderBallSVG('forge', 20)} <strong>${state.rpg.balls.forge}</strong></span>
@@ -3062,38 +3401,55 @@
             <span class="flex items-center gap-1">${renderBallSVG('master', 20)} <strong>${state.rpg.balls.master}</strong></span>
           </div>
           <div class="flex gap-1-5">
-            <button data-action="open-wild-hunt" class="btn-primary px-2-5 py-1-5 text-xs">🎯 Chasser</button>
-            <button data-action="open-mewtwo-raid" class="btn-psychic px-2-5 py-1-5 text-xs">🟣 Raid Mewtwo</button>
+            <button data-action="open-wild-hunt" class="btn-primary px-2-5 py-1-5 text-xs">🎯 Safari Sport</button>
+            <button data-action="open-mewtwo-raid" class="btn-psychic px-2-5 py-1-5 text-xs">🟣 Mewtwo</button>
           </div>
         </div>
 
-        <form id="companion-form" class="flex gap-2 items-end">
-          <div class="flex-1">
-            <label class="text-xs muted">Surnom du compagnon actif</label>
-            <input name="nickname" value="${esc(state.rpg.companionNickname || '')}" placeholder="Ex : Rex, Mewtwo Prime..." class="input-field mt-1" />
-          </div>
-          <input type="hidden" name="species" value="${esc(curr)}" />
-          <button type="submit" class="btn-secondary px-3 py-2 text-xs">Renommer</button>
-        </form>
+        <input id="dex-search-input" type="search" value="${esc(ui.dexSearch || '')}" placeholder="Chercher parmi les 151 (ex : Dracaufeu, 0150, Feu, Dragon)..." class="input-field" />
+
+        <div class="flex flex-wrap gap-1-5">
+          ${filters.map(f => `
+            <button data-action="set-dex-filter" data-filter="${f.id}" class="${ui.dexFilter === f.id ? 'btn-primary' : 'btn-secondary'} btn-pill">${esc(f.label)}</button>
+          `).join('')}
+        </div>
+
+        <div class="text-xs muted">
+          Boss actuel : <strong>${esc(camp.chapter.bossName)}</strong> (${(bossTypes).join(' / ')}) · Équipe active : <strong>${team.length}/3</strong>
+        </div>
 
         <div class="dex-grid">
-          ${allList.map(sp => {
-            const owned = caught.includes(sp.id);
-            const active = curr === sp.id;
-            const stage = sp.stages[Math.min(comp.stageIdx, sp.stages.length - 1)];
+          ${filtered.map(p => {
+            const entry = roster[p.id];
+            const owned = !!entry;
+            const isLead = activeId === p.id;
+            const inTeam = team.includes(p.id);
+            const lvl = owned ? calcPokeLevelFromXP(entry.xp).level : 0;
+            const canEvo = owned && p.evoTo && lvl >= p.evoLvl;
+            const eff = getBossTypeEffectiveness(p.id, bossTypes);
             return `
-              <div class="dex-card ${active ? 'dex-card-active' : ''} ${sp.rarity === 'legendary' ? 'dex-card-legendary' : ''} ${!owned ? 'dex-locked' : ''}">
-                <span class="rarity-pill rarity-${sp.rarity}">${esc(sp.rarityLabel)}</span>
-                ${renderCompanionSVG(sp.id, owned ? comp.stageIdx : 1, 74)}
-                <div class="text-xs font-bold">${owned ? esc(stage.name) : (sp.isBonusBoss ? 'MEWTWO (Boss)' : '???')}</div>
-                <div class="text-xs muted" style="font-size:11px;">${owned ? esc(sp.passiveText) : esc(sp.element)}</div>
-                ${owned
-                  ? (active
-                    ? `<span class="badge badge-primary" style="font-size:11px;">★ Équipé</span>`
-                    : `<button data-action="equip-species" data-id="${sp.id}" class="btn-secondary w-full py-1 text-xs">Équiper</button>`)
-                  : (sp.isBonusBoss
-                    ? `<button data-action="open-mewtwo-raid" class="btn-psychic w-full py-1 text-xs">🟣 Raid Bonus</button>`
-                    : `<button data-action="start-capture-species" data-id="${sp.id}" class="btn-primary w-full py-1 text-xs">🎯 Traquer</button>`)}
+              <div class="dex-card ${isLead ? 'dex-card-active' : ''} ${p.rarity === 'legendaire' ? 'dex-card-legendary' : ''} ${!owned ? 'dex-locked' : ''}">
+                <div class="flex items-center justify-between w-full text-xs">
+                  <span class="muted tabular-nums" style="font-size:10.5px;">#${p.numStr}</span>
+                  <span class="rarity-pill ${p.rarityCls}" style="font-size:10px;">${eff >= 1.35 ? '🔥×1.45' : esc(p.rarityLabel)}</span>
+                </div>
+                ${renderPokemonArt(p.id, 68)}
+                <div class="text-xs font-bold truncate w-full">${esc(p.name)}</div>
+                <div class="flex gap-1 flex-wrap justify-center">
+                  ${p.types.map(t => `<span class="type-chip" style="background:${(DEX.TYPE_META[t] || {}).color || '#64748b'};font-size:10px;padding:1px 6px;">${esc(t)}</span>`).join('')}
+                </div>
+                ${owned ? `<div class="text-xs muted tabular-nums" style="font-size:11px;">Niv. ${lvl}${p.evoTo ? ` · Évo N.${p.evoLvl}` : ''}</div>` : `<div class="text-xs muted" style="font-size:10.5px;">${esc(p.muscle)}</div>`}
+                ${owned ? `
+                  <div class="flex flex-col gap-1 w-full mt-1">
+                    ${canEvo ? `<button data-action="evolve-pokemon" data-id="${p.id}" class="btn-primary w-full py-1 text-xs">✨ Évoluer</button>` : ''}
+                    ${isLead
+                      ? `<span class="badge badge-primary justify-center" style="font-size:11px;">★ Chef d’Équipe</span>`
+                      : `<button data-action="set-lead-pokemon" data-id="${p.id}" class="btn-secondary w-full py-1 text-xs">★ Mettre Chef</button>`}
+                    ${!isLead ? `<button data-action="toggle-team-pokemon" data-id="${p.id}" class="btn-secondary w-full py-1 text-xs" style="font-size:11px;">${inTeam ? '− Retirer Équipe' : '+ Équipe (3 max)'}</button>` : ''}
+                  </div>
+                ` : (p.id === 150
+                  ? `<button data-action="open-mewtwo-raid" class="btn-psychic w-full py-1 text-xs mt-1">🟣 Raid Bonus</button>`
+                  : `<button data-action="start-capture-species" data-id="${p.id}" class="btn-primary w-full py-1 text-xs mt-1">🎯 Traquer</button>`)}
               </div>
             `;
           }).join('')}
@@ -3102,32 +3458,32 @@
     `);
   }
 
-  function openCaptureModal(speciesId, isMewtwo = false) {
-    const sp = COMPANION_SPECIES[speciesId];
-    if (!sp) return;
+  function openCaptureModal(pokeId, isMewtwo = false) {
+    const pid = Number(pokeId) || 25;
+    const p = getPoke(pid);
     ui.captureBusy = false;
-    const comp = getCompanionInfo();
     const mw = state.rpg.mewtwo;
     const isWeakened = isMewtwo ? (mw.hp <= mw.maxHp * 0.25) : true;
-    const alreadyOwned = (state.rpg.captured || []).includes(speciesId);
-    const stageName = sp.stages[Math.min(isMewtwo ? 2 : 1, sp.stages.length - 1)].name;
-    const pForge = Math.round(calcCatchChance(speciesId, 'forge', isWeakened) * 100);
-    const pHyper = Math.round(calcCatchChance(speciesId, 'hyper', isWeakened) * 100);
+    const alreadyOwned = !!(state.rpg.roster && state.rpg.roster[pid]);
+    const synBonus = getSportSynergyBonus(pid);
+    const pForge = Math.round(calcCatchChance(pid, 'forge', isWeakened) * 100);
+    const pHyper = Math.round(calcCatchChance(pid, 'hyper', isWeakened) * 100);
     const pMaster = 100;
 
-    ui.captureState = { speciesId, isMewtwo, isWeakened };
+    ui.captureState = { pokeId: pid, isMewtwo, isWeakened };
 
-    openModal(isMewtwo ? '🟣 CAPTURE LÉGENDAIRE : MEWTWO' : `🎯 Rencontre Sauvage : ${stageName}`, `
+    openModal(isMewtwo ? '🟣 CAPTURE LÉGENDAIRE : #0150 MEWTWO' : `🎯 #${p.numStr} ${p.name} sauvage !`, `
       <div class="stack-3">
-        <div id="capture-stage-box" class="capture-stage ${isMewtwo ? 'capture-stage-psychic' : ''}">
-          <span class="rarity-pill rarity-${sp.rarity}" style="position:absolute;top:10px;left:12px;">${esc(sp.rarityLabel)} · ${esc(sp.element)}</span>
-          ${alreadyOwned ? `<span class="badge badge-success" style="position:absolute;top:10px;right:12px;">✓ Déjà capturé</span>` : ''}
-          <div id="capture-actor">${renderCompanionSVG(speciesId, isMewtwo ? 2 : Math.min(comp.stageIdx, 2), 132)}</div>
+        <div id="capture-stage-box" class="capture-stage ${isMewtwo || p.rarity === 'legendaire' ? 'capture-stage-psychic' : ''}">
+          <span class="rarity-pill ${p.rarityCls}" style="position:absolute;top:10px;left:12px;">#${p.numStr} · ${esc(p.rarityLabel)}</span>
+          ${alreadyOwned ? `<span class="badge badge-success" style="position:absolute;top:10px;right:12px;">✓ Déjà au Pokédex</span>` : ''}
+          <div id="capture-actor">${renderPokemonArt(pid, 134)}</div>
           <div id="capture-status-text" class="text-xs font-semibold text-center mt-2">
             ${isMewtwo
-              ? 'Mewtwo est affaibli ! Lance une capsule pour tenter de le capturer !'
-              : `${esc(stageName)} sauvage t’observe ! Passif : ${esc(sp.passiveText)}`}
+              ? 'Mewtwo vacille ! Lance ta Capsule pour le capturer !'
+              : `${esc(p.name)} (${esc(p.types.join(' / '))}) · ${esc(p.passiveText)}`}
           </div>
+          ${synBonus > 0 ? `<span class="badge badge-success mt-1">+12 % Synergie ${esc(p.muscle)} active !</span>` : ''}
         </div>
 
         <div class="text-xs muted text-center">Choisis ta Capsule (tu en gagnes à chaque séance terminée) :</div>
@@ -3151,7 +3507,7 @@
         </div>
 
         <div id="capture-footer-actions" class="flex justify-between gap-2">
-          <button data-action="open-companion-modal" class="btn-secondary px-3 py-2 text-xs">📖 ForgeDex</button>
+          <button data-action="open-wild-hunt" class="btn-secondary px-3 py-2 text-xs">🎯 Autre Biome</button>
           <button data-action="close-modal" class="btn-secondary px-3 py-2 text-xs">Fuir</button>
         </div>
       </div>
@@ -3164,16 +3520,15 @@
       showToast('Plus de capsules de ce type ! Termine une séance pour en gagner.', 'warning');
       return;
     }
-    const { speciesId, isMewtwo, isWeakened } = ui.captureState;
-    const sp = COMPANION_SPECIES[speciesId];
-    if (!sp) return;
+    const { pokeId, isMewtwo, isWeakened } = ui.captureState;
+    const p = getPoke(pokeId);
 
     ui.captureBusy = true;
     state.rpg.balls[ballType] -= 1;
     if (isMewtwo) state.rpg.mewtwo.attempts = (state.rpg.mewtwo.attempts || 0) + 1;
     persist();
 
-    const chance = calcCatchChance(speciesId, ballType, isWeakened);
+    const chance = calcCatchChance(pokeId, ballType, isWeakened);
     const success = Math.random() <= chance;
 
     const actor = document.getElementById('capture-actor');
@@ -3182,25 +3537,26 @@
     const ballsGrid = document.getElementById('capture-balls-grid');
     if (ballsGrid) ballsGrid.querySelectorAll('button').forEach(b => { b.disabled = true; });
 
-    // Phase 1: Throw ball
     playSound('hit');
     if (actor) actor.innerHTML = renderBallSVG(ballType, 74, 'ball-throw-anim');
     if (status) status.textContent = `Lancer de ${BALL_TYPES[ballType].name}...`;
 
-    // Phase 2: 3 dramatic wobbles
     setTimeout(() => {
       if (actor) actor.innerHTML = renderBallSVG(ballType, 74, 'ball-wobble-anim');
       if (status) status.textContent = '1... 2... 3... ⚡';
       playSound('hit');
     }, 620);
 
-    // Phase 3: Resolution
     setTimeout(() => {
       ui.captureBusy = false;
       if (success) {
         playSound('crit');
-        const isNew = !state.rpg.captured.includes(speciesId);
-        if (isNew) state.rpg.captured.push(speciesId);
+        const isNew = !state.rpg.roster[pokeId];
+        if (isNew) {
+          state.rpg.roster[pokeId] = { id: pokeId, xp: isMewtwo ? 1000 : 120, caughtAt: new Date().toISOString(), nickname: '' };
+        } else {
+          state.rpg.roster[pokeId].xp += 180; // Duplicate boosts XP!
+        }
         if (isMewtwo) {
           state.rpg.mewtwo.captured = true;
           state.rpg.mewtwo.defeatedCount = (state.rpg.mewtwo.defeatedCount || 0) + 1;
@@ -3214,24 +3570,23 @@
           stageBox.appendChild(ring);
           setTimeout(() => ring.remove(), 750);
         }
-        if (actor) actor.innerHTML = renderCompanionSVG(speciesId, isMewtwo ? 3 : 2, 132);
+        if (actor) actor.innerHTML = renderPokemonArt(pokeId, 134);
         if (status) {
-          status.innerHTML = `<span class="text-success font-bold">✨ ${esc(sp.stages[0].name.toUpperCase())} CAPTURÉ ! ${isNew ? (isMewtwo ? '(+500 XP !)' : '(+100 XP !)') : ''}</span>`;
+          status.innerHTML = `<span class="text-success font-bold">✨ #${p.numStr} ${esc(p.name.toUpperCase())} CAPTURÉ ! ${isNew ? (isMewtwo ? '(+350 XP !)' : '(+80 XP !)') : '(+180 XP bonus !)'}</span>`;
         }
         const footer = document.getElementById('capture-footer-actions');
         if (footer) {
           footer.innerHTML = `
-            <button data-action="equip-species" data-id="${speciesId}" class="btn-primary flex-1 py-2 text-xs">★ Équiper comme Compagnon Actif</button>
-            <button data-action="open-companion-modal" class="btn-secondary px-3 py-2 text-xs">📖 ForgeDex</button>
+            <button data-action="set-lead-pokemon" data-id="${pokeId}" class="btn-primary flex-1 py-2 text-xs">★ Mettre Chef d’Équipe</button>
+            <button data-action="open-companion-modal" class="btn-secondary px-3 py-2 text-xs">📖 Pokédex</button>
           `;
         }
-        showToast(`🎉 ${sp.stages[0].name} rejoint ton équipe !`, 'success');
+        showToast(`🎉 ${p.name} rejoint ton Pokédex !`, 'success');
       } else {
-        if (actor) actor.innerHTML = renderCompanionSVG(speciesId, isMewtwo ? 2 : 1, 132);
-        if (status) status.innerHTML = `<span class="text-error font-semibold">💥 Il s’est échappé de la ${esc(BALL_TYPES[ballType].name)} ! Retente ta chance !</span>`;
+        if (actor) actor.innerHTML = renderPokemonArt(pokeId, 134);
+        if (status) status.innerHTML = `<span class="text-error font-semibold">💥 ${esc(p.name)} s’est échappé ! Retente ta chance !</span>`;
         render();
-        // Refresh ball counts & re-enable
-        setTimeout(() => openCaptureModal(speciesId, isMewtwo), 900);
+        setTimeout(() => openCaptureModal(pokeId, isMewtwo), 900);
       }
     }, 2450);
   }
@@ -3241,27 +3596,28 @@
     const comp = getCompanionInfo();
     const mwPct = Math.max(0, Math.min(100, Math.round((mw.hp / mw.maxHp) * 100)));
     const canCatch = mwPct <= 25;
+    const effVsMewtwo = getBossTypeEffectiveness(comp.pokeId, ['Psy']);
     const quote = mw.hp <= 0
-      ? '« Ta volonté naturelle a brisé mon bouclier... Prouve que tu peux me maîtriser. »'
+      ? '« Ta discipline naturelle a fendu mon esprit... Montre-moi si ta main ne tremble pas en lançant la Capsule. »'
       : canCatch
-      ? '« Impossible... Ma barrière vacille sous ta puissance brute ! »'
-      : '« Seuls les athlètes naturels capables de briser mes 10 000 PV méritent de m’affronter. »';
+      ? '« Impossible... Ma barrière psychique s’effondre devant un simple humain ! »'
+      : '« Les hommes prient quand ils ont peur. Toi, tu soulèves le fer. Brise mes 10 000 PV si tu l’oses. »';
 
-    openModal('🟣 NIVEAU BONUS : SANCTUAIRE DE MEWTWO', `
+    openModal('🟣 NIVEAU BONUS : SANCTUAIRE DE MEWTWO (#0150)', `
       <div class="stack-3">
         <div id="raid-arena-box" class="capture-stage capture-stage-psychic" style="min-height:205px;">
-          <span class="badge mewtwo-badge" style="position:absolute;top:10px;left:12px;">BOSS LÉGENDAIRE · NIVEAU BONUS</span>
+          <span class="badge mewtwo-badge" style="position:absolute;top:10px;left:12px;">BOSS LÉGENDAIRE · TYPE PSY</span>
           <span class="badge" style="position:absolute;top:10px;right:12px;">⚡ ${state.rpg.raidCharges} charges</span>
           <div class="flex items-center justify-around w-full gap-2 mt-3">
             <div class="flex flex-col items-center">
-              ${renderCompanionSVG(comp.speciesId, comp.stageIdx, 88)}
+              ${renderPokemonArt(comp.pokeId, 88)}
               <span class="text-xs font-bold mt-1">${esc(comp.displayName)}</span>
-              <span class="text-xs muted">Niv. ${comp.level}</span>
+              <span class="text-xs muted">Niv. ${comp.pokeLevel} ${effVsMewtwo >= 1.35 ? '🔥×1.45' : ''}</span>
             </div>
             <div class="text-xl font-bold text-primary">VS</div>
             <div id="raid-mewtwo-sprite" class="flex flex-col items-center">
-              ${renderCompanionSVG('mewtwo', mw.captured ? 3 : 2, 114)}
-              <span class="text-xs font-bold" style="color:#e9d5ff;">MEWTWO</span>
+              ${renderPokemonArt(150, 114)}
+              <span class="text-xs font-bold" style="color:#e9d5ff;">MEWTWO #150</span>
             </div>
           </div>
         </div>
@@ -3281,12 +3637,12 @@
         <div class="stack-2">
           ${canCatch ? `
             <button data-action="start-capture-mewtwo" class="btn-psychic w-full py-2-5 text-sm">
-              🟣 TENTER DE CAPTURER MEWTWO !
+              🟣 TENTER DE CAPTURER MEWTWO (#0150) !
             </button>
           ` : ''}
           ${mw.hp > 0 ? `
             <button data-action="raid-attack-mewtwo" class="btn-primary w-full py-2-5 text-xs" ${state.rpg.raidCharges <= 0 ? 'disabled' : ''}>
-              ⚔️ Lancer « ${esc(comp.learnedSkills[comp.learnedSkills.length - 1] || comp.stage.skill)} » (1⚡ · reste ${state.rpg.raidCharges})
+              ⚔️ Attaquer avec ${esc(comp.displayName)} (1⚡ · reste ${state.rpg.raidCharges})
             </button>
           ` : `
             <button data-action="raid-reset-mewtwo" class="btn-secondary w-full py-2 text-xs">
@@ -3666,6 +4022,10 @@
     else if (t.id === 'ex-search-input') {
       ui.exSearch = t.value; const pos = t.selectionStart; render();
       const inp = document.getElementById('ex-search-input'); if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
+    }
+    else if (t.id === 'dex-search-input') {
+      ui.dexSearch = t.value; const pos = t.selectionStart; openCompanionModal();
+      const inp = document.getElementById('dex-search-input'); if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
     }
   });
 
