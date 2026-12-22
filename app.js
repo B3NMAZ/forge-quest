@@ -663,6 +663,20 @@
     `);
   }
 
+  const STANLEY_LORE_CHAPTERS = [
+    { minLvl: 1, title: 'Chap. I — Le Chiot de la Carrière', text: 'Trouvé près d’un tas de ferraille par une nuit de gel. Quand tu as levé ta première barre, il n’a pas bougé d’un centimètre : il a juste posé son menton sur tes chaussures.' },
+    { minLvl: 5, title: 'Chap. II — Les Crocs dans la Brume', text: 'Il sent les coups de mou avant toi. Dès que tu veux sauter la dernière répétition, Stanley fixe la barre et gronde bas — comme pour dire : « Finis ce que t’as commencé. »' },
+    { minLvl: 10, title: 'Chap. III — Gardien des Cendres', text: 'Ses épaules sont devenues aussi dures que le granit. Face aux colosses, il charge le premier sans jamais jeter un regard en arrière.' },
+    { minLvl: 20, title: 'Chap. IV — Le Loup de Sparte', text: 'Plus un simple chien de garde : une légende vivante des montagnes. Partout où vous passez, son aboiement annonce que la barre va plier.' }
+  ];
+
+  const LOUP_LORE_CHAPTERS = [
+    { minLvl: 1, title: 'Chap. I — L’Étalon d’Obsidienne', text: 'Personne n’osait monter ce cheval noir comme la nuit. Le jour où tu as posé ta main sur son encolure, il a soufflé une fois et accepté le mors.' },
+    { minLvl: 5, title: 'Chap. II — Sabots dans l’Orage', text: 'Sous la pluie glaciale des Quais Noirs, Loup n’a jamais ralenti. Il porte tes cicatrices, tes sangles et tes serments sans plier les jarrets.' },
+    { minLvl: 10, title: 'Chap. III — Fendeur de Cimes', text: 'Dans la neige jusqu’au poitrail, il ouvre la piste vers les sommets. Les autres chevaux reculent devant la foudre ; Loup galope droit dedans.' },
+    { minLvl: 20, title: 'Chap. IV — Monture du Dieu de Fer', text: 'Noir comme le basalte, calme comme la mort. Tant que tu es en selle sur Loup, aucune route n’est trop longue et aucun colosse n’est hors de portée.' }
+  ];
+
   function openPackModal() {
     const pack = getPackCompanionsInfo();
     const st = pack.stanley, lp = pack.loup;
@@ -691,6 +705,13 @@
             <span class="badge badge-primary">🔥 +${st.rank.ragePct}% Charge Fureur de Sparte</span>
           </div>
           <div class="text-xs muted">Progresse avec tes séries <strong>HARD (Pecs, Dos, Abdos)</strong> et tes <strong>PR Critiques</strong>.</div>
+          <div class="divider-t pt-2 stack-1-5">
+            <div class="text-xs font-bold text-primary">📖 Chroniques de Stanley</div>
+            ${STANLEY_LORE_CHAPTERS.map(c => {
+              const unlocked = st.level >= c.minLvl;
+              return `<div class="text-xs" style="opacity:${unlocked ? '1' : '0.45'};"><strong>${unlocked ? '🔓' : '🔒'} ${esc(c.title)}</strong> ${unlocked ? `<div class="muted mt-0-5">${esc(c.text)}</div>` : `<span class="muted">(Niv. ${c.minLvl})</span>`}</div>`;
+            }).join('')}
+          </div>
         </div>
 
         <!-- LOUP -->
@@ -712,6 +733,13 @@
             <span class="badge">🤠 +${lp.rank.honorBonus} Honneur RDR2</span>
           </div>
           <div class="text-xs muted">Progresse avec ta <strong>régularité (séances terminées)</strong> et tes séances <strong>Jambes / Cardio</strong>.</div>
+          <div class="divider-t pt-2 stack-1-5">
+            <div class="text-xs font-bold" style="color:#cbd5e1;">📖 Chroniques de Loup</div>
+            ${LOUP_LORE_CHAPTERS.map(c => {
+              const unlocked = lp.level >= c.minLvl;
+              return `<div class="text-xs" style="opacity:${unlocked ? '1' : '0.45'};"><strong>${unlocked ? '🔓' : '🔒'} ${esc(c.title)}</strong> ${unlocked ? `<div class="muted mt-0-5">${esc(c.text)}</div>` : `<span class="muted">(Niv. ${c.minLvl})</span>`}</div>`;
+            }).join('')}
+          </div>
         </div>
 
         <button data-action="close-modal" class="btn-secondary w-full py-2 text-xs">Retour au QG</button>
@@ -1357,7 +1385,8 @@
     let prs14d = 0;
     for (const w of wks14d) for (const e of w.exercises || []) for (const s of e.sets || []) if (s.isPR) prs14d++;
     const bountiesClaimed = Object.keys(state.rpg?.claimedBounties || {}).length;
-    const honor = Math.min(100, Math.max(15, 25 + wks14d.length * 7 + prs14d * 4 + bountiesClaimed * 5 + Math.min(20, streak * 2)));
+    const choiceHonor = Object.values(state.rpg?.storyChoices || {}).reduce((acc, c) => acc + (Number(c.honorDelta) || 0), 0);
+    const honor = Math.min(100, Math.max(5, 25 + wks14d.length * 7 + prs14d * 4 + bountiesClaimed * 5 + Math.min(20, streak * 2) + choiceHonor));
     const honorTitle = honor >= 90 ? 'Légende de la Forge' : honor >= 70 ? 'Justicier du Fer' : honor >= 45 ? 'Hors-la-Loi Discipliné' : 'Errant des Cendres';
 
     const shinyRate = Math.min(0.18, 0.05 + (streak >= 14 ? 0.06 : streak >= 7 ? 0.04 : streak >= 3 ? 0.02 : 0) + (honor >= 80 ? 0.03 : 0));
@@ -1416,6 +1445,106 @@
     playSound('crit');
     showToast(`🤠 Prime WANTED encaissée ! ${b.rewardText}`, 'success');
     render();
+  }
+
+  // 4 LEGENDARY MYTH HUNTS (God of War Valkyries × RDR2 Legendary Beasts)
+  function getMythHunts() {
+    const wks = state.workouts || [];
+    const since7 = Date.now() - 7 * 86400000;
+    const recent7 = wks.filter(w => new Date(w.date).getTime() >= since7);
+    const vol7 = Math.round(recent7.reduce((a, w) => a + getWorkoutVolume(w), 0));
+    const totalVol = Math.round(wks.reduce((a, w) => a + getWorkoutVolume(w), 0));
+    let prs7 = 0;
+    for (const w of recent7) for (const e of w.exercises || []) for (const s of e.sets || []) if (s.isPR) prs7++;
+    const disc = computeDisciplineInfo();
+
+    const hunts = [
+      {
+        id: 'myth_grizzly', icon: '🐻', title: 'Le Grizzly d’Acier', subtitle: 'Bête Légendaire · Vallée Nord',
+        lore: 'Une montagne de fourrure grise et de cicatrices qui rôde près des sapins gelés. Stanley a flairé sa piste. Seul un tonnage massif sur 7 jours peut le faire tomber.',
+        reqLabel: 'Soulever 15 000 kg de volume en 7 jours',
+        current: vol7, target: 15000, unit: 'kg', xpReward: 800, trophy: 'Griffe d’Acier'
+      },
+      {
+        id: 'myth_valkyrie', icon: '🪽', title: 'Sigrún, Valkyrie des Cendres', subtitle: 'Épreuve de Sparte · Cimes Rouges',
+        lore: 'Ses ailes de métal tranchent la brume. Elle ne s’incline que devant ceux qui brisent leurs propres limites semaine après semaine.',
+        reqLabel: 'Décrocher 3 PR Critiques en 7 jours',
+        current: prs7, target: 3, unit: 'PR', xpReward: 950, trophy: 'Plume de Valkyrie'
+      },
+      {
+        id: 'myth_rider', icon: '🐎', title: 'Le Cavalier Sans Nom', subtitle: 'Fantôme de la Piste · Minuit',
+        lore: 'Il galope sans jamais dormir dans la tempête. Seule une discipline implacable jour après jour force Loup à le dépasser.',
+        reqLabel: 'Atteindre une flamme de 7 jours d’affilée',
+        current: disc.streak, target: 7, unit: 'j', xpReward: 1100, trophy: 'Éperons d’Obsidienne'
+      },
+      {
+        id: 'myth_titan', icon: '🗿', title: 'L’Ombre du Titan', subtitle: 'Colosse Secret · Abîmes de Fonte',
+        lore: 'Un vestige des premiers dieux du fer. Il ne s’éveille qu’une fois cent tonnes déplacées à la seule force de tes bras.',
+        reqLabel: 'Cumuler 100 000 kg (100 tonnes) à vie',
+        current: totalVol, target: 100000, unit: 'kg', xpReward: 1600, trophy: 'Sceau du Titan'
+      }
+    ];
+    return hunts.map(h => ({
+      ...h,
+      pct: Math.min(100, Math.round((h.current / h.target) * 100)),
+      done: h.current >= h.target,
+      claimed: !!(state.rpg?.claimedMyths?.[h.id])
+    }));
+  }
+
+  function claimMythHunt(mythId) {
+    const m = getMythHunts().find(x => x.id === mythId);
+    if (!m || !m.done || m.claimed) return;
+    if (!state.rpg.claimedMyths) state.rpg.claimedMyths = {};
+    state.rpg.claimedMyths[m.id] = new Date().toISOString();
+    state.rpg.bonusXp = (state.rpg.bonusXp || 0) + m.xpReward;
+    persist();
+    playSound('crit');
+    showToast(`🏆 Chasse Légendaire validée : ${m.trophy} ! +${m.xpReward} XP`, 'success');
+    render();
+  }
+
+  // 16 WARRIOR ACHIEVEMENTS (HAUTS FAITS DE FER)
+  function getWarriorAchievements() {
+    const wks = state.workouts || [];
+    const totalVol = Math.round(wks.reduce((a, w) => a + getWorkoutVolume(w), 0));
+    let pecsSets = 0, dosSets = 0, coreLegsSets = 0, totalPRs = 0;
+    for (const w of wks) {
+      for (const e of w.exercises || []) {
+        const ex = getExerciseById(e.exerciseId);
+        const done = (e.sets || []).filter(s => s.done !== false);
+        totalPRs += done.filter(s => s.isPR).length;
+        if (!ex) continue;
+        if (ex.muscle === 'Pectoraux') pecsSets += done.length;
+        else if (ex.muscle === 'Dos') dosSets += done.length;
+        else if (ex.muscle === 'Abdos & Lombaires' || ex.muscle === 'Jambes') coreLegsSets += done.length;
+      }
+    }
+    const camp = getCampaignProgress();
+    const pack = getPackCompanionsInfo();
+    const disc = computeDisciplineInfo();
+    const choicesCount = Object.keys(state.rpg?.storyChoices || {}).length;
+    const photosCount = (state.progressPhotos || []).length;
+
+    const list = [
+      { id: 'ach_1', icon: '🩸', title: 'Premier Sang', desc: 'Terminer 1 séance complète', done: wks.length >= 1 },
+      { id: 'ach_2', icon: '🔥', title: 'Forge Allumée', desc: 'Terminer 10 séances', done: wks.length >= 10 },
+      { id: 'ach_3', icon: '⚒️', title: 'Vétéran du Fer', desc: 'Terminer 50 séances', done: wks.length >= 50 },
+      { id: 'ach_4', icon: '👑', title: 'Centurion Natty', desc: 'Terminer 100 séances', done: wks.length >= 100 },
+      { id: 'ach_5', icon: '🛡️', title: 'Torse d’Acier', desc: 'Valider 60 séries Pectoraux', done: pecsSets >= 60 },
+      { id: 'ach_6', icon: '🦅', title: 'Ailes de Titan', desc: 'Valider 60 séries Dos', done: dosSets >= 60 },
+      { id: 'ach_7', icon: '🧱', title: 'Tronc de Granit', desc: 'Valider 60 séries Abdos & Jambes', done: coreLegsSets >= 60 },
+      { id: 'ach_8', icon: '⚡', title: 'Briseur de Limites', desc: 'Décrocher 10 PR Critiques', done: totalPRs >= 10 },
+      { id: 'ach_9', icon: '🏋️', title: 'Dix Tonnes', desc: 'Soulever 10 000 kg cumulés', done: totalVol >= 10000 },
+      { id: 'ach_10', icon: '🌋', title: 'Cent Tonnes', desc: 'Soulever 100 000 kg cumulés', done: totalVol >= 100000 },
+      { id: 'ach_11', icon: '🐺', title: 'Meute Soudée', desc: 'Stanley & Loup Niv. 5+', done: pack.stanley.level >= 5 && pack.loup.level >= 5 },
+      { id: 'ach_12', icon: '🤠', title: 'Parole d’Honneur', desc: 'Atteindre 80+ d’Honneur RDR2', done: disc.honor >= 80 },
+      { id: 'ach_13', icon: '📖', title: 'Écrivain de Sang', desc: 'Faire 1 choix moral au campement', done: choicesCount >= 1 },
+      { id: 'ach_14', icon: '📸', title: 'Miroir de Vérité', desc: 'Ajouter 3 photos d’évolution', done: photosCount >= 3 },
+      { id: 'ach_15', icon: '🪨', title: 'Tueur de Colosse', desc: 'Abattre le 1er Colosse (KRAAG)', done: camp.defeatedCount >= 1 },
+      { id: 'ach_16', icon: '⚡', title: 'Dieu de la Fonte', desc: 'Réunir les 8 Sceaux', done: camp.defeatedCount >= 8 }
+    ];
+    return list;
   }
 
   function getSpartanRageInfo() {
@@ -2908,6 +3037,19 @@
               <div class="quote-box ${camp.isEnraged ? 'quote-box-enraged' : ''} text-xs italic">
                 ${esc(camp.activeTaunt)}
               </div>
+
+              ${(() => {
+                const curDil = CAMP_DILEMMAS.find(d => d.actIdx === camp.currentIdx);
+                const answered = curDil && state.rpg?.storyChoices?.[curDil.id];
+                if (!curDil || answered) return '';
+                return `
+                  <button data-action="open-chapter-lore" data-idx="${camp.currentIdx}" class="w-full text-left p-2-5 text-xs" style="border-radius:10px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.45);cursor:pointer;color:var(--foreground);">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-bold" style="color:#f59e0b;">${curDil.icon} DILEMME AU FEU DE CAMP : ${esc(curDil.title)}</span>
+                      <span class="font-bold shrink-0" style="color:#f59e0b;">Choisir →</span>
+                    </div>
+                  </button>`;
+              })()}
             </div>
 
             <div class="divider-t pt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -3330,6 +3472,10 @@
               const defeated = idx < camp.defeatedCount;
               const active = idx === camp.currentIdx && !camp.allCleared;
               const locked = idx > camp.currentIdx;
+              const stages = getActStages(ch, idx);
+              const actHp = stages.reduce((a, s) => a + s.hp, 0);
+              const dil = CAMP_DILEMMAS.find(d => d.actIdx === idx);
+              const savedChoice = dil ? state.rpg?.storyChoices?.[dil.id] : null;
               return `
                 <div class="surface-subtle p-3 ${active && camp.isEnraged ? 'boss-enraged-box' : ''}" style="${active && !camp.isEnraged ? 'border-color:var(--primary);' : ''}${locked ? 'opacity:0.55;' : ''}">
                   <div class="flex flex-wrap justify-between items-center gap-2 mb-1">
@@ -3337,14 +3483,17 @@
                       ${renderBadgeSVG(ch.badge, defeated, 38)}
                       <div>
                         <div class="text-xs font-bold text-primary">${esc(ch.actLabel)} — ${esc(ch.title)}</div>
-                        <div class="text-sm font-bold">${esc(ch.bossName)} <span class="text-xs muted font-medium">(${fmtNum(ch.hp)} PV)</span></div>
+                        <div class="text-sm font-bold">${esc(ch.bossName)} <span class="text-xs muted font-medium">(4 combats · ${fmtNum(actHp)} PV)</span></div>
                       </div>
                     </div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-1-5 flex-wrap">
+                      ${!locked && dil ? (savedChoice
+                        ? `<span class="badge badge-success">${savedChoice.key === 'A' ? '🤠 Honneur' : '🪓 Fureur'}</span>`
+                        : `<span class="badge" style="background:rgba(245,158,11,0.16);color:#f59e0b;border:1px solid rgba(245,158,11,0.35);">🔥 Choix dispo</span>`) : ''}
                       <span class="badge ${defeated ? 'badge-success' : active ? (camp.isEnraged ? 'badge-error' : 'badge-primary') : ''}">
-                        ${defeated ? 'Terrassé ✓' : active ? `${camp.isEnraged ? '🔴 FUREUR ' : ''}${camp.bossHpPct}% PV` : 'Verrouillé'}
+                        ${defeated ? 'Terrassé ✓' : active ? `${camp.isBossStage ? '👑 Boss ' : `⚔️ ${camp.stageIdxInAct + 1}/3 · `}${camp.bossHpPct}% PV` : 'Verrouillé'}
                       </span>
-                      ${!locked ? `<button data-action="open-chapter-lore" data-idx="${idx}" class="btn-primary px-2-5 py-1 text-xs">📖 Lire le Chapitre</button>` : ''}
+                      ${!locked ? `<button data-action="open-chapter-lore" data-idx="${idx}" class="btn-primary px-2-5 py-1 text-xs">📖 Lire &amp; Choisir</button>` : ''}
                     </div>
                   </div>
                   <div class="text-xs muted">${defeated ? esc(ch.victoryText) : locked ? `Terrasse ${esc(STORY_CHAPTERS[idx - 1].bossName)} pour débloquer cet Acte.` : esc(ch.journal)}</div>
@@ -3354,6 +3503,72 @@
             }).join('')}
           </div>
         </section>
+
+        <!-- CHASSES AUX MYTHES (VALKYRIES × ANIMAUX LÉGENDAIRES RDR2) -->
+        ${(() => {
+          const myths = getMythHunts();
+          const claimedCnt = myths.filter(m => m.claimed).length;
+          return `
+            <section class="surface-card p-4 stack-3">
+              <div class="flex flex-wrap justify-between items-center gap-2">
+                <div>
+                  <h2 class="text-base font-bold" style="margin:0;">🗺️ Chasses aux Mythes (${claimedCnt}/${myths.length})</h2>
+                  <div class="text-xs muted">Épreuves secrètes inspirées des Valkyries et Bêtes Légendaires</div>
+                </div>
+              </div>
+              <div class="grid grid-auto-2 gap-3">
+                ${myths.map(m => `
+                  <div class="surface-subtle p-3 stack-2" style="${m.claimed ? 'border-color:var(--success);' : m.done ? 'border-color:#f59e0b;' : ''}">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="text-sm font-bold">${m.icon} ${esc(m.title)}</div>
+                        <div class="text-xs text-primary font-semibold">${esc(m.subtitle)}</div>
+                      </div>
+                      ${m.claimed
+                        ? `<span class="badge badge-success shrink-0">🏆 ${esc(m.trophy)}</span>`
+                        : m.done
+                        ? `<button data-action="claim-myth" data-id="${m.id}" class="btn-primary px-2-5 py-1 text-xs shrink-0">🎁 +${m.xpReward} XP</button>`
+                        : `<span class="badge shrink-0">+${m.xpReward} XP</span>`}
+                    </div>
+                    <div class="text-xs muted" style="line-height:1.5;">${esc(m.lore)}</div>
+                    <div class="flex justify-between text-xs tabular-nums">
+                      <span>${esc(m.reqLabel)}</span>
+                      <strong>${fmtNum(m.current)} / ${fmtNum(m.target)} ${m.unit}</strong>
+                    </div>
+                    <div class="bar-track bar-track-sm"><div class="bar-fill" style="width:${m.pct}%;background:${m.done ? 'var(--success)' : '#f59e0b'};"></div></div>
+                  </div>
+                `).join('')}
+              </div>
+            </section>
+          `;
+        })()}
+
+        <!-- 16 HAUTS FAITS DE FER (SUCCÈS & TITRES) -->
+        ${(() => {
+          const achs = getWarriorAchievements();
+          const doneCnt = achs.filter(a => a.done).length;
+          return `
+            <section class="surface-card p-4 stack-3">
+              <div class="flex flex-wrap justify-between items-center gap-2">
+                <div>
+                  <h2 class="text-base font-bold" style="margin:0;">🏛️ Hauts Faits de Fer (${doneCnt}/${achs.length})</h2>
+                  <div class="text-xs muted">Trophées gravés à vie dans ton Carnet de Guerrier</div>
+                </div>
+              </div>
+              <div class="grid grid-auto-2 gap-2">
+                ${achs.map(a => `
+                  <div class="surface-subtle p-2-5 flex items-center gap-2-5" style="${a.done ? 'border-color:rgba(34,197,94,0.45);background:rgba(34,197,94,0.06);' : 'opacity:0.58;'}">
+                    <span style="font-size:20px;line-height:1;">${a.done ? a.icon : '🔒'}</span>
+                    <div class="min-w-0">
+                      <div class="text-xs font-bold">${esc(a.title)} ${a.done ? '✓' : ''}</div>
+                      <div class="text-xs muted" style="font-size:10.5px;">${esc(a.desc)}</div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </section>
+          `;
+        })()}
 
         <!-- Personal Factual Goals -->
         <section class="surface-card p-4 stack-3">
@@ -3910,53 +4125,200 @@
   const STORY_CHAPTER_SCENES = [
     {
       location: 'Canyon de Basalte · Aube grise, vent sec',
-      scene1: 'La piste s’arrête là où commence la roche noire. Il fait encore nuit quand tu descends vers le fer froid, la gorge sèche et les paumes marquées par la poussière. Derrière toi, la vieille version de toi-même — celle qui remettait toujours à demain — reste dans la brume. On ne rachète pas son passé avec des belles paroles, partenaire. On le rachète avec du fer.',
-      scene2: 'À tes côtés, {POKE} gratte la terre et fait briller son aura face à la silhouette gigantesque de KRAAG. « Ne prie pas pour que la pierre soit tendre, lui murmures-tu en serrant les sangles. Deviens assez dur pour la fendre. »',
-      epilogue: 'Quand la poussière retombe sur le canyon, le silence a un goût nouveau. Tu essuies la craie sur ton front, tu regardes {POKE}, et tu sens pour la première fois que cette route mène quelque part.'
+      scene1: 'La piste s’arrête là où la terre rouge cède la place au basalte noir. Il fait encore nuit quand {WARRIOR} descend de la selle de Loup. L’étalon noir souffle deux panaches de vapeur blanche dans le froid ; ses sabots frappent la roche comme des enclumes. Derrière vous, la vieille version de toi-même — celle qui remettait à demain — s’efface dans le brouillard. On ne rachète pas ses dettes avec de belles paroles, partenaire. On les paie comptant, en fonte et en sueur.',
+      scene2: 'Autour d’un maigre feu de brindilles, Stanley pose son museau sur ton genou avant de fixer la faille du canyon, les crocs à peine découverts. Tu serres tes sangles autour des poignets. « Trois gardes barrent la gorge avant KRAAG, murmures-tu en caressant l’encolure de Loup. Aucun dieu ne viendra pousser la barre à notre place. Alors on se lève, et on casse la pierre. »',
+      clash: 'Au fond de la carrière, la montagne elle-même se met à marcher. KRAAG arrache un pilier de granit d’une main. Stanley bondit sur son flanc pour attirer sa garde pendant que {WARRIOR} avance droit sous l’ombre du géant, la cage thoracique haute et les yeux froids.',
+      epilogue: 'Quand le granit s’effondre enfin, un silence immense retombe sur la vallée. Tu essuies la craie et la poussière de ton front. Stanley pose une patte fière sur les décombres pendant que tu attaches le Sceau de la Carrière à la selle de Loup. Le premier serment est gravé dans le fer.'
     },
     {
       location: 'Quais Noirs de l’Enclume · Pluie glaciale',
-      scene1: 'La pluie cogne contre la tôle comme des coups de marteau. L’eau noire monte le long des piliers de fonte, et tes épaules portent encore le poids de la veille. Un homme faible cherche un abri quand l’orage éclate. Un guerrier marche droit dans l’averse jusqu’à ce que ses mains ne tremblent plus.',
-      scene2: 'VEXAR émerge des flots dans un rugissement qui fait vibrer le banc incliné. {POKE} se place devant toi, prêt à encaisser la vague. Tu inspires à fond, la cage thoracique haute : chaque répétition sous la barre va fendre son écume.',
-      epilogue: 'Les nuages se déchirent sur l’horizon d’acier. La mer se calme enfin. Tu ranges le Badge du Maelström contre ta poitrine : la tempête n’est plus dehors, elle est dans tes bras.'
+      scene1: 'La pluie tombe à l’horizontale sur les pontons pourris, cinglant les joues comme du gravier. La robe noire de Loup luit comme de l’obsidienne sous l’averse, imperturbable. Tes épaules portent encore la brûlure de la veille. Un homme faible cherche un toit quand l’orage éclate. {WARRIOR} marche droit dans la tempête jusqu’à ce que ses mains ne tremblent plus.',
+      scene2: 'Sous l’auvent d’une vieille fonderie côtière, tu frottes le pelage trempé de Stanley avec un chiffon sec. L’eau noire monte déjà le long des piliers. « Les faibles prient pour des mers calmes, grondes-tu en chargeant les disques. Nous, on devient l’orage. »',
+      clash: 'Une vague glaciale brise la jetée : VEXAR émerge des abysses, cuirassé d’écume et d’acier marin. Loup hennit dans le tonnerre pour briser la peur. Chaque développé incliné, chaque série poussée jusqu’à la brûlure fend la carapace de la chimère.',
+      epilogue: 'Les nuages noirs se déchirent sur l’horizon d’acier. La mer se tait enfin. Tu glisses le Sceau du Maelström sous ton manteau : la tempête n’est plus dehors, elle bat dans ta poitrine.'
     },
     {
       location: 'Crête des Tonnerres · Pins calcinés, altitude 2 100 m',
-      scene1: 'On a allumé un petit feu de camp entre deux rochers, juste assez pour réchauffer les avant-bras avant la montée. Les anciens racontent que personne ne traverse la Crête sans un dos taillé dans le granit. La nuit, les éclairs dessinent l’ombre immense de MALTHOR au-dessus des câbles d’acier.',
-      scene2: 'Tu saisis la barre de traction. Tes doigts blanchissent. {POKE} hurle dans le tonnerre pour couvrir le vent. « La gravité n’est qu’un dieu jaloux, grondes-tu. On va le tirer jusqu’au sol. »',
-      epilogue: 'Le ciel redevient calme. Tes omoplates brûlent d’une fatigue propre, honnête, celle des hommes qui ne trichent pas. MALTHOR n’est plus qu’un tas de ferraille fumante derrière vous.'
+      scene1: 'Le vent des cimes arrache la neige aux rochers et siffle entre les pins foudroyés. Loup grimpe le sentier glacé d’un pas sûr, muscles bandés sous sa robe d’encre. Les anciens du col racontent que personne ne survit à la Crête sans un dos taillé dans le granit. Là-haut, les éclairs dessinent déjà la silhouette titanesque de MALTHOR.',
+      scene2: 'Au bivouac, Stanley dort en rond contre ta botte, une oreille toujours tendue vers la nuit. Tu regardes tes paumes calleuses à la lueur des braises. « On a fait trop de chemin pour plier devant un géant de ferraille, souffles-tu. Demain, on tire jusqu’à décrocher le ciel. »',
+      clash: 'MALTHOR abat ses chaînes électrifiées sur la crête. La roche éclate en gerbes d’étincelles. Stanley déchire la brume en aboyant ; {WARRIOR} verrouille sa prise sur la barre de traction. La gravité n’est qu’un dieu jaloux — et ce soir, tu le mets à genoux.',
+      epilogue: 'Le tonnerre meurt au loin. Tes omoplates brûlent d’une fatigue propre, honnête, celle des hommes qui ne trichent jamais. MALTHOR n’est plus qu’une carcasse fumante dans la neige.'
     },
     {
       location: 'Marais des Ronces · Brume toxique et cendres tièdes',
-      scene1: 'Ici, l’air est lourd et colle aux poumons. C’est l’endroit où la plupart des hommes lâchent l’affaire : pas par manque de force, mais parce que la répétition finit par user l’âme. Les ronces s’enroulent autour des genoux et chuchotent qu’un seul jour de faiblesse ne changera rien.',
-      scene2: 'SYLVANA se dresse au milieu des braises mortes. {POKE} bondit à tes côtés et illumine la brume. Tu verrouilles ton gainage, tu plantes tes talons dans la boue : ni tes abdos ni tes jambes ne céderont ce soir.',
-      epilogue: 'L’aube perce enfin la canopée brûlée. Le parfum de cendre fraîche remplace le poison. Tu notes dans le Carnet de Fer : « On tient debout par le noyau, ou on tombe. »'
+      scene1: 'Ici, l’air est épais et colle aux poumons. C’est le tombeau des résolutions faciles : l’endroit où la majorité des hommes abandonnent, non par manque de talent, mais parce que la discipline quotidienne use ceux qui n’ont pas de cœur. Les sabots de Loup broient les épines sans ralentir.',
+      scene2: 'Stanley renifle la piste à travers la brume grisâtre et revient se coller contre ta jambe. Tu vérifies les sangles de la selle. « Un torse large sur un tronc faible, c’est un chêne creux qui tombe au premier vent, notes-tu dans ton carnet. On forge le ventre et les jambes, ou on reste dans la boue. »',
+      clash: 'SYLVANA se déploie entre les arbres morts, ses lianes de cendre fouettant le sol. {WARRIOR} plante ses talons dans la terre noire, gaine son tronc comme un mur de pierre et réduit son domaine en braises série après série.',
+      epilogue: 'L’aube perce enfin la canopée calcinée. Le parfum de résine remplace le poison. Tu attaches le Sceau des Ronces : ni la lassitude ni la douleur n’ont prise sur toi.'
     },
     {
       location: 'Cimetière des Serments · Nuit sans lune',
-      scene1: 'Il y a des soirs où la barre semble peser deux fois son poids avant même d’être chargée. C’est là que rôde MORVATH. Il a la voix de toutes tes vieilles excuses, de toutes les fois où tu as douté de pouvoir atteindre le niveau que tu vises au naturel.',
-      scene2: 'Tu poses le front contre l’acier glacé une seconde. {POKE} reste immobile à ta droite, loyal jusqu’au bout. « Tu n’es qu’un fantôme, souffles-tu au spectre. Moi, je suis encore vivant, et j’ai une série à finir. »',
-      epilogue: 'Le brouillard se dissipe d’un coup sec. Pour la première fois, il n’y a plus aucun bruit parasite dans ta tête — juste le cliquetis franc des disques qu’on repose après un record.'
+      scene1: 'Il y a des soirs où la barre semble peser le double avant même d’y toucher. C’est dans ces nuits-là que rôde MORVATH. Il n’a pas besoin de lame : il parle avec la voix de toutes tes vieilles excuses, celle qui murmure que tu en as déjà assez fait cette semaine.',
+      scene2: 'Le feu de camp éclaire à peine les stèles brisées. Loup baisse la tête contre ton épaule, silencieux, tandis que Stanley fixe l’obscurité sans ciller. « Personne ne regarde si tu lâches, chuchote le vent. — Si, réponds-tu en serrant les poings. Moi, je regarde. »',
+      clash: 'MORVATH surgit du brouillard comme une lame d’obsidienne. Seuls les records personnels arrachés au mental percent son voile. {WARRIOR} frappe avec la froideur d’un vieux flingueur et la rage d’un Spartiate.',
+      epilogue: 'Le brouillard s’évapore d’un coup sec. Pour la première fois, le silence dans ta tête est total — juste le cliquetis franc des disques qu’on repose après un nouveau PR.'
     },
     {
       location: 'Caldeira du Sang · Fournaise volcanique',
-      scene1: 'La sueur s’évapore avant même de toucher le sol. Dans la caldeira, le métal rougit et les faux durs font demi-tour au premier palier. C’est ici que le volume accumulé semaine après semaine se transforme en densité pure — sans aucun raccourci, rien que du sang, du fer et du temps.',
-      scene2: 'PYROTH frappe son enclume de lave et fait trembler la roche. {POKE} rugit en réponse. Tu avances vers la fournaise sans baisser les yeux : « Le feu ne détruit pas l’acier. Il le trempe. »',
-      epilogue: 'La lave se fige en obsidienne sous tes bottes. Le Badge du Brasier est forgé. Même la chaleur de l’enfer ne te fait plus reculer.'
+      scene1: 'La chaleur ici fait fondre les faux durs dès le premier kilomètre. Les pierres rouges fument sous les sabots ferrés de Loup, mais l’étalon noir ne recule pas d’un pouce. C’est dans cette fournaise que des mois de volume naturel se transforment en densité brute — sans chimie, sans raccourci, rien que du sang et du temps.',
+      scene2: 'Tu partages ta gourde avec Stanley à l’ombre d’un bloc de lave refroidie. La sueur perle sur tes cicatrices. « Le feu ne détruit pas le vrai acier, grondes-tu en regardant le cratère. Il brûle juste tout ce qui n’a rien à faire là. »',
+      clash: 'PYROTH frappe son enclume de magma et fait trembler la montagne entière. {WARRIOR} avance dans la braise sans détourner le regard, chaque tonne soulevée refroidissant la fureur du seigneur volcanique.',
+      epilogue: 'La lave se fige en verre noir sous tes bottes. Le Sceau du Brasier pulse d’une lueur sombre : tu es officiellement trempé au feu.'
     },
     {
       location: 'Pic des Dragons · Neige rouge au crépuscule',
-      scene1: 'À cette hauteur, plus personne ne regarde. Il n’y a ni public, ni applaudissements, ni réseaux sociaux — seulement le vent qui coupe le visage, la neige qui craque sous les pas, et la vérité brute de ce que tu vaux vraiment à 1m77 pour 80 kg.',
-      scene2: 'VYRAX déploie ses ailes immenses devant le soleil couchant. {POKE} se tient prêt pour l’assaut des cimes. Tu lèves le menton avec ce calme glacial que seuls connaissent ceux qui ont survécu à tous les hivers.',
-      epilogue: 'Le dragon s’incline en silence avant de disparaître dans les nuages. Sur la crête, tu ouvres ton Carnet : il ne reste plus qu’une seule page blanche avant le sommet.'
+      scene1: 'À cette altitude, il n’y a plus ni foule, ni applaudissements, ni regards. Seulement le vent qui tranche la peau, la neige rougie par le couchant, et la vérité nue de ce que tu vaux à 1m77 pour 80 kg, 100 % naturel. Loup fend les congères ; Stanley court dans son sillage comme une ombre fauve.',
+      scene2: 'Assis sur un éperon glacé, tu ouvres ton Carnet de Fer. Les pages sont presque pleines. Tu poses une main sur le crâne de Stanley. « On n’a jamais eu besoin de devenir quelqu’un d’autre, mon vieux. On avait juste besoin de ne jamais s’arrêter. »',
+      clash: 'VYRAX déploie ses ailes titanesques devant le soleil mourant. Son souffle fait plier la roche, mais {WARRIOR} reste debout, inébranlable, et arrache au dragon l’aveu de sa puissance.',
+      epilogue: 'L’Empereur Draconique incline sa tête immense avant de disparaître dans les nuages. Il ne reste plus qu’une seule porte devant vous : le Trône du Panthéon.'
     },
     {
       location: 'Le Panthéon de Cendre · Lever de soleil sanglant',
-      scene1: 'On y est, mon vieux. Huit routes de poussière, de sueur et de fer t’ont mené devant ces portes immenses. En regardant tes mains, tu reconnais chaque cicatrice, chaque séance faite à 35 minutes un soir de fatigue, chaque PR arraché au mental.',
-      scene2: 'Sur le trône se lève KRONOS-FER — non pas un monstre étranger, mais le reflet titanesque de tout ce que tu peux devenir. {POKE} lance son cri de guerre final. « Pour chaque promesse tenue, pour chaque jour où on n’a pas reculé… on finit le travail maintenant ! »',
-      epilogue: 'Les portes du Panthéon s’ouvrent sur une vallée dorée et paisible. Tu ranges le 8e Badge et tu refermes le Carnet de Fer. Tu n’es plus un errant : tu es devenu une légende naturelle — et la Ligue des Cendres t’attend.'
+      scene1: 'On y est, partenaire. Une année entière de poussière, de fonte, de séances faites à la sueur du front les soirs de fatigue comme les matins de rage. En regardant tes mains, tu reconnais chaque cicatrice, chaque disque ajouté, chaque promesse tenue quand personne ne regardait.',
+      scene2: 'Le soleil se lève rouge sang derrière les colonnes brisées. Tu caresses l’encolure noire de Loup, tu poses une main sur l’épaule de Stanley. « Si c’est ici qu’on doit tout laisser sur la pierre, murmures-tu, alors on le fera debout, la barre haute, avec nos huit sceaux et notre honneur intact. »',
+      clash: 'Sur le trône se lève KRONOS-FER — non pas un monstre étranger, mais le reflet titanesque de ton potentiel absolu. Stanley hurle vers les cieux, Loup se cabre dans les braises, et {WARRIOR} livre le combat de sa vie.',
+      epilogue: 'Les portes du Panthéon s’ouvrent sur une vallée dorée et silencieuse. Tu ranges le 8e Sceau et refermes le Carnet de Fer. L’errant du Jour 1 n’est plus : tu es devenu une légende naturelle — le Dieu de la Fonte.'
     }
   ];
+
+  // 8 INTERACTIVE CAMPFIRE DILEMMAS (Arthur Morgan Honor vs Kratos Fury)
+  const CAMP_DILEMMAS = [
+    {
+      id: 'dil_act1', actIdx: 0, title: 'Le Pilleur gelé sur la piste',
+      icon: '🔥',
+      setup: 'En revenant de la carrière, Stanley s’arrête net devant un ancien mercenaire effondré dans la neige, une jambe cassée. Il porte une sacoche de vivres et une hache d’acier trempé. Loup piaffe nerveusement dans la brume.',
+      choiceA: {
+        label: '🤠 Voie de l’Honneur — Le hisser sur Loup jusqu’au relais',
+        honorDelta: 8, xpBonus: 250,
+        outcome: 'Tu partages ton feu et le déposes vivant au relais avant l’aube. « Je croyais que les hommes comme toi n’existaient plus… » souffle-t-il. L’honneur pèse lourd, mais il te garde droit.'
+      },
+      choiceB: {
+        label: '🪓 Voie de la Fureur — Prendre son acier et poursuivre seul',
+        honorDelta: -4, xpBonus: 420,
+        outcome: 'La montagne ne fait pas de charité. Tu prends sa hache et sa ration pour Stanley, et tu reprends la route dans le vent glacé. « La pitié est un luxe pour ceux qui ne combattent pas les dieux. »'
+      }
+    },
+    {
+      id: 'dil_act2', actIdx: 1, title: 'La Cloche des Quais Noirs',
+      icon: '🌊',
+      setup: 'Pendant l’averse, une barque de pêcheurs dérive vers les récifs de VEXAR. Si tu descends retenir l’amarre à mains nues, tu vas t’arracher les paumes avant ton prochain combat.',
+      choiceA: {
+        label: '🤠 Voie de l’Honneur — Saisir l’amarre et tirer le bateau au sec',
+        honorDelta: 10, xpBonus: 300,
+        outcome: 'Tes avant-bras brûlent, la corde te mord la peau, mais la barque touche le quai. Stanley aboie dans l’écume. Les marins te saluent en silence : la vraie force sert à protéger.'
+      },
+      choiceB: {
+        label: '🪓 Voie de la Fureur — Garder tes mains intactes pour VEXAR',
+        honorDelta: -5, xpBonus: 480,
+        outcome: 'Tu détournes le regard et serres tes bandages. Si tu tombes demain, la côte entière disparaîtra sous les flots. Un guerrier choisit ses batailles sans trembler.'
+      }
+    },
+    {
+      id: 'dil_act3', actIdx: 2, title: 'La Meute Blanche de la Crête',
+      icon: '⚡',
+      setup: 'En pleine nuit, trois loups des neiges encerclent le campement. Stanley se place devant toi, poil hérissé, prêt à bondir. Leur chef boite d’une vieille blessure de piège.',
+      choiceA: {
+        label: '🤠 Voie de l’Honneur — Jeter un morceau de viande et tenir son regard',
+        honorDelta: 8, xpBonus: 350,
+        outcome: 'Tu lances une ration dans la neige sans reculer d’un pas. Le mâle alpha incline la tête et disparaît avec sa meute. Loup souffle calmement : même les bêtes respectent un roi tranquille.'
+      },
+      choiceB: {
+        label: '🪓 Voie de la Fureur — Charger avec Stanley pour briser la meute',
+        honorDelta: -4, xpBonus: 550,
+        outcome: 'Un rugissement déchire la nuit. Stanley et toi foncez dans la neige rouge. En dix secondes, la crête comprend qui règne sur ces montagnes.'
+      }
+    },
+    {
+      id: 'dil_act4', actIdx: 3, title: 'L’Autel des Faibles',
+      icon: '🌿',
+      setup: 'Au cœur du marais, un vieux forgeron te propose une fiole d’élixir sombre : « Une goutte, et ta fatigue disparaît ce soir. Personne n’en saura rien. »',
+      choiceA: {
+        label: '🤠 Voie de l’Honneur — Briser la fiole sous ta botte (100 % Natty)',
+        honorDelta: 12, xpBonus: 450,
+        outcome: 'Le verre éclate dans la boue. « Tout ce que je construis, je le dois à mes mains et à ma sueur. » Le forgeron sourit à travers ses dents noircies : « Alors tu passeras les ronces. »'
+      },
+      choiceB: {
+        label: '🪓 Voie de la Fureur — Brûler son campement de charlatan',
+        honorDelta: -3, xpBonus: 600,
+        outcome: 'Tu renverses son brasero dans ses fioles truquées. Aucun poison ne souillera cette vallée tant que tu marches dedans.'
+      }
+    },
+    {
+      id: 'dil_act5', actIdx: 4, title: 'La Tombe sans Nom',
+      icon: '👻',
+      setup: 'Dans le Cimetière des Serments, tu découvres une plaque gravée à ton propre nom : un piège mental de MORVATH qui te montre la vie facile que tu aurais eue si tu avais abandonné.',
+      choiceA: {
+        label: '🤠 Voie de l’Honneur — Poser ta main sur la pierre et accepter ton passé',
+        honorDelta: 10, xpBonus: 500,
+        outcome: '« J’ai fait des erreurs, partenaire. Mais je ne suis plus cet homme-là. » La stèle se fend d’elle-même dans une lumière douce.'
+      },
+      choiceB: {
+        label: '🪓 Voie de la Fureur — Pulvériser la stèle d’un coup de masse',
+        honorDelta: -4, xpBonus: 700,
+        outcome: 'La pierre vole en éclats sous ton coup. Tu ne fais pas la paix avec tes faiblesses : tu les réduis en poussière.'
+      }
+    },
+    {
+      id: 'dil_act6', actIdx: 5, title: 'Le Marteau du Volcan',
+      icon: '🔥',
+      setup: 'Dans la Caldeira, une enclume ancienne brûle au milieu d’un pont de lave. Un jeune apprenti n’arrive pas à soulever le marteau de son père tombé au combat.',
+      choiceA: {
+        label: '🤠 Voie de l’Honneur — Lui montrer la prise et soulever avec lui',
+        honorDelta: 10, xpBonus: 550,
+        outcome: 'Tu places ses mains sur le manche brûlant. Ensemble, le marteau se lève. « Ne cherche pas à être fort pour écraser les autres, gamin. Sois fort pour être utile. »'
+      },
+      choiceB: {
+        label: '🪓 Voie de la Fureur — Forger ta propre lame en solitaire',
+        honorDelta: -4, xpBonus: 750,
+        outcome: 'Tu lui laisses la leçon la plus dure qui soit : personne ne soulèvera son fardeau à sa place. Le métal chante sous tes coups solitaires.'
+      }
+    },
+    {
+      id: 'dil_act7', actIdx: 6, title: 'Le Serment des Cimes',
+      icon: '🐉',
+      setup: 'La tempête bloque le col du Pic des Dragons. Loup est couvert de givre et Stanley claque des dents. Tu peux camper une nuit de plus ou forcer le passage de nuit.',
+      choiceA: {
+        label: '🤠 Voie de l’Honneur — Monter un abri et protéger la Meute cette nuit',
+        honorDelta: 10, xpBonus: 650,
+        outcome: 'Tu dresses une bâche contre le rocher et partages ta chaleur avec Stanley et Loup. À l’aube, la tempête est tombée et la Meute est invaincue.'
+      },
+      choiceB: {
+        label: '🪓 Voie de la Fureur — Fendre le blizzard en pleine nuit',
+        honorDelta: -3, xpBonus: 850,
+        outcome: 'Vous avancez contre un mur de glace, mâchoires serrées. Quand le soleil se lève, vous dominez déjà les nuages : même l’hiver a reculé.'
+      }
+    },
+    {
+      id: 'dil_act8', actIdx: 7, title: 'Le Dernier Feu avant le Trône',
+      icon: '👑',
+      setup: 'Devant les portes du Panthéon, tu poses ton Carnet de Fer près des braises. Demain, KRONOS-FER t’attend. Quelle vérité graves-tu sur la dernière page ?',
+      choiceA: {
+        label: '🤠 Voie de l’Honneur — « Je me suis battu pour devenir un homme meilleur. »',
+        honorDelta: 15, xpBonus: 900,
+        outcome: 'Arthur Morgan aurait hoché la tête en silence. Loup et Stanley se tiennent droits à tes côtés. La rédemption est complète.'
+      },
+      choiceB: {
+        label: '🪓 Voie de la Fureur — « Les dieux m’ont mis à l’épreuve. J’ai survécu. »',
+        honorDelta: -2, xpBonus: 1100,
+        outcome: 'Kratos lui-même aurait respecté cette rage froide. Tes chaînes sont brisées pour toujours.'
+      }
+    }
+  ];
+
+  function makeCampChoice(dilemmaId, choiceKey) {
+    const dil = CAMP_DILEMMAS.find(d => d.id === dilemmaId);
+    if (!dil) return;
+    if (!state.rpg.storyChoices) state.rpg.storyChoices = {};
+    if (state.rpg.storyChoices[dilemmaId]) return;
+    const ch = choiceKey === 'B' ? dil.choiceB : dil.choiceA;
+    state.rpg.storyChoices[dilemmaId] = { key: choiceKey, date: new Date().toISOString(), honorDelta: ch.honorDelta, xpBonus: ch.xpBonus };
+    state.rpg.bonusXp = (state.rpg.bonusXp || 0) + (ch.xpBonus || 0);
+    persist();
+    playSound('crit');
+    showToast(`${choiceKey === 'A' ? '🤠' : '🪓'} Choix gravé dans le Carnet ! +${ch.xpBonus} XP`, 'success');
+    openChapterLoreModal(dil.actIdx);
+    render();
+  }
 
   function openChapterLoreModal(idx) {
     const ch = STORY_CHAPTERS[idx];
@@ -3964,10 +4326,15 @@
     const sc = STORY_CHAPTER_SCENES[idx] || {};
     const comp = getCompanionInfo();
     const camp = getCampaignProgress();
+    const stages = getActStages(ch, idx);
     const defeated = idx < camp.defeatedCount;
-    const isCurrentEnraged = idx === camp.currentIdx && camp.isEnraged;
-    const pokeName = comp.displayName || 'ton Pokémon';
-    const fmtStory = (txt) => esc((txt || '').replace(/\{POKE\}/g, pokeName));
+    const isCurrentAct = idx === camp.currentIdx && !camp.allCleared;
+    const isCurrentEnraged = isCurrentAct && camp.isEnraged;
+    const warriorName = comp.displayName || 'L’Étranger';
+    const fmtStory = (txt) => esc((txt || '').replace(/\{WARRIOR\}/g, warriorName));
+    const dil = CAMP_DILEMMAS.find(d => d.actIdx === idx);
+    const savedChoice = dil ? state.rpg?.storyChoices?.[dil.id] : null;
+    const totalActHp = stages.reduce((a, s) => a + s.hp, 0);
 
     openModal(`${ch.actLabel} — ${ch.title}`, `
       <div class="stack-3">
@@ -3976,27 +4343,77 @@
           <div class="min-w-0">
             <div class="text-xs font-semibold text-primary">${esc(sc.location || ch.title)}</div>
             <div class="text-base font-bold">${esc(ch.bossName)}</div>
-            <div class="text-xs muted">${esc(ch.badge.name)} · ${fmtNum(ch.hp)} PV</div>
-            <div class="flex gap-1 mt-1 flex-wrap">
-              ${(ch.bossTypes || []).map(t => `<span class="type-chip" style="background:${(DEX.TYPE_META[t] || {}).color || '#64748b'};">${(DEX.TYPE_META[t] || {}).icon || ''} ${esc(t)}</span>`).join('')}
-            </div>
+            <div class="text-xs muted">${esc(ch.badge.name)} · ${fmtNum(totalActHp)} PV cumulés (4 combats)</div>
+          </div>
+        </div>
+
+        <!-- 4 ÉTAPES DE L'ACTE -->
+        <div class="surface-subtle p-3 stack-2">
+          <div class="text-xs font-bold text-primary">⚔️ LES 4 COMBATS DE L’ACTE</div>
+          <div class="stack-1-5">
+            ${stages.map((st, sIdx) => {
+              const stDone = defeated || (isCurrentAct && sIdx < camp.stageIdxInAct);
+              const stAct = isCurrentAct && sIdx === camp.stageIdxInAct;
+              return `
+                <div class="flex items-center justify-between gap-2 text-xs" style="padding:5px 8px;border-radius:8px;background:${stAct ? 'rgba(245,158,11,0.14)' : stDone ? 'rgba(34,197,94,0.09)' : 'rgba(255,255,255,0.02)'};border:1px solid ${stAct ? 'rgba(245,158,11,0.4)' : stDone ? 'rgba(34,197,94,0.35)' : 'var(--border)'};">
+                  <div class="min-w-0">
+                    <span class="font-bold">${stDone ? '✅' : stAct ? '⚔️' : '🔒'} ${st.icon} ${esc(st.name)}</span>
+                    <span class="muted"> · ${esc(st.role)}</span>
+                  </div>
+                  <span class="tabular-nums font-semibold shrink-0">${fmtNum(st.hp)} PV</span>
+                </div>`;
+            }).join('')}
           </div>
         </div>
 
         <div class="surface-subtle p-3 stack-2">
           <div class="text-xs font-bold text-primary">I. SUR LA PISTE</div>
-          <p class="text-xs" style="margin:0;line-height:1.6;">${fmtStory(sc.scene1 || ch.lore)}</p>
+          <p class="text-xs" style="margin:0;line-height:1.65;">${fmtStory(sc.scene1 || ch.lore)}</p>
         </div>
 
-        <div class="journal-box text-xs" style="line-height:1.6;">
+        <div class="journal-box text-xs" style="line-height:1.65;">
           <div class="font-bold mb-1" style="font-style:normal;color:#f59e0b;">📜 CARNET DE FER</div>
           ${esc(ch.journal || '')}
         </div>
 
         <div class="surface-subtle p-3 stack-2">
-          <div class="text-xs font-bold text-primary">II. LE SERMENT DU FER (AVEC ${esc(pokeName.toUpperCase())})</div>
-          <p class="text-xs" style="margin:0;line-height:1.6;">${fmtStory(sc.scene2 || ch.lore)}</p>
+          <div class="text-xs font-bold text-primary">II. LE FEU DE CAMP — ${esc(warriorName.toUpperCase())}, STANLEY &amp; LOUP</div>
+          <p class="text-xs" style="margin:0;line-height:1.65;">${fmtStory(sc.scene2 || ch.lore)}</p>
         </div>
+
+        ${dil ? `
+          <div class="surface-subtle p-3 stack-2" style="border-color:${savedChoice ? 'var(--success)' : '#f59e0b'};">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs font-bold" style="color:${savedChoice ? 'var(--success)' : '#f59e0b'};">${dil.icon} DILEMME AU CAMPEMENT — ${esc(dil.title.toUpperCase())}</div>
+              ${savedChoice ? `<span class="badge badge-success">Gravé ✓</span>` : `<span class="badge badge-primary">Choix actif</span>`}
+            </div>
+            <p class="text-xs" style="margin:0;line-height:1.6;">${esc(dil.setup)}</p>
+            ${savedChoice ? `
+              <div class="journal-box text-xs" style="line-height:1.6;">
+                <div class="font-bold mb-1" style="font-style:normal;">${savedChoice.key === 'A' ? '🤠 Voie de l’Honneur choisie' : '🪓 Voie de la Fureur choisie'} (${savedChoice.honorDelta >= 0 ? '+' : ''}${savedChoice.honorDelta} Honneur · +${savedChoice.xpBonus} XP)</div>
+                ${esc(savedChoice.key === 'A' ? dil.choiceA.outcome : dil.choiceB.outcome)}
+              </div>
+            ` : `
+              <div class="stack-1-5 mt-1">
+                <button data-action="make-camp-choice" data-dilemma="${dil.id}" data-choice="A" class="btn-secondary w-full text-left p-2-5 text-xs">
+                  <div class="font-bold">${esc(dil.choiceA.label)}</div>
+                  <div class="muted mt-0-5">+${dil.choiceA.honorDelta} Honneur RDR2 · +${dil.choiceA.xpBonus} XP</div>
+                </button>
+                <button data-action="make-camp-choice" data-dilemma="${dil.id}" data-choice="B" class="btn-secondary w-full text-left p-2-5 text-xs" style="border-color:rgba(239,68,68,0.4);">
+                  <div class="font-bold">${esc(dil.choiceB.label)}</div>
+                  <div class="muted mt-0-5">${dil.choiceB.honorDelta} Honneur · +${dil.choiceB.xpBonus} XP de Fureur</div>
+                </button>
+              </div>
+            `}
+          </div>
+        ` : ''}
+
+        ${sc.clash ? `
+          <div class="surface-subtle p-3 stack-2">
+            <div class="text-xs font-bold text-error">III. L’AFFRONTEMENT DU COLOSSE</div>
+            <p class="text-xs" style="margin:0;line-height:1.65;">${fmtStory(sc.clash)}</p>
+          </div>
+        ` : ''}
 
         <div class="quote-box text-xs italic">
           <div class="font-bold mb-1" style="font-style:normal;">${esc(ch.bossName)} :</div>
@@ -4013,7 +4430,7 @@
         ${defeated ? `
           <div class="surface-subtle p-3 stack-2" style="border-color:var(--success);">
             <div class="text-xs font-bold text-success">🏅 ÉPILOGUE — ${esc(ch.badge.name.toUpperCase())} FORGÉ</div>
-            <p class="text-xs" style="margin:0;line-height:1.6;">${fmtStory(sc.epilogue || ch.victoryText)}</p>
+            <p class="text-xs" style="margin:0;line-height:1.65;">${fmtStory(sc.epilogue || ch.victoryText)}</p>
           </div>
         ` : ''}
 
@@ -5129,11 +5546,13 @@
     }
     else if (a === 'select-warrior-curve') { ui.warriorCurve = t.dataset.curve || 'power'; render(); }
     else if (a === 'open-chapter-lore') openChapterLoreModal(Number(t.dataset.idx));
+    else if (a === 'make-camp-choice') makeCampChoice(t.dataset.dilemma, t.dataset.choice);
     else if (a === 'open-ranked-modal') openRankedLadderModal();
     else if (a === 'open-reminders') openRemindersModal();
     else if (a === 'enable-notifs') requestLocalNotifPermission();
     else if (a === 'open-league') openLeagueModal();
     else if (a === 'claim-bounty') claimWeeklyBounty(t.dataset.id);
+    else if (a === 'claim-myth') claimMythHunt(t.dataset.id);
     else if (a === 'activate-spartan-rage') activateSpartanRage();
     else if (a === 'open-add-goal') openAddGoalModal();
     else if (a === 'delete-goal') { state.goals = state.goals.filter(g => g.id !== t.dataset.id); persist(); render(); }
