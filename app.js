@@ -214,7 +214,7 @@
   // ============================================================
   // EPIC 8-ACT SAGA: LES CENDRES DE LA FORGE (GOD OF WAR × RDR2)
   // ============================================================
-  const SAGA_PROLOGUE = '« Les dieux ne donnent rien aux hommes qui supplient. Et le vent d’hiver n’a aucune pitié pour ceux qui restent au coin du feu. » — Dans cette vallée de fer et de cendres, huit Colosse-Gardiens verrouillent les huit Sceaux de la Forge. Forge ton corps série après série, fais grandir ta puissance, et grave ton nom dans l’acier.';
+  const SAGA_PROLOGUE = '« Les dieux ne donnent rien aux hommes qui supplient. Et le vent d’hiver n’a aucune pitié pour ceux qui restent au coin du feu. » — Dans cette vallée de fer et de cendres, huit Colosses verrouillent les huit Sceaux de la Forge. Avec Stanley ton malinois sur tes talons et Loup ton étalon noir sous la selle, chevauche dans la tempête, forge ton corps sur une année entière, et grave ton nom dans l’acier.';
 
   const STORY_CHAPTERS = [
     {
@@ -223,11 +223,11 @@
       badge: { id: 'badge_1', name: 'Sceau de la Carrière', color: '#a16207', glow: '#f59e0b', icon: '🪨' },
       hp: 12000, rewardXP: 250,
       relic: { id: 'rel_1', icon: '⚙️', name: 'Sceau de Fonte', bonus: '+5% dégâts globaux', type: 'all', mult: 0.05 },
-      journal: 'Carnet de Fer, Jour 1 — Le froid mord les jointures avant même la première barre. Un vieux sage m’a dit un jour qu’on ne devient pas un homme en fuyant la tempête. On serre les dents, on attache ses sangles, et on avance dans la boue.',
-      lore: 'À l’entrée du canyon se dresse KRAAG, un géant taillé dans le granit et la rouille. Il broie ceux qui cherchent des raccourcis. Seule la surcharge progressive et un volume Pecs/Dos implacable peuvent fendre sa carapace.',
-      tauntP1: '« Encore un errant aux mains tendres… La poussière de cette vallée a déjà enterré plus fort que toi. Pose ta barre et rentre chez toi. »',
-      tauntEnraged: '« MA ROCHE SE FISSURE ?! TU FRAPPES COMME UN DIEU EN COLÈRE… ALORS VIENS M’ACHEVER ! »',
-      victoryText: 'KRAAG s’effondre dans un nuage de granit. Tu ramasses le Sceau de la Carrière encore tiède dans la cendre. Le premier serment est tenu, partenaire.'
+      journal: 'Carnet de Fer, Jour 1 — Le givre mord les jointures avant même la première barre. Loup souffle deux panaches de vapeur blanche dans l’aube grise ; Stanley a déjà les oreilles dressées face au canyon. « On ne fuit pas la tempête, mon vieux. On serre les sangles, et on rentre dedans. »',
+      lore: 'À l’entrée du canyon se dresse KRAAG, un géant taillé dans le granit et la rouille. Stanley gronde à tes côtés : seule la surcharge progressive et un volume Pecs/Dos implacable fendront sa carapace.',
+      tauntP1: '« Encore un errant aux mains tendres… La poussière de cette vallée a déjà enterré plus fort que toi. Pose ta barre et remonte sur ton cheval. »',
+      tauntEnraged: '« MA ROCHE SE FISSURE ?! TON CHIEN MORD COMME UN DÉMON ET TU FRAPPES COMME UN DIEU EN COLÈRE ! »',
+      victoryText: 'KRAAG s’effondre dans un nuage de granit. Stanley pose sa patte sur la roche brisée pendant que tu attaches le Sceau de la Carrière à la selle de Loup. Le premier serment est tenu, partenaire.'
     },
     {
       id: 'act_2', num: 2, actLabel: 'ACTE II', title: 'Les Eaux Noires de l’Enclume',
@@ -235,7 +235,7 @@
       badge: { id: 'badge_2', name: 'Sceau du Maelström', color: '#0ea5e9', glow: '#38bdf8', icon: '🌊' },
       hp: 28000, rewardXP: 400,
       relic: { id: 'rel_2', icon: '🛡️', name: 'Plastron Brisé', bonus: '+10% dégâts Pectoraux', type: 'Pectoraux', mult: 0.10 },
-      journal: 'Carnet de Fer — La pluie tombe à l’horizontale sur le quai noir. Mes épaules brûlent, mais la fatigue est juste une vieille dette qu’on paie comptant. Ne prie pas pour des mers calmes : deviens la tempête.',
+      journal: 'Carnet de Fer — La pluie tombe à l’horizontale sur le quai noir. La robe noire de Loup luit comme de l’obsidienne sous l’averse. Mes épaules brûlent, mais la fatigue est juste une vieille dette qu’on paie comptant. Ne prie pas pour des mers calmes : deviens la tempête.',
       lore: 'Sous les chutes gelées attend VEXAR. Son écume glace le sang des faibles. Écrase sa garde sous ton développé incliné et ta régularité de fer.',
       tauntP1: '« L’eau froide avale les orgueilleux. Tes pectoraux vont céder avant même que tu n’atteignes la moitié de ta séance. »',
       tauntEnraged: '« IMPOSSIBLE ! La mer bouillonne sous tes coups… JE VAIS T’ENGLOUTIR DANS L’ABÎME ! »',
@@ -247,7 +247,7 @@
       badge: { id: 'badge_3', name: 'Sceau de l’Orage', color: '#eab308', glow: '#fde047', icon: '⚡' },
       hp: 50000, rewardXP: 550,
       relic: { id: 'rel_3', icon: '🦅', name: 'Ailes d’Acier', bonus: '+10% dégâts Dos', type: 'Dos', mult: 0.10 },
-      journal: 'Carnet de Fer — On a campé sous les pins brûlés par la foudre, seul face aux braises. On a fait trop de chemin pour reculer devant un géant de métal. Demain, on tire jusqu’à arracher le ciel.',
+      journal: 'Carnet de Fer — On a campé sous les pins brûlés par la foudre. Stanley dort roulé en boule contre mon genou, et Loup veille dans l’ombre sans jamais ciller. On a fait trop de chemin pour reculer devant un géant de métal. Demain, on tire jusqu’à arracher le ciel.',
       lore: 'Au sommet des câbles tendus trône MALTHOR, cuirassé d’acier et crépitant d’éclairs. Tes tirages lourds et tes tractions percent son armure et achèvent le travail.',
       tauntP1: '« Tu sais pousser le fer, étranger… Mais as-tu le dos assez large pour encaisser la foudre des cimes ? »',
       tauntEnraged: '« TU ARRACHES MES CÂBLES À MAINS NUES ?! QUEL MONSTRE AS-TU RÉVEILLÉ EN TOI ?! »',
@@ -259,7 +259,7 @@
       badge: { id: 'badge_4', name: 'Sceau des Ronces', color: '#22c55e', glow: '#4ade80', icon: '🌿' },
       hp: 80000, rewardXP: 700,
       relic: { id: 'rel_4', icon: '🔥', name: 'Cœur de Magma', bonus: '+10% dégâts Abdos & Jambes', type: 'core_legs', mult: 0.10 },
-      journal: 'Carnet de Fer — Le marais sent la résine et le sang séché. Le poison du doute s’infiltre toujours quand on est seul face au miroir. Alors on respire, on gaine le ventre, et on brûle les ronces une par une.',
+      journal: 'Carnet de Fer — Le marais sent la résine et le sang séché. Stanley trace la piste à travers la brume épaisse ; les sabots de Loup écrasent les épines sans ralentir. Le doute s’infiltre toujours quand on est seul face au miroir. Alors on respire, on gaine le ventre, et on avance.',
       lore: 'Dans la forêt morte règne SYLVANA. Ses lianes étouffent ceux dont le gainage et les jambes flanchent. Tiens tes séries d’abdos et de jambes pour réduire son domaine en braises.',
       tauntP1: '« Un torse massif sur des jambes fragiles n’est qu’un arbre creux. Mes épines vont te briser la taille. »',
       tauntEnraged: '« LE FEU NE TE FAIT PAS RECULER… TES ABDOS SONT TAILLÉS DANS LE FER PUR ! »',
@@ -271,7 +271,7 @@
       badge: { id: 'badge_5', name: 'Sceau du Linceul', color: '#6366f1', glow: '#a855f7', icon: '👻' },
       hp: 115000, rewardXP: 900,
       relic: { id: 'rel_5', icon: '👑', name: 'Couronne de Surcharge', bonus: '+15% dégâts Coups Critiques PR', type: 'crit', mult: 0.15 },
-      journal: 'Carnet de Fer — Les fantômes du passé nous rattrapent toujours à la tombée de la nuit. Toutes les fois où on a douté, où on a voulu lâcher. Mais un guerrier ne tue pas ses démons en pleurant : il les écrase sous un nouveau PR.',
+      journal: 'Carnet de Fer — Les fantômes du passé nous rattrapent toujours à la tombée de la nuit. Toutes les fois où on a douté, où on a voulu lâcher. Mais un guerrier ne tue pas ses démons en pleurant : il les écrase sous un nouveau PR pendant que Stanley monte la garde.',
       lore: 'MORVATH hante l’arène brumeuse. Il murmure l’abandon à chaque dernière répétition. Seule ta rage sur les records personnels peut le trancher.',
       tauntP1: '« Rentre dormir, cow-boy… Tu as déjà fait assez cette semaine. Personne ne verra si tu sautes cette série. »',
       tauntEnraged: '« MES MURMURES NE T’ATTEIGNENT PLUS ?! TA DISCIPLINE ME DÉCHIRE L’ÂME ! »',
@@ -283,7 +283,7 @@
       badge: { id: 'badge_6', name: 'Sceau du Brasier', color: '#ef4444', glow: '#f97316', icon: '🔥' },
       hp: 160000, rewardXP: 1100,
       relic: { id: 'rel_6', icon: '⛓️', name: 'Chaînes Brisées', bonus: '+8% dégâts Musculation', type: 'all', mult: 0.08 },
-      journal: 'Carnet de Fer — La chaleur ici fait fondre les faux durs. Mais le fer ne devient une lame qu’en passant par la fournaise. On reste debout, partenaire. On encaisse le feu, et on en sort plus dur que la roche.',
+      journal: 'Carnet de Fer — La chaleur ici fait fondre les faux durs. Mais le fer ne devient une lame qu’en passant par la fournaise. On reste debout, partenaire. Loup ne bronche pas devant la lave, et moi non plus.',
       lore: 'Au cœur du cratère attend PYROTH, une montagne de lave vivante. Brise son record de tonnage et refroidis sa fureur sous tes charges lourdes.',
       tauntP1: '« Le feu ne ment jamais. S’il reste une once de faiblesse dans tes muscles, ma fournaise va la révéler ! »',
       tauntEnraged: '« TU MARCHES DANS LA LAVE SANS PLIER LE GENOU ?! QUELLE VOLONTÉ DE FER ! »',
@@ -295,7 +295,7 @@
       badge: { id: 'badge_7', name: 'Sceau du Wyrm', color: '#7c3aed', glow: '#c084fc', icon: '🐉' },
       hp: 215000, rewardXP: 1300,
       relic: { id: 'rel_7', icon: '🕯️', name: 'Flamme Éternelle', bonus: '+10% XP sur toutes tes séances', type: 'xp', mult: 0.10 },
-      journal: 'Carnet de Fer — Là-haut, l’air est rare et le silence est immense. J’ai vu le dragon fendre les nuages rouges. Pas de peur. Juste cette paix froide qu’on ressent quand on sait qu’on a tout donné sans jamais tricher.',
+      journal: 'Carnet de Fer — Là-haut, l’air est rare et le silence est immense. Loup grimpe la crête enneigée d’un pas sûr, Stanley court dans son sillage. Pas de peur. Juste cette paix froide qu’on ressent quand on sait qu’on a tout donné sans jamais tricher.',
       lore: 'VYRAX règne sur les cimes enneigées. Chaque séance lourde et chaque PR naturel rapproche le dragon du sol.',
       tauntP1: '« Des milliers ont gravi cette montagne. Aucun mortel naturel n’a jamais tenu mon regard sous cette gravité. »',
       tauntEnraged: '« UN HUMAIN QUI FAIT TREMBLER UN DRAGON ?! MONTRE-MOI TA PLEINE PUISSANCE ! »',
@@ -307,11 +307,11 @@
       badge: { id: 'badge_8', name: 'Sceau du Panthéon', color: '#facc15', glow: '#fef08a', icon: '👑' },
       hp: 300000, rewardXP: 2000,
       relic: { id: 'rel_8', icon: '⚡', name: 'Sceptre du Titan', bonus: '+15% dégâts globaux · Rang Légende', type: 'all', mult: 0.15 },
-      journal: 'Carnet de Fer, Dernière Page — On y est, mon vieux. Le soleil se lève rouge sang sur la crête. Si c’est ici qu’on doit tout laisser sur le sol, alors on le fera debout, la barre haute, avec nos cicatrices et nos 8 sceaux. Pour la rédemption. Pour la gloire.',
+      journal: 'Carnet de Fer, Dernière Page — On y est, mon vieux. Le soleil se lève rouge sang sur la crête. Je caresse l’encolure noire de Loup, je pose une main sur la tête de Stanley. Si c’est ici qu’on doit tout laisser sur le sol, alors on le fera debout, la barre haute, avec nos cicatrices et nos 8 sceaux. Pour la rédemption. Pour la gloire.',
       lore: 'Au sommet du Panthéon t’attend KRONOS-FER. Il porte tes cicatrices et ta propre détermination. Affronte-le de toute ta force naturelle pour devenir Dieu de la Fonte.',
       tauntP1: '« Te voilà enfin, guerrier. Je suis le mur ultime entre l’homme que tu étais et la légende que tu veux devenir. Frappe-moi de toute ton âme ! »',
-      tauntEnraged: '« OUI !! BRISES MES CHAÎNES !! PROUVE AUX DIEUX QUE LA DISCIPLINE SURPASSE TOUT ! »',
-      victoryText: 'LÉGENDE IMMORTELLE. KRONOS-FER pose le genou à terre et te remet le 8e Sceau : le Sceau du Panthéon. La poussière retombe. Tu es devenu le Maître de la Forge.'
+      tauntEnraged: '« OUI !! BRISE MES CHAÎNES !! PROUVE AUX DIEUX QUE LA DISCIPLINE SURPASSE TOUT ! »',
+      victoryText: 'LÉGENDE IMMORTELLE. KRONOS-FER pose le genou à terre et te remet le 8e Sceau : le Sceau du Panthéon. La poussière retombe. Stanley hurle vers le ciel, Loup se cabre dans les braises. Tu es devenu le Dieu de la Fonte.'
     }
   ];
 
@@ -514,13 +514,165 @@
   }
 
   // ============================================================
-  // GUERRIER ÉVOLUTIF (KRATOS × ARTHUR MORGAN) — PRISE DE MUSCLE RÉELLE
+  // RÉPLIQUES ÉPIQUES (KRATOS × ARTHUR MORGAN)
+  // ============================================================
+  const WARRIOR_QUOTES = [
+    { speaker: 'KRATOS', text: '« Ne sois pas désolé. Sois meilleur. »' },
+    { speaker: 'ARTHUR', text: '« On ne peut pas effacer le passé, partenaire. Mais on peut forger ce qui reste. »' },
+    { speaker: 'KRATOS', text: '« La douleur est un outil. Sers-t’en, ou laisse-la te briser. »' },
+    { speaker: 'ARTHUR', text: '« Un malinois fidèle, un cheval noir sous la selle, et une barre chargée. Le reste n’est que du bruit. »' },
+    { speaker: 'KRATOS', text: '« Le fer ne ment jamais. Il ne connaît ni tes excuses, ni ta fatigue. »' },
+    { speaker: 'ARTHUR', text: '« La rédemption se paie comptant, mon vieux. Une répétition lourde à la fois. »' },
+    { speaker: 'KRATOS', text: '« Maîtrise ta colère. Fais-en une arme, pas une faiblesse. »' },
+    { speaker: 'ARTHUR', text: '« Quand la tempête frappe, tu ne descends pas de Loup. Tu serres les rênes et tu fonces dedans. »' },
+    { speaker: 'KRATOS', text: '« Les dieux méprisent ceux qui prient pour des fardeaux légers. Demande des épaules plus larges. »' },
+    { speaker: 'ARTHUR', text: '« Stanley ne recule jamais devant un colosse. Alors ne recule pas devant ta dernière série. »' },
+    { speaker: 'KRATOS', text: '« Discipline. Répétition. Silence. C’est ainsi qu’on tue les monstres. »' },
+    { speaker: 'ARTHUR', text: '« On est tous un peu abîmés, partenaire. Mais tant qu’on se lève pour soulever le fer, on est encore debout. »' },
+    { speaker: 'KRATOS', text: '« Chaque cicatrice sur tes mains est une promesse que tu as tenue. »' },
+    { speaker: 'ARTHUR', text: '« Le monde appartient à ceux qui restent au bivouac quand les autres rentrent au chaud. »' },
+    { speaker: 'KRATOS', text: '« Ta seule vraie bataille est contre l’homme que tu étais hier. Écrase-le. »' },
+    { speaker: 'ARTHUR', text: '« Respire l’air froid, serre les dents, et montre-leur de quel bois on est taillé. »' }
+  ];
+
+  function getActiveQuote() {
+    const idx = typeof ui.quoteIdx === 'number'
+      ? (ui.quoteIdx % WARRIOR_QUOTES.length)
+      : (new Date().getDate() + (state.workouts?.length || 0)) % WARRIOR_QUOTES.length;
+    return WARRIOR_QUOTES[idx];
+  }
+
+  function getRandomQuote() {
+    return WARRIOR_QUOTES[Math.floor(Math.random() * WARRIOR_QUOTES.length)];
+  }
+
+  // ============================================================
+  // MEUTE DE LA FORGE : STANLEY (MALINOIS) & LOUP (ÉTALON FULL BLACK)
+  // ============================================================
+  const STANLEY_RANKS = [
+    { minLvl: 1,  title: 'Chiot de Bivouac',   bossDmgPct: 5,  ragePct: 15, lore: 'Stanley veille déjà près des braises. Ses yeux ambre ne quittent jamais ta barre.' },
+    { minLvl: 8,  title: 'Pisteur des Cendres', bossDmgPct: 9,  ragePct: 20, lore: 'Il court devant toi dans la neige et flaire les Colosses avant même qu’ils ne rugissent.' },
+    { minLvl: 18, title: 'Crocs d’Acier',      bossDmgPct: 14, ragePct: 25, lore: 'Ses mâchoires se referment sur le doute. Quand tu faiblis, son grondement te remet droit.' },
+    { minLvl: 30, title: 'Loup de Sparte',     bossDmgPct: 18, ragePct: 30, lore: 'Collier runique au cou, il charge au coude-à-coude avec toi dans la fournaise.' },
+    { minLvl: 42, title: 'Cerbère de la Forge', bossDmgPct: 22, ragePct: 35, lore: 'Légende vivante. Même les dieux de fer reculent quand Stanley montre les crocs.' }
+  ];
+
+  const LOUP_RANKS = [
+    { minLvl: 1,  title: 'Poulain d’Ombre',    xpPct: 6,  honorBonus: 6,  lore: 'Noir comme une nuit sans lune, Loup attend patiemment que tu montes en selle.' },
+    { minLvl: 8,  title: 'Cavalier Noir',      xpPct: 11, honorBonus: 10, lore: 'Ses sabots martèlent la boue gelée : tant que tu avances, la tempête ne t’aura pas.' },
+    { minLvl: 18, title: 'Étalon de Tempête',  xpPct: 16, honorBonus: 14, lore: 'Loup fend l’orage sans broncher. Sa régularité forge ta discipline jour après jour.' },
+    { minLvl: 30, title: 'Destrier de l’Ouest', xpPct: 20, honorBonus: 18, lore: 'Harnais de cuir et d’acier : Arthur lui-même aurait salué un compagnon pareil.' },
+    { minLvl: 42, title: 'Ombre Immortelle',   xpPct: 25, honorBonus: 22, lore: 'Crinière de braise et sabots de tonnerre. Ensemble, vous chevauchez vers le Panthéon.' }
+  ];
+
+  function getPackCompanionsInfo() {
+    let hardSets = 0, totalPRs = 0, legCardioSets = 0;
+    for (const wk of state.workouts || []) {
+      for (const e of wk.exercises || []) {
+        const ex = getExerciseById(e.exerciseId);
+        const done = (e.sets || []).filter(s => s.done !== false);
+        totalPRs += done.filter(s => s.isPR).length;
+        if (!ex) continue;
+        if (['Pectoraux', 'Dos', 'Abdos & Lombaires'].includes(ex.muscle)) hardSets += done.length;
+        if (['Jambes', 'Cardio'].includes(ex.muscle)) legCardioSets += done.length;
+      }
+    }
+    const wkCount = (state.workouts || []).length;
+    // 1-year realistic progression curve (Lv 1 -> 50 over ~1 year of real training)
+    const stanleyXp = Math.round(hardSets * 4 + totalPRs * 24);
+    const stanleyLvl = Math.min(50, Math.floor(Math.sqrt(stanleyXp / 18)) + 1);
+    const sCurF = Math.pow(stanleyLvl - 1, 2) * 18, sNextF = Math.pow(stanleyLvl, 2) * 18;
+    const stanleyPct = stanleyLvl >= 50 ? 100 : Math.min(100, Math.round(((stanleyXp - sCurF) / Math.max(1, sNextF - sCurF)) * 100));
+    let stanleyRank = STANLEY_RANKS[0];
+    for (const r of STANLEY_RANKS) if (stanleyLvl >= r.minLvl) stanleyRank = r;
+
+    const loupXp = Math.round(wkCount * 22 + legCardioSets * 5);
+    const loupLvl = Math.min(50, Math.floor(Math.sqrt(loupXp / 18)) + 1);
+    const lCurF = Math.pow(loupLvl - 1, 2) * 18, lNextF = Math.pow(loupLvl, 2) * 18;
+    const loupPct = loupLvl >= 50 ? 100 : Math.min(100, Math.round(((loupXp - lCurF) / Math.max(1, lNextF - lCurF)) * 100));
+    let loupRank = LOUP_RANKS[0];
+    for (const r of LOUP_RANKS) if (loupLvl >= r.minLvl) loupRank = r;
+
+    return {
+      stanley: { name: 'Stanley', species: 'Malinois de Guerre', level: stanleyLvl, xp: stanleyXp, pct: stanleyPct, rank: stanleyRank },
+      loup: { name: 'Loup', species: 'Étalon Full Black', level: loupLvl, xp: loupXp, pct: loupPct, rank: loupRank }
+    };
+  }
+
+  function renderStanleySVG(level = 1, sizePx = 68) {
+    const elite = level >= 18;
+    const legend = level >= 35;
+    return `
+      <svg viewBox="0 0 120 120" width="${sizePx}" height="${sizePx}" role="img" aria-label="Stanley le Malinois">
+        <defs>
+          <radialGradient id="st_bg_${sizePx}" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="${legend ? '#dc2626' : '#f97316'}" stop-opacity="${elite ? '0.32' : '0.14'}"/>
+            <stop offset="100%" stop-color="#09090b" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <circle cx="60" cy="60" r="56" fill="url(#st_bg_${sizePx})"/>
+        <!-- Sharp Malinois ears -->
+        <polygon points="36,48 27,14 52,36" fill="#9a5b20" stroke="#09090b" stroke-width="2.6" stroke-linejoin="round"/>
+        <polygon points="84,48 93,14 68,36" fill="#9a5b20" stroke="#09090b" stroke-width="2.6" stroke-linejoin="round"/>
+        <polygon points="34,42 30,22 46,36" fill="#18181b"/>
+        <polygon points="86,42 90,22 74,36" fill="#18181b"/>
+        <!-- Neck & Fur -->
+        <path d="M32,84 L38,108 L82,108 L88,84 Z" fill="#b46927" stroke="#09090b" stroke-width="2.5"/>
+        <!-- Malinois Head (Fawn + Black Mask) -->
+        <path d="M33,50 L44,34 L76,34 L87,50 L82,78 L60,92 L38,78 Z" fill="#c2742d" stroke="#09090b" stroke-width="2.6" stroke-linejoin="round"/>
+        <!-- Signature Black Malinois Mask -->
+        <path d="M40,54 L60,46 L80,54 L76,78 L60,91 L44,78 Z" fill="#18181b"/>
+        <!-- Fierce Manga Eyes -->
+        <polygon points="43,53 54,56 46,60" fill="${legend ? '#f97316' : '#facc15'}" stroke="#09090b" stroke-width="1.2"/>
+        <polygon points="77,53 66,56 74,60" fill="${legend ? '#f97316' : '#facc15'}" stroke="#09090b" stroke-width="1.2"/>
+        <!-- Snout & Fangs -->
+        <polygon points="54,67 66,67 60,74" fill="#09090b"/>
+        <path d="M48,79 Q60,86 72,79" fill="none" stroke="#f8fafc" stroke-width="2" stroke-linecap="round"/>
+        <polygon points="51,79 54,84 56,80" fill="#f8fafc"/>
+        <polygon points="69,79 66,84 64,80" fill="#f8fafc"/>
+        <!-- War Collar -->
+        <path d="M34,88 Q60,98 86,88 L88,97 Q60,107 32,97 Z" fill="${elite ? '#7f1d1d' : '#27272a'}" stroke="#09090b" stroke-width="2"/>
+        <circle cx="60" cy="97" r="4" fill="${elite ? '#facc15' : '#94a3b8'}" stroke="#09090b" stroke-width="1.3"/>
+      </svg>
+    `;
+  }
+
+  function renderLoupSVG(level = 1, sizePx = 68) {
+    const elite = level >= 18;
+    const legend = level >= 35;
+    return `
+      <svg viewBox="0 0 120 120" width="${sizePx}" height="${sizePx}" role="img" aria-label="Loup l'étalon noir">
+        <defs>
+          <radialGradient id="lp_bg_${sizePx}" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="${legend ? '#f59e0b' : '#64748b'}" stop-opacity="${elite ? '0.32' : '0.16'}"/>
+            <stop offset="100%" stop-color="#09090b" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <circle cx="60" cy="60" r="56" fill="url(#lp_bg_${sizePx})"/>
+        <!-- Flowing Black Mane -->
+        <path d="M56,22 C78,24 94,42 96,72 C88,66 84,78 88,96 L64,96 Z" fill="#09090b" stroke="${legend ? '#f97316' : '#334155'}" stroke-width="1.8"/>
+        <!-- Majestic Full Black Stallion Neck & Head -->
+        <path d="M40,108 L46,66 L26,74 L20,62 L38,40 L48,22 L56,30 L64,18 L68,36 L82,58 L78,108 Z" fill="#111827" stroke="#020617" stroke-width="2.6" stroke-linejoin="round"/>
+        <!-- Manga Rim Highlights on Black Coat -->
+        <path d="M48,27 L41,44 L26,62" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round"/>
+        <path d="M62,48 Q70,68 68,94" fill="none" stroke="#334155" stroke-width="2" stroke-linecap="round"/>
+        <!-- Intense Stallion Eye -->
+        <polygon points="44,47 54,45 50,52" fill="${legend ? '#f97316' : '#facc15'}" stroke="#020617" stroke-width="1.2"/>
+        <!-- Outlaw / Spartan Bridle -->
+        <path d="M25,64 L54,54 L66,68" fill="none" stroke="${elite ? '#d97706' : '#78350f'}" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="54" cy="54" r="3.2" fill="${elite ? '#facc15' : '#94a3b8'}" stroke="#09090b" stroke-width="1"/>
+      </svg>
+    `;
+  }
+
+  // ============================================================
+  // GUERRIER MANGA-SEINEN (BERSERK × KRATOS × ARTHUR MORGAN)
   // ============================================================
   const WARRIOR_TIERS = [
     { minLvl: 1,  title: 'Errant des Cendres',     quote: '« Un homme ne vaut que par ce qu’il soulève quand personne ne regarde. »', color: '#94a3b8', aura: 'none' },
-    { minLvl: 10, title: 'Forgeron de Guerre',     quote: '« La douleur passe. Les cicatrices et le muscle restent. »', color: '#f97316', aura: 'ember' },
-    { minLvl: 25, title: 'Briseur de Fer',         quote: '« Chaque plaque ajoutée forge une armure de chair et de volonté. »', color: '#ef4444', aura: 'crimson' },
-    { minLvl: 45, title: 'Seigneur Spartiate',     quote: '« Ne prie pas pour des charges légères. Prie pour des épaules plus larges. »', color: '#f59e0b', aura: 'spartan' },
+    { minLvl: 12, title: 'Forgeron de Guerre',     quote: '« La douleur passe. Les cicatrices et le muscle restent. »', color: '#f97316', aura: 'ember' },
+    { minLvl: 28, title: 'Briseur de Fer',         quote: '« Chaque plaque ajoutée forge une armure de chair et de volonté. »', color: '#ef4444', aura: 'crimson' },
+    { minLvl: 48, title: 'Seigneur Spartiate',     quote: '« Ne prie pas pour des charges légères. Prie pour des épaules plus larges. »', color: '#f59e0b', aura: 'spartan' },
     { minLvl: 70, title: 'Dieu de la Fonte',       quote: '« Le fer plie. Les colosses tombent. Seule ta discipline demeure. »', color: '#fbbf24', aura: 'god' }
   ];
 
@@ -530,133 +682,219 @@
     return cur;
   }
 
-  function renderWarriorSVG(stats, level = 1, sizePx = 156) {
-    const s = stats || { ATK: 12, DEF: 12, CORE: 12, VIT: 12, TEC: 10 };
+  function renderWarriorSVG(stats, level = 1, sizePx = 160) {
+    const s = stats || { ATK: 10, DEF: 10, CORE: 10, VIT: 10, TEC: 10 };
     const tier = getWarriorTier(level);
-    // Normalize each muscle stat 0..1 for real morphological muscle growth!
-    const pecF  = Math.min(1, Math.max(0, (s.ATK  - 10) / 75));
-    const backF = Math.min(1, Math.max(0, (s.DEF  - 10) / 75));
-    const absF  = Math.min(1, Math.max(0, (s.CORE - 10) / 75));
-    const legF  = Math.min(1, Math.max(0, (s.VIT  - 10) / 75));
-    const armF  = Math.min(1, Math.max(0, (s.TEC  - 10) / 75));
+    // Real 1-year morphological muscle scaling (10 -> 90+)
+    const pecF  = Math.min(1, Math.max(0, (s.ATK  - 10) / 78));
+    const backF = Math.min(1, Math.max(0, (s.DEF  - 10) / 78));
+    const absF  = Math.min(1, Math.max(0, (s.CORE - 10) / 78));
+    const legF  = Math.min(1, Math.max(0, (s.VIT  - 10) / 78));
+    const armF  = Math.min(1, Math.max(0, (s.TEC  - 10) / 78));
 
-    // Morphometric coordinates driven by user's actual gym stats
-    const shoulderHalf = 28 + backF * 17 + pecF * 7;   // 28..52 (V-taper width!)
-    const trapLift     = 4 + backF * 9;                // trapezius thickness
-    const chestHalf    = 22 + pecF * 14 + backF * 6;   // pecs & lats spread
-    const waistHalf    = 17 + absF * 3;                // tight athletic waist
-    const armRadius    = 7 + armF * 7.5;               // delts & biceps mass
-    const armWidth     = 9 + armF * 8;                 // upper arm width
-    const thighWidth   = 11 + legF * 8;                // quad thickness
-    const pecOpacity   = (0.28 + pecF * 0.62).toFixed(2);
-    const absOpacity   = (0.18 + absF * 0.72).toFixed(2);
-    const hasTattoo    = level >= 8;
-    const hasBracers   = level >= 20;
-    const hasPauldron  = level >= 35;
-    const hasAxe       = level >= 45;
+    const shoulderHalf = 27 + backF * 20 + pecF * 7;   // 27..54 dramatic V-taper
+    const trapLift     = 3 + backF * 11;               // traps rise toward ears
+    const chestHalf    = 21 + pecF * 16 + backF * 6;   // massive chest spread
+    const waistHalf    = 16 + absF * 3.5;              // razor V-taper waist
+    const deltR        = 7 + armF * 9;                 // manga cannonball delts
+    const armW         = 8.5 + armF * 9;               // thick forearm & bicep
+    const thighW       = 11 + legF * 9;                // powerful quads
+    const pecShade     = (0.30 + pecF * 0.65).toFixed(2);
+    const absShade     = (0.20 + absF * 0.78).toFixed(2);
+    const hasTattoo    = level >= 6;
+    const hasBracers   = level >= 18;
+    const hasPauldron  = level >= 32;
+    const hasAxe       = level >= 42;
     const hasGodAura   = level >= 65;
 
-    const uidSvg = `w_${Math.round(level)}_${Math.round(s.ATK)}_${sizePx}`;
+    const u = `ms_${Math.round(level)}_${Math.round(s.ATK)}_${sizePx}`;
     return `
-      <svg viewBox="0 0 180 215" width="${sizePx}" height="${Math.round(sizePx * 1.18)}" role="img" aria-label="Guerrier ${esc(tier.title)}">
+      <svg viewBox="0 0 200 230" width="${sizePx}" height="${Math.round(sizePx * 1.15)}" role="img" aria-label="Guerrier ${esc(tier.title)}">
         <defs>
-          <radialGradient id="aura_${uidSvg}" cx="50%" cy="45%" r="52%">
-            <stop offset="0%" stop-color="${tier.color}" stop-opacity="${hasGodAura ? '0.42' : (level >= 15 ? '0.24' : '0.10')}"/>
-            <stop offset="100%" stop-color="${tier.color}" stop-opacity="0"/>
+          <radialGradient id="aura_${u}" cx="50%" cy="44%" r="54%">
+            <stop offset="0%" stop-color="${tier.color}" stop-opacity="${hasGodAura ? '0.46' : (level >= 12 ? '0.26' : '0.12')}"/>
+            <stop offset="100%" stop-color="#09090b" stop-opacity="0"/>
           </radialGradient>
-          <linearGradient id="skin_${uidSvg}" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#e5b899"/>
-            <stop offset="55%" stop-color="#c99371"/>
-            <stop offset="100%" stop-color="#966347"/>
+          <linearGradient id="skin_${u}" x1="15%" y1="0%" x2="85%" y2="100%">
+            <stop offset="0%" stop-color="#ebd0bc"/>
+            <stop offset="52%" stop-color="#c99573"/>
+            <stop offset="100%" stop-color="#7c4a30"/>
           </linearGradient>
-          <linearGradient id="armor_${uidSvg}" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stop-color="#475569"/>
-            <stop offset="100%" stop-color="#1e293b"/>
+          <linearGradient id="steel_${u}" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#cbd5e1"/>
+            <stop offset="50%" stop-color="#475569"/>
+            <stop offset="100%" stop-color="#0f172a"/>
           </linearGradient>
         </defs>
 
-        <!-- Background Spartan / Forge Aura -->
-        <circle cx="90" cy="100" r="82" fill="url(#aura_${uidSvg})" />
-        ${hasGodAura ? `<circle cx="90" cy="100" r="72" fill="none" stroke="${tier.color}" stroke-width="1.5" stroke-dasharray="6 5" opacity="0.55"/>` : ''}
+        <!-- Seinen Manga Speed / Ember Aura -->
+        <circle cx="100" cy="106" r="90" fill="url(#aura_${u})"/>
+        ${level >= 15 ? `
+          <g stroke="${tier.color}" stroke-width="1.4" opacity="0.38" stroke-linecap="round">
+            <line x1="22" y1="36" x2="36" y2="52"/><line x1="178" y1="36" x2="164" y2="52"/>
+            <line x1="16" y1="112" x2="30" y2="112"/><line x1="184" y1="112" x2="170" y2="112"/>
+            <line x1="28" y1="182" x2="40" y2="168"/><line x1="172" y1="182" x2="160" y2="168"/>
+          </g>
+        ` : ''}
+        ${hasGodAura ? `<circle cx="100" cy="106" r="80" fill="none" stroke="${tier.color}" stroke-width="1.8" stroke-dasharray="10 6" opacity="0.65"/>` : ''}
 
-        <!-- Back Leviathan Forge Axe (unlocked at high level) -->
+        <!-- Back Leviathan Forge Axe (Seinen Ink) -->
         ${hasAxe ? `
-          <g opacity="0.92">
-            <line x1="138" y1="26" x2="52" y2="148" stroke="#78350f" stroke-width="5.5" stroke-linecap="round"/>
-            <path d="M132,20 C152,18 162,32 156,52 C146,44 136,44 128,48 Z" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
-            <path d="M153,26 C158,34 158,43 155,50" stroke="#f97316" stroke-width="2" fill="none"/>
+          <g>
+            <line x1="156" y1="22" x2="54" y2="168" stroke="#451a03" stroke-width="6.5" stroke-linecap="round"/>
+            <line x1="156" y1="22" x2="54" y2="168" stroke="#09090b" stroke-width="2" stroke-linecap="round"/>
+            <path d="M148,14 C174,14 184,34 176,58 C164,48 152,48 142,52 Z" fill="url(#steel_${u})" stroke="#09090b" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M172,22 C178,34 178,44 174,54" stroke="#f97316" stroke-width="2.4" fill="none"/>
           </g>
         ` : ''}
 
-        <!-- Legs / Quadriceps (scales with VIT / Jambes) -->
-        <path d="M${90 - waistHalf},138 L${90 - waistHalf - thighWidth * 0.45},198 L${90 - 4},198 L${90 - 3},148 Z" fill="#1e293b" stroke="#0f172a" stroke-width="1.4"/>
-        <path d="M${90 + waistHalf},138 L${90 + waistHalf + thighWidth * 0.45},198 L${90 + 4},198 L${90 + 3},148 Z" fill="#1e293b" stroke="#0f172a" stroke-width="1.4"/>
-        <!-- Quad highlight -->
-        <path d="M${90 - waistHalf + 3},148 Q${90 - waistHalf - 1},170 ${90 - 8},188" stroke="#475569" stroke-width="${(2 + legF * 3).toFixed(1)}" fill="none" opacity="0.65" stroke-linecap="round"/>
-        <path d="M${90 + waistHalf - 3},148 Q${90 + waistHalf + 1},170 ${90 + 8},188" stroke="#475569" stroke-width="${(2 + legF * 3).toFixed(1)}" fill="none" opacity="0.65" stroke-linecap="round"/>
+        <!-- Outlaw Leather Cloak / Cape (Arthur Morgan × Spartan) -->
+        <path d="M${100 - shoulderHalf - 2},68 L${100 - shoulderHalf - 14},196 L${100 + shoulderHalf + 14},196 L${100 + shoulderHalf + 2},68 Z" fill="#18181b" stroke="#09090b" stroke-width="2.2" opacity="0.88"/>
 
-        <!-- Lats / V-Taper Back Wings (scales with DEF / Dos) -->
-        <path d="M${90 - shoulderHalf},64 Q${90 - chestHalf - 5},94 ${90 - waistHalf},128 L${90 + waistHalf},128 Q${90 + chestHalf + 5},94 ${90 + shoulderHalf},64 Z" fill="url(#skin_${uidSvg})" stroke="#5c3824" stroke-width="1.4"/>
+        <!-- Legs / Quads (scales with VIT) -->
+        <path d="M${100 - waistHalf},146 L${100 - waistHalf - thighW * 0.55},216 L${100 - 4},216 L${100 - 3},156 Z" fill="#1e293b" stroke="#09090b" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M${100 + waistHalf},146 L${100 + waistHalf + thighW * 0.55},216 L${100 + 4},216 L${100 + 3},156 Z" fill="#1e293b" stroke="#09090b" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M${100 - waistHalf + 3},158 Q${100 - waistHalf - 3},182 ${100 - 9},206" stroke="#64748b" stroke-width="${(1.8 + legF * 3.2).toFixed(1)}" fill="none" stroke-linecap="round" opacity="0.65"/>
+        <path d="M${100 + waistHalf - 3},158 Q${100 + waistHalf + 3},182 ${100 + 9},206" stroke="#64748b" stroke-width="${(1.8 + legF * 3.2).toFixed(1)}" fill="none" stroke-linecap="round" opacity="0.65"/>
+
+        <!-- Torso & V-Taper Lats (scales with DEF / Dos) -->
+        <path d="M${100 - shoulderHalf},68 Q${100 - chestHalf - 7},100 ${100 - waistHalf},138 L${100 + waistHalf},138 Q${100 + chestHalf + 7},100 ${100 + shoulderHalf},68 Z" fill="url(#skin_${u})" stroke="#09090b" stroke-width="2.6" stroke-linejoin="round"/>
+        <!-- Hard Manga Side Shadow (Cel-Shading) -->
+        <path d="M${100 + chestHalf * 0.45},72 Q${100 + chestHalf + 4},102 ${100 + waistHalf},138 L${100 + waistHalf - 6},138 Q${100 + chestHalf * 0.7},104 ${100 + chestHalf * 0.35},74 Z" fill="#09090b" opacity="0.24"/>
 
         <!-- Trapezius (scales with DEF / Dos) -->
-        <path d="M77,50 Q90,${46 - trapLift * 0.4} 103,50 L${90 + shoulderHalf * 0.85},66 L${90 - shoulderHalf * 0.85},66 Z" fill="url(#skin_${uidSvg})" stroke="#5c3824" stroke-width="1.2"/>
+        <path d="M85,54 Q100,${49 - trapLift * 0.55} 115,54 L${100 + shoulderHalf * 0.9},70 L${100 - shoulderHalf * 0.9},70 Z" fill="url(#skin_${u})" stroke="#09090b" stroke-width="2.4" stroke-linejoin="round"/>
 
-        <!-- Arms & Deltoids (scales with TEC / Bras & Épaules) -->
-        <ellipse cx="${90 - shoulderHalf}" cy="70" rx="${armRadius.toFixed(1)}" ry="${(armRadius * 1.05).toFixed(1)}" fill="url(#skin_${uidSvg})" stroke="#5c3824" stroke-width="1.3"/>
-        <ellipse cx="${90 + shoulderHalf}" cy="70" rx="${armRadius.toFixed(1)}" ry="${(armRadius * 1.05).toFixed(1)}" fill="url(#skin_${uidSvg})" stroke="#5c3824" stroke-width="1.3"/>
-        <rect x="${(90 - shoulderHalf - armWidth * 0.62).toFixed(1)}" y="74" width="${armWidth.toFixed(1)}" height="54" rx="${(armWidth * 0.45).toFixed(1)}" fill="url(#skin_${uidSvg})" stroke="#5c3824" stroke-width="1.3"/>
-        <rect x="${(90 + shoulderHalf - armWidth * 0.38).toFixed(1)}" y="74" width="${armWidth.toFixed(1)}" height="54" rx="${(armWidth * 0.45).toFixed(1)}" fill="url(#skin_${uidSvg})" stroke="#5c3824" stroke-width="1.3"/>
+        <!-- Manga Cannonball Deltoids & Arms (scales with TEC) -->
+        <ellipse cx="${100 - shoulderHalf}" cy="75" rx="${deltR.toFixed(1)}" ry="${(deltR * 1.06).toFixed(1)}" fill="url(#skin_${u})" stroke="#09090b" stroke-width="2.5"/>
+        <ellipse cx="${100 + shoulderHalf}" cy="75" rx="${deltR.toFixed(1)}" ry="${(deltR * 1.06).toFixed(1)}" fill="url(#skin_${u})" stroke="#09090b" stroke-width="2.5"/>
+        <rect x="${(100 - shoulderHalf - armW * 0.62).toFixed(1)}" y="79" width="${armW.toFixed(1)}" height="58" rx="${(armW * 0.42).toFixed(1)}" fill="url(#skin_${u})" stroke="#09090b" stroke-width="2.5"/>
+        <rect x="${(100 + shoulderHalf - armW * 0.38).toFixed(1)}" y="79" width="${armW.toFixed(1)}" height="58" rx="${(armW * 0.42).toFixed(1)}" fill="url(#skin_${u})" stroke="#09090b" stroke-width="2.5"/>
 
-        <!-- Forge Bracers (level >= 20) -->
+        <!-- Runic Forge Bracers -->
         ${hasBracers ? `
-          <rect x="${(90 - shoulderHalf - armWidth * 0.66).toFixed(1)}" y="106" width="${(armWidth * 1.08).toFixed(1)}" height="18" rx="4" fill="url(#armor_${uidSvg})" stroke="${tier.color}" stroke-width="1.3"/>
-          <rect x="${(90 + shoulderHalf - armWidth * 0.42).toFixed(1)}" y="106" width="${(armWidth * 1.08).toFixed(1)}" height="18" rx="4" fill="url(#armor_${uidSvg})" stroke="${tier.color}" stroke-width="1.3"/>
+          <rect x="${(100 - shoulderHalf - armW * 0.68).toFixed(1)}" y="114" width="${(armW * 1.12).toFixed(1)}" height="20" rx="4" fill="url(#steel_${u})" stroke="#09090b" stroke-width="2"/>
+          <rect x="${(100 + shoulderHalf - armW * 0.44).toFixed(1)}" y="114" width="${(armW * 1.12).toFixed(1)}" height="20" rx="4" fill="url(#steel_${u})" stroke="#09090b" stroke-width="2"/>
+          <line x1="${(100 - shoulderHalf - armW * 0.5).toFixed(1)}" y1="124" x2="${(100 - shoulderHalf + armW * 0.2).toFixed(1)}" y2="124" stroke="${tier.color}" stroke-width="2"/>
+          <line x1="${(100 + shoulderHalf - armW * 0.2).toFixed(1)}" y1="124" x2="${(100 + shoulderHalf + armW * 0.5).toFixed(1)}" y2="124" stroke="${tier.color}" stroke-width="2"/>
         ` : ''}
 
-        <!-- Pectorals (scales with ATK / Pecs) -->
-        <path d="M90,71 Q${90 - chestHalf * 0.45},68 ${90 - chestHalf * 0.85},75 Q${90 - chestHalf * 0.8},92 ${90 - 2},90 Z" fill="#a86e4e" opacity="${pecOpacity}" stroke="#6b3e26" stroke-width="${(1.1 + pecF * 1.2).toFixed(1)}"/>
-        <path d="M90,71 Q${90 + chestHalf * 0.45},68 ${90 + chestHalf * 0.85},75 Q${90 + chestHalf * 0.8},92 ${90 + 2},90 Z" fill="#a86e4e" opacity="${pecOpacity}" stroke="#6b3e26" stroke-width="${(1.1 + pecF * 1.2).toFixed(1)}"/>
+        <!-- Sculpted Manga Pectorals (scales with ATK / Pecs) -->
+        <path d="M100,76 L${100 - chestHalf * 0.88},79 Q${100 - chestHalf * 0.85},98 ${100 - 2},96 Z" fill="#9c6142" opacity="${pecShade}" stroke="#09090b" stroke-width="${(1.6 + pecF * 1.2).toFixed(1)}" stroke-linejoin="round"/>
+        <path d="M100,76 L${100 + chestHalf * 0.88},79 Q${100 + chestHalf * 0.85},98 ${100 + 2},96 Z" fill="#9c6142" opacity="${pecShade}" stroke="#09090b" stroke-width="${(1.6 + pecF * 1.2).toFixed(1)}" stroke-linejoin="round"/>
+        <line x1="100" y1="76" x2="100" y2="96" stroke="#09090b" stroke-width="2"/>
 
-        <!-- Spartan Crimson War Tattoo (Kratos style, level >= 8) -->
+        <!-- Kratos Crimson War Paint Tattoo -->
         ${hasTattoo ? `
-          <path d="M${90 - shoulderHalf * 0.85},66 C${90 - chestHalf * 0.4},74 ${90 - chestHalf * 0.2},92 ${90 - waistHalf * 0.55},126" stroke="#dc2626" stroke-width="${(4.5 + pecF * 2.5).toFixed(1)}" fill="none" stroke-linecap="round" opacity="0.88"/>
+          <path d="M${100 - shoulderHalf * 0.86},70 C${100 - chestHalf * 0.45},80 ${100 - chestHalf * 0.2},98 ${100 - waistHalf * 0.52},136" stroke="#dc2626" stroke-width="${(5 + pecF * 3).toFixed(1)}" fill="none" stroke-linecap="round" opacity="0.92"/>
         ` : ''}
 
-        <!-- 6-Pack Abs (scales with CORE / Abdos) -->
-        <g opacity="${absOpacity}" stroke="#6b3e26" stroke-width="1.2" fill="#9c6244">
-          <rect x="81" y="95" width="7.5" height="7.5" rx="2.5"/>
-          <rect x="91.5" y="95" width="7.5" height="7.5" rx="2.5"/>
-          <rect x="81" y="105" width="7.5" height="7.5" rx="2.5"/>
-          <rect x="91.5" y="105" width="7.5" height="7.5" rx="2.5"/>
-          <rect x="82" y="115" width="6.5" height="7" rx="2.5"/>
-          <rect x="91.5" y="115" width="6.5" height="7" rx="2.5"/>
+        <!-- Seinen 6-Pack Abs (scales with CORE / Abdos) -->
+        <g opacity="${absShade}" stroke="#09090b" stroke-width="1.6" fill="#8f5639">
+          <rect x="90" y="101" width="8.5" height="8" rx="2"/>
+          <rect x="101.5" y="101" width="8.5" height="8" rx="2"/>
+          <rect x="90" y="112" width="8.5" height="8" rx="2"/>
+          <rect x="101.5" y="112" width="8.5" height="8" rx="2"/>
+          <rect x="91" y="123" width="7.5" height="7.5" rx="2"/>
+          <rect x="101.5" y="123" width="7.5" height="7.5" rx="2"/>
         </g>
 
-        <!-- War Belt & Forge Buckle -->
-        <rect x="${90 - waistHalf - 1}" y="126" width="${(waistHalf + 1) * 2}" height="14" rx="3" fill="#292524" stroke="#78350f" stroke-width="1.4"/>
-        <rect x="83" y="127" width="14" height="12" rx="2" fill="${tier.color}" stroke="#0f172a" stroke-width="1.2"/>
+        <!-- Outlaw War Belt & Buckle -->
+        <rect x="${100 - waistHalf - 2}" y="135" width="${(waistHalf + 2) * 2}" height="15" rx="3" fill="#27272a" stroke="#09090b" stroke-width="2.2"/>
+        <rect x="92" y="136" width="16" height="13" rx="2" fill="${tier.color}" stroke="#09090b" stroke-width="1.8"/>
 
-        <!-- Spartan Shoulder Pauldron (level >= 35) -->
+        <!-- Spartan Shoulder Pauldron (level >= 32) -->
         ${hasPauldron ? `
-          <path d="M${90 + shoulderHalf - 11},58 Q${90 + shoulderHalf + 12},60 ${90 + shoulderHalf + 12},78 L${90 + shoulderHalf - 8},76 Z" fill="url(#armor_${uidSvg})" stroke="${tier.color}" stroke-width="1.5"/>
+          <path d="M${100 + shoulderHalf - 12},60 Q${100 + shoulderHalf + 15},62 ${100 + shoulderHalf + 14},83 L${100 + shoulderHalf - 9},80 Z" fill="url(#steel_${u})" stroke="#09090b" stroke-width="2.3"/>
+          <path d="M${100 + shoulderHalf - 8},67 L${100 + shoulderHalf + 9},71" stroke="${tier.color}" stroke-width="2.2"/>
         ` : ''}
 
-        <!-- Head, Beard & Scar (Kratos × Arthur Morgan) -->
-        <rect x="83" y="42" width="14" height="12" rx="4" fill="url(#skin_${uidSvg})"/>
-        <ellipse cx="90" cy="33" rx="14.5" ry="17" fill="url(#skin_${uidSvg})" stroke="#5c3824" stroke-width="1.3"/>
-        <!-- Determined brows & eyes -->
-        <line x1="81" y1="29" x2="87" y2="30.5" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
-        <line x1="99" y1="29" x2="93" y2="30.5" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
-        <circle cx="84.5" cy="32.5" r="1.4" fill="${hasGodAura ? '#facc15' : '#0f172a'}"/>
-        <circle cx="95.5" cy="32.5" r="1.4" fill="${hasGodAura ? '#facc15' : '#0f172a'}"/>
-        <!-- Vertical eye scar -->
-        <line x1="95.5" y1="24" x2="95.5" y2="37" stroke="#dc2626" stroke-width="1.6" stroke-linecap="round" opacity="0.85"/>
-        <!-- Full Warrior Beard -->
-        <path d="M76,34 Q78,51 90,53 Q102,51 104,34 Q99,40 90,41 Q81,40 76,34 Z" fill="#27272a" stroke="#09090b" stroke-width="1"/>
-        <!-- Hair / Outlaw crest -->
-        <path d="M76,26 Q80,14 90,15 Q100,14 104,26 Q98,21 90,21 Q82,21 76,26 Z" fill="#27272a"/>
+        <!-- Seinen Manga Head: Fierce Kratos × Arthur Morgan -->
+        <rect x="92" y="45" width="16" height="14" rx="4" fill="url(#skin_${u})" stroke="#09090b" stroke-width="2"/>
+        <path d="M84,28 L90,17 L110,17 L116,28 L115,44 L100,56 L85,44 Z" fill="url(#skin_${u})" stroke="#09090b" stroke-width="2.4" stroke-linejoin="round"/>
+        <!-- Sharp Seinen Hair -->
+        <path d="M83,29 L86,14 L96,17 L102,12 L110,16 L117,29 Q108,21 100,22 Q92,21 83,29 Z" fill="#18181b" stroke="#09090b" stroke-width="1.8"/>
+        <!-- Intense Manga Brows & Eyes -->
+        <path d="M88,31 L97,34" stroke="#09090b" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="M112,31 L103,34" stroke="#09090b" stroke-width="2.8" stroke-linecap="round"/>
+        <polygon points="89,35 96,36 92,38" fill="${hasGodAura ? '#facc15' : '#f8fafc'}" stroke="#09090b" stroke-width="1"/>
+        <polygon points="111,35 104,36 108,38" fill="${hasGodAura ? '#facc15' : '#f8fafc'}" stroke="#09090b" stroke-width="1"/>
+        <!-- Crimson Kratos Eye Scar -->
+        <path d="M107,23 L106,42" stroke="#dc2626" stroke-width="2.2" stroke-linecap="round"/>
+        <!-- Thick Sculpted Beard (Kratos × Arthur) -->
+        <path d="M84,38 L88,54 L100,60 L112,54 L116,38 Q109,45 100,45 Q91,45 84,38 Z" fill="#18181b" stroke="#09090b" stroke-width="1.8" stroke-linejoin="round"/>
       </svg>
     `;
+  }
+
+  function openRenameWarriorModal() {
+    const cur = (state.rpg?.companionNickname || '').trim();
+    openModal('✏️ Nommer ton Guerrier', `
+      <form id="rename-warrior-form" class="stack-3">
+        <div class="text-xs muted">Donne un nom de légende à ton Guerrier (il apparaîtra sur ton QG, tes victoires et ton Carnet de Fer).</div>
+        <input name="warriorName" type="text" maxlength="24" required value="${esc(cur)}" placeholder="Ex : Ben, Kratos, Arthur, Ragnar..." class="input-field" />
+        <div class="flex justify-end gap-2">
+          <button type="button" data-action="close-modal" class="btn-secondary px-3 py-2 text-xs">Annuler</button>
+          <button type="submit" class="btn-primary px-4 py-2 text-xs">Graver le nom ⚔️</button>
+        </div>
+      </form>
+    `);
+  }
+
+  function openPackModal() {
+    const pack = getPackCompanionsInfo();
+    const st = pack.stanley, lp = pack.loup;
+    openModal('🐺🐎 LA MEUTE DE LA FORGE — STANLEY & LOUP', `
+      <div class="stack-3">
+        <div class="journal-box text-xs">
+          « Un guerrier peut tomber seul dans le froid. Mais avec un malinois qui garde ses arrières et un étalon noir qui fend l’orage, aucun colosse ne tient debout. »
+        </div>
+
+        <!-- STANLEY -->
+        <div class="surface-subtle p-3 stack-2" style="border-color:rgba(249,115,22,0.5);">
+          <div class="flex items-center gap-3">
+            ${renderStanleySVG(st.level, 82)}
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <strong class="text-sm">🐺 STANLEY</strong>
+                <span class="badge badge-primary">Niv. ${st.level}/50</span>
+              </div>
+              <div class="text-xs font-semibold text-primary mt-0-5">${esc(st.rank.title)} · Malinois de Guerre</div>
+              <div class="text-xs muted mt-1">${esc(st.rank.lore)}</div>
+            </div>
+          </div>
+          <div class="bar-track bar-track-sm"><div class="bar-fill" style="width:${st.pct}%;background:#f97316;"></div></div>
+          <div class="flex flex-wrap gap-1-5 text-xs">
+            <span class="badge badge-success">⚔️ +${st.rank.bossDmgPct}% Dégâts Colosses</span>
+            <span class="badge badge-primary">🔥 +${st.rank.ragePct}% Charge Fureur de Sparte</span>
+          </div>
+          <div class="text-xs muted">Progresse avec tes séries <strong>HARD (Pecs, Dos, Abdos)</strong> et tes <strong>PR Critiques</strong>.</div>
+        </div>
+
+        <!-- LOUP -->
+        <div class="surface-subtle p-3 stack-2" style="border-color:rgba(148,163,184,0.45);">
+          <div class="flex items-center gap-3">
+            ${renderLoupSVG(lp.level, 82)}
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <strong class="text-sm">🐎 LOUP</strong>
+                <span class="badge" style="background:#334155;color:#f8fafc;">Niv. ${lp.level}/50</span>
+              </div>
+              <div class="text-xs font-semibold mt-0-5" style="color:#cbd5e1;">${esc(lp.rank.title)} · Étalon Full Black</div>
+              <div class="text-xs muted mt-1">${esc(lp.rank.lore)}</div>
+            </div>
+          </div>
+          <div class="bar-track bar-track-sm"><div class="bar-fill" style="width:${lp.pct}%;background:#94a3b8;"></div></div>
+          <div class="flex flex-wrap gap-1-5 text-xs">
+            <span class="badge badge-success">✨ +${lp.rank.xpPct}% XP de Guerre</span>
+            <span class="badge">🤠 +${lp.rank.honorBonus} Honneur RDR2</span>
+          </div>
+          <div class="text-xs muted">Progresse avec ta <strong>régularité (séances terminées)</strong> et tes séances <strong>Jambes / Cardio</strong>.</div>
+        </div>
+
+        <button data-action="close-modal" class="btn-secondary w-full py-2 text-xs">Retour au QG</button>
+      </div>
+    `);
   }
 
   function openFtxTableModal() {
@@ -1363,7 +1601,10 @@
     if (!aw) return { pct: 0, ready: false, active: false, secsLeft: 0, megaForge: false };
     let setsDone = 0, prs = 0;
     for (const e of aw.exercises || []) for (const s of e.sets || []) if (s.done) { setsDone++; if (s.isPR) prs++; }
-    const ragePct = Math.min(100, (aw.rageUsedCount ? Math.max(0, (setsDone - aw.rageUsedAtSets) * 18 + prs * 25) : (setsDone * 16 + prs * 30)));
+    const pack = getPackCompanionsInfo();
+    const stanleyRageMult = 1 + (pack.stanley.rank.ragePct || 0) / 100;
+    const rawRage = aw.rageUsedCount ? Math.max(0, (setsDone - aw.rageUsedAtSets) * 18 + prs * 25) : (setsDone * 16 + prs * 30);
+    const ragePct = Math.min(100, Math.round(rawRage * stanleyRageMult));
     const secsLeft = aw.spartanRageUntil ? Math.max(0, Math.ceil((aw.spartanRageUntil - Date.now()) / 1000)) : 0;
     const active = secsLeft > 0;
     const megaForge = prs >= 1 || (aw.durationPreset || '').includes('90');
@@ -1705,18 +1946,9 @@
       else if (ex && rel.type === ex.muscle) mult += rel.mult;
       else if (ex && rel.type === 'core_legs' && (ex.muscle === 'Abdos & Lombaires' || ex.muscle === 'Jambes')) mult += rel.mult;
     }
-    // Active Pokémon passive, Shiny bonus, Type Advantage, Spartan Rage & Mega-Forge
-    const activeId = state.rpg?.activeId || 4;
-    const activePoke = getPoke(activeId);
-    const activeEntry = state.rpg?.roster?.[activeId];
-    if (activePoke) {
-      if (activePoke.rarity === 'legendaire') mult += 0.15;
-      else if (ex && ex.muscle === activePoke.muscle) mult += activePoke.passiveBonus;
-      if (activeEntry?.shiny) mult += 0.10;
-      if (bossTypes && bossTypes.length) {
-        mult *= getBossTypeEffectiveness(activePoke.id, bossTypes);
-      }
-    }
+    // Stanley (Malinois de Guerre) Boss Damage bonus + Spartan Rage & Mega-Forge
+    const pack = getPackCompanionsInfo();
+    mult += (pack.stanley.rank.bossDmgPct || 0) / 100;
     const rage = getSpartanRageInfo();
     if (rage.active) mult *= 2.0;
     if (rage.megaForge) mult += 0.15;
@@ -1797,7 +2029,9 @@
         sessionXP += 60 + sets * 12 + prs * 35;
       }
     }
-    let total = Math.round(sessionXP * xpMult) + camp.bossBonusXP + (state.rpg?.bonusXp || 0);
+    const pack = getPackCompanionsInfo();
+    const loupXpMult = 1 + (pack.loup.rank.xpPct || 0) / 100;
+    let total = Math.round(sessionXP * xpMult * loupXpMult) + camp.bossBonusXP + (state.rpg?.bonusXp || 0);
     for (const g of state.goals || []) if (getGoalCurrentValue(g) >= g.targetValue) total += (Number(g.xpReward) || 200);
     total += (state.progressPhotos || []).length * 30;
     return total;
@@ -1805,11 +2039,13 @@
 
   function getCompanionInfo() {
     const xp = computeTotalXP();
-    const level = Math.min(100, Math.floor(Math.sqrt(xp / 140)) + 1);
-    const currFloor = Math.pow(level - 1, 2) * 140;
-    const nextFloor = Math.pow(level, 2) * 140;
+    // 1-year hardcore level curve (Lv 1 -> 100)
+    const level = Math.min(100, Math.floor(Math.sqrt(xp / 260)) + 1);
+    const currFloor = Math.pow(level - 1, 2) * 260;
+    const nextFloor = Math.pow(level, 2) * 260;
     const pct = level >= 100 ? 100 : Math.min(100, Math.round(((xp - currFloor) / Math.max(1, nextFloor - currFloor)) * 100));
 
+    // 1-year hardcore muscle stats curve (~200 workouts / 1 year to reach 75-90/99)
     const raw = { ATK: 10, DEF: 10, CORE: 10, VIT: 10, TEC: 10 };
     for (const wk of state.workouts) {
       for (const e of wk.exercises || []) {
@@ -1817,14 +2053,14 @@
         if (!ex) continue;
         const statKey = (MUSCLE_TIERS[ex.muscle] && MUSCLE_TIERS[ex.muscle].stat) || 'TEC';
         const done = (e.sets || []).filter(s => s.done !== false);
-        raw[statKey] += done.length * 1.45 + done.filter(s => s.isPR).length * 4.5;
+        raw[statKey] += done.length * 0.13 + done.filter(s => s.isPR).length * 0.50;
       }
     }
     const stats = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Math.min(99, Math.round(v))]));
-    const powerScore = Math.round(level * 18 + (stats.ATK + stats.DEF + stats.CORE + stats.VIT + stats.TEC) * 4.2);
+    const powerScore = Math.round(level * 22 + (stats.ATK + stats.DEF + stats.CORE + stats.VIT + stats.TEC) * 5.0);
     const tier = getWarriorTier(level);
     const nextTier = WARRIOR_TIERS.find(t => t.minLvl > level) || null;
-    const displayName = (state.rpg?.companionNickname || '').trim() || tier.title;
+    const displayName = (state.rpg?.companionNickname || '').trim() || 'L’Étranger';
 
     return {
       displayName,
@@ -1843,7 +2079,7 @@
     const sorted = [...(state.workouts || [])].sort((a, b) => new Date(a.date) - new Date(b.date));
     const raw = { ATK: 10, DEF: 10, CORE: 10, VIT: 10, TEC: 10 };
     let cumXP = 0;
-    const points = [{ label: 'Départ', power: 228, ATK: 10, DEF: 10, CORE: 10, VIT: 10, TEC: 10, level: 1 }];
+    const points = [{ label: 'Départ', power: 272, ATK: 10, DEF: 10, CORE: 10, VIT: 10, TEC: 10, level: 1 }];
     for (const wk of sorted) {
       let sets = 0, prs = 0;
       for (const e of wk.exercises || []) {
@@ -1853,12 +2089,12 @@
         const done = (e.sets || []).filter(s => s.done !== false);
         sets += done.length;
         prs += done.filter(s => s.isPR).length;
-        raw[statKey] += done.length * 1.45 + done.filter(s => s.isPR).length * 4.5;
+        raw[statKey] += done.length * 0.13 + done.filter(s => s.isPR).length * 0.50;
       }
       cumXP += 60 + sets * 12 + prs * 35;
-      const lvl = Math.min(100, Math.floor(Math.sqrt(cumXP / 140)) + 1);
+      const lvl = Math.min(100, Math.floor(Math.sqrt(cumXP / 260)) + 1);
       const s = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Math.min(99, Math.round(v))]));
-      const power = Math.round(lvl * 18 + (s.ATK + s.DEF + s.CORE + s.VIT + s.TEC) * 4.2);
+      const power = Math.round(lvl * 22 + (s.ATK + s.DEF + s.CORE + s.VIT + s.TEC) * 5.0);
       points.push({ label: fmtDateShort(wk.date), power, ...s, level: lvl });
     }
     return points;
@@ -2571,7 +2807,7 @@
       <header class="mb-4">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div class="flex items-center gap-2-5 min-w-0">
-            <img src="./icon-192.png" alt="FORGE QUEST" class="app-logo season-frame" style="--season-color:${seasonBorder};" />
+            <img src="./icon-192.png?v=12" alt="FORGE QUEST" class="app-logo season-frame" style="--season-color:${seasonBorder};" />
             <div class="min-w-0">
               <div class="flex items-center gap-1-5 flex-wrap">
                 <h1 class="text-lg font-bold" style="margin:0;letter-spacing:-0.01em;">FORGE QUEST</h1>
@@ -2639,25 +2875,36 @@
     const disc = computeDisciplineInfo();
     const bounties = getWeeklyBounties();
     const pendingBounties = bounties.filter(b => b.done && !b.claimed).length;
+    const pack = getPackCompanionsInfo();
+    const quote = getActiveQuote();
 
     return `
       <div class="stack-4">
+        <!-- RÉPLIQUE ÉPIQUE KRATOS × ARTHUR MORGAN -->
+        <div class="surface-subtle px-3 py-2 flex items-center justify-between gap-2 text-xs" style="border-left:3px solid var(--primary);">
+          <div class="min-w-0">
+            <span class="font-bold text-primary">${esc(quote.speaker)} :</span>
+            <span class="italic">${esc(quote.text)}</span>
+          </div>
+          <button data-action="next-quote" class="btn-secondary px-2 py-1 text-xs shrink-0" title="Autre réplique">↻</button>
+        </div>
+
         ${disc.streakInDanger ? `
           <div class="streak-danger-banner flex flex-wrap items-center justify-between gap-2">
             <div class="text-xs">
               <strong class="text-error">🔥 FLAMME EN DANGER (${Math.round(disc.hoursSinceLast)}h sans séance) :</strong>
-              « Lève-toi, partenaire. Même 30 minutes suffisent pour garder ton serment intact. »
+              « Stanley attend devant la porte et Loup piaffe d’impatience. Même 30 min suffisent, partenaire. »
             </div>
             <button data-action="start-template-dur" data-id="${todayRec.tpl?.id || 'tpl_pecs_abdos_a'}" data-dur="short" class="btn-primary px-3 py-1-5 text-xs shrink-0">⚔️ Express 30 min</button>
           </div>
         ` : ''}
 
         <section class="grid grid-hero gap-4">
-          <!-- TON GUERRIER KRATOS × ARTHUR MORGAN — PREND DU MUSCLE EN DIRECT -->
+          <!-- TON GUERRIER MANGA-SEINEN (KRATOS × ARTHUR) + STANLEY & LOUP -->
           <div class="surface-card p-4 flex flex-col justify-between gap-3">
             <div class="flex flex-col sm-row-start gap-3 items-center">
               <div class="companion-pedestal shrink-0" style="padding:8px 6px;">
-                ${renderWarriorSVG(comp.stats, comp.level, 134)}
+                ${renderWarriorSVG(comp.stats, comp.level, 144)}
                 <span class="badge mt-1" style="background:${comp.tier.color};color:#0b0e13;font-weight:700;">${esc(comp.tier.title)}</span>
               </div>
 
@@ -2665,22 +2912,23 @@
                 <div>
                   <div class="flex items-center gap-2 flex-wrap">
                     <h2 class="text-base font-bold" style="margin:0;">⚔️ ${esc(comp.displayName)}</h2>
+                    <button data-action="open-rename-warrior" class="text-link text-xs" title="Renommer mon guerrier">✏️ Renommer</button>
                     <span class="badge badge-primary">Niv. ${comp.level}</span>
                     <span class="badge badge-success tabular-nums">⚡ ${fmtNum(comp.powerScore)} PC</span>
                   </div>
                   <div class="text-xs italic muted mt-1">${esc(comp.tier.quote)}</div>
                 </div>
 
-                <!-- Barre XP Niveau 1 -> 100 -->
+                <!-- Barre XP Niveau 1 -> 100 (Courbe 1 AN) -->
                 <div>
                   <div class="flex justify-between text-xs mb-1 tabular-nums">
                     <span class="font-semibold">EXP de Guerre : ${fmtNum(comp.xp)}</span>
-                    <span class="muted">${comp.nextTier ? `Prochain palier : ${esc(comp.nextTier.title)} (Niv. ${comp.nextTier.minLvl})` : 'Rang Suprême 👑'}</span>
+                    <span class="muted">${comp.nextTier ? `Prochain : ${esc(comp.nextTier.title)} (N.${comp.nextTier.minLvl})` : 'Rang Suprême 👑'}</span>
                   </div>
                   <div class="bar-track bar-track-bg"><div class="bar-fill" style="width:${comp.pct}%;background:${comp.tier.color};"></div></div>
                 </div>
 
-                <!-- Tes 5 Stats Muscu qui sculptent ton perso -->
+                <!-- Tes 5 Stats Muscu (calibrées 1 AN pour forger un vrai bonhomme) -->
                 <div class="grid grid-2 gap-1-5">
                   ${statDefs.map(sb => {
                     const pct = Math.min(100, Math.round((sb.val / 99) * 100));
@@ -2698,8 +2946,26 @@
               </div>
             </div>
 
+            <!-- LA MEUTE : STANLEY (MALINOIS) & LOUP (ÉTALON FULL BLACK) -->
+            <button data-action="open-pack" class="surface-subtle p-2-5 w-full text-left flex flex-wrap items-center justify-between gap-2" style="cursor:pointer;border-color:rgba(249,115,22,0.38);">
+              <div class="flex items-center gap-2-5 min-w-0">
+                ${renderStanleySVG(pack.stanley.level, 46)}
+                <div class="min-w-0">
+                  <div class="text-xs font-bold">🐺 Stanley <span class="muted font-normal">N.${pack.stanley.level}</span></div>
+                  <div class="text-xs text-primary" style="font-size:10.5px;">+${pack.stanley.rank.bossDmgPct}% Dégâts · +${pack.stanley.rank.ragePct}% Fureur</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2-5 min-w-0">
+                ${renderLoupSVG(pack.loup.level, 46)}
+                <div class="min-w-0">
+                  <div class="text-xs font-bold">🐎 Loup <span class="muted font-normal">N.${pack.loup.level}</span></div>
+                  <div class="text-xs text-success" style="font-size:10.5px;">+${pack.loup.rank.xpPct}% XP · +${pack.loup.rank.honorBonus} Honneur</div>
+                </div>
+              </div>
+            </button>
+
             <div class="divider-t pt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span class="muted">Chaque série sculpte ton perso (Pecs, Dos, Abdos, Jambes, Bras).</span>
+              <span class="muted">Progression réaliste sur 1 an : chaque série forge ton corps.</span>
               <button data-action="switch-tab" data-tab="progress" class="text-link text-xs">📈 Courbes de stats →</button>
             </div>
           </div>
@@ -4929,6 +5195,9 @@
     else if (a === 'set-duration-mode') { state.settings.preferredDuration = t.dataset.dur; persist(); render(); showToast(`Durée : ${getDurationMode(t.dataset.dur).label}`, 'info'); }
     else if (a === 'close-modal') closeModal();
     else if (a === 'open-settings') openSettingsModal();
+    else if (a === 'open-rename-warrior') openRenameWarriorModal();
+    else if (a === 'open-pack') openPackModal();
+    else if (a === 'next-quote') { ui.quoteIdx = ((typeof ui.quoteIdx === 'number' ? ui.quoteIdx : 0) + 1) % WARRIOR_QUOTES.length; render(); }
     else if (a === 'open-ftx-table') openFtxTableModal();
     else if (a === 'set-load-mode') {
       const entry = state.activeWorkout?.exercises[Number(t.dataset.exIdx)];
@@ -5227,6 +5496,13 @@
       state.rpg.reminderDays = String(fd.get('reminderDays') || 'daily');
       persist();
       downloadCalendarICS(state.rpg.reminderTime, state.rpg.reminderDays);
+    } else if (form.id === 'rename-warrior-form') {
+      const nm = String(fd.get('warriorName') || '').trim().slice(0, 24);
+      if (nm) {
+        state.rpg.companionNickname = nm;
+        persist(); closeModal(); render(); playSound('crit');
+        showToast(`⚔️ Ton Guerrier s’appelle désormais ${nm} !`, 'success');
+      }
     } else if (form.id === 'settings-form') {
       state.settings.heightCm = Math.max(130, Math.min(230, Math.round(Number(fd.get('heightCm')) || 177)));
       state.settings.baseWeightKg = Math.max(40, Math.min(180, Math.round((Number(fd.get('baseWeightKg')) || 80) * 10) / 10));
