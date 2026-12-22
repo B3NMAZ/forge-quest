@@ -254,7 +254,8 @@
       passiveText: rarity === 'legendaire'
         ? '+15 % Dégâts Boss & +15 % XP'
         : `+${Math.round(passiveBonus * 100)} % dégâts ${t0.muscle}`,
-      artUrl: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`
+      artUrl: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`,
+      shinyArtUrl: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/${id}.png`
     };
   });
 

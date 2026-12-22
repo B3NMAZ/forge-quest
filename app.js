@@ -909,21 +909,23 @@
   const DEX = window.FORGE_POKEDEX || { POKEDEX: [], POKEDEX_MAP: {}, TYPE_META: {}, getTypeEffectiveness: () => 1 };
   const getPoke = (id) => DEX.POKEDEX_MAP[Number(id)] || DEX.POKEDEX_MAP[4] || { id: 4, numStr: '0004', name: 'Salamèche', types: ['Feu'], color: '#f97316', accent: '#facc15', icon: '🔥', muscle: 'Pectoraux', evoTo: 5, evoLvl: 6, rarity: 'starter', rarityLabel: 'Starter', rarityCls: 'rarity-starter', catchRate: 0.55, passiveBonus: 0.08, passiveText: '+8 % dégâts Pectoraux', artUrl: '' };
 
-  function renderPokemonArt(pokeId, sizePx = 104, extraClass = '') {
+  function renderPokemonArt(pokeId, sizePx = 104, extraClass = '', forceShiny = null) {
     const p = getPoke(pokeId);
+    const isShiny = forceShiny !== null ? !!forceShiny : !!(state?.rpg?.roster?.[Number(pokeId)]?.shiny);
+    const srcUrl = (isShiny && p.shinyArtUrl) ? p.shinyArtUrl : p.artUrl;
+    const shinyCls = isShiny ? 'shiny-aura' : '';
     if (Number(pokeId) === 150) {
-      // Mewtwo: official artwork with fallback to our custom badass Mewtwo SVG!
       return `
-        <div class="poke-art-wrap ${extraClass} shrink-0" style="width:${sizePx}px;height:${sizePx}px;--poke-glow:${p.color};">
-          <img src="${p.artUrl}" alt="${esc(p.name)}" width="${sizePx}" height="${sizePx}" loading="lazy" class="poke-art-img creature-float"
+        <div class="poke-art-wrap ${shinyCls} ${extraClass} shrink-0" style="width:${sizePx}px;height:${sizePx}px;--poke-glow:${p.color};">
+          <img src="${srcUrl}" alt="${esc(p.name)}" width="${sizePx}" height="${sizePx}" loading="lazy" class="poke-art-img creature-float"
             onerror="this.style.display='none';this.nextElementSibling.style.display='block';" />
           <div style="display:none;">${renderCompanionSVG('mewtwo', 3, sizePx)}</div>
         </div>
       `;
     }
     return `
-      <div class="poke-art-wrap ${extraClass} shrink-0" style="width:${sizePx}px;height:${sizePx}px;--poke-glow:${p.color};">
-        <img src="${p.artUrl}" alt="${esc(p.name)}" width="${sizePx}" height="${sizePx}" loading="lazy" class="poke-art-img creature-float"
+      <div class="poke-art-wrap ${shinyCls} ${extraClass} shrink-0" style="width:${sizePx}px;height:${sizePx}px;--poke-glow:${p.color};">
+        <img src="${srcUrl}" alt="${esc(p.name)}" width="${sizePx}" height="${sizePx}" loading="lazy" class="poke-art-img creature-float"
           onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
         <div class="poke-art-fallback" style="display:none;width:${sizePx}px;height:${sizePx}px;border-color:${p.color};">
           <span style="font-size:${Math.round(sizePx * 0.36)}px;">${p.icon}</span>
@@ -948,13 +950,18 @@
       activeId: 4,
       team: [4, 7, 1],
       roster: {
-        4: { id: 4, xp: 340, caughtAt: isoDaysAgo(14), nickname: '' },
-        7: { id: 7, xp: 180, caughtAt: isoDaysAgo(14), nickname: '' },
-        1: { id: 1, xp: 180, caughtAt: isoDaysAgo(14), nickname: '' }
+        4: { id: 4, xp: 340, caughtAt: isoDaysAgo(14), nickname: '', shiny: false },
+        7: { id: 7, xp: 180, caughtAt: isoDaysAgo(14), nickname: '', shiny: false },
+        1: { id: 1, xp: 180, caughtAt: isoDaysAgo(14), nickname: '', shiny: false }
       },
       captured: ['pyrox', 'ferrox', 'voltax'],
       balls: { forge: 6, hyper: 2, master: 0 },
       raidCharges: 3,
+      claimedBounties: {},
+      seasonBest: {},
+      leagueCleared: [],
+      reminderTime: '18:00',
+      reminderDays: 'daily',
       mewtwo: { hp: 10000, maxHp: 10000, defeatedCount: 0, captured: false, attempts: 0 }
     };
   }
@@ -963,18 +970,17 @@
     if (!st.rpg) st.rpg = createDefaultRpg();
     if (!st.rpg.roster || typeof st.rpg.roster !== 'object') {
       st.rpg.roster = {
-        4: { id: 4, xp: 340, caughtAt: new Date().toISOString(), nickname: '' },
-        7: { id: 7, xp: 180, caughtAt: new Date().toISOString(), nickname: '' },
-        1: { id: 1, xp: 180, caughtAt: new Date().toISOString(), nickname: '' }
+        4: { id: 4, xp: 340, caughtAt: new Date().toISOString(), nickname: '', shiny: false },
+        7: { id: 7, xp: 180, caughtAt: new Date().toISOString(), nickname: '', shiny: false },
+        1: { id: 1, xp: 180, caughtAt: new Date().toISOString(), nickname: '', shiny: false }
       };
     }
-    // Migrate v4 Mewtwo capture if present
     if (Array.isArray(st.rpg.captured) && st.rpg.captured.includes('mewtwo') && !st.rpg.roster[150]) {
-      st.rpg.roster[150] = { id: 150, xp: 1200, caughtAt: new Date().toISOString(), nickname: '' };
+      st.rpg.roster[150] = { id: 150, xp: 1200, caughtAt: new Date().toISOString(), nickname: '', shiny: false };
     }
     for (const sid of [4, 7, 1]) {
       if (!st.rpg.roster[sid] && !Object.keys(st.rpg.roster).some(k => Number(k) === sid + 1 || Number(k) === sid + 2)) {
-        st.rpg.roster[sid] = { id: sid, xp: sid === 4 ? 340 : 180, caughtAt: new Date().toISOString(), nickname: '' };
+        st.rpg.roster[sid] = { id: sid, xp: sid === 4 ? 340 : 180, caughtAt: new Date().toISOString(), nickname: '', shiny: false };
       }
     }
     const ownedIds = Object.keys(st.rpg.roster).map(Number).filter(n => DEX.POKEDEX_MAP[n]);
@@ -991,8 +997,212 @@
     if (typeof st.rpg.balls.hyper !== 'number') st.rpg.balls.hyper = 2;
     if (typeof st.rpg.balls.master !== 'number') st.rpg.balls.master = 0;
     if (typeof st.rpg.raidCharges !== 'number') st.rpg.raidCharges = 3;
+    if (!st.rpg.claimedBounties || typeof st.rpg.claimedBounties !== 'object') st.rpg.claimedBounties = {};
+    if (!st.rpg.seasonBest || typeof st.rpg.seasonBest !== 'object') st.rpg.seasonBest = {};
+    if (!Array.isArray(st.rpg.leagueCleared)) st.rpg.leagueCleared = [];
+    if (!st.rpg.reminderTime) st.rpg.reminderTime = '18:00';
+    if (!st.rpg.reminderDays) st.rpg.reminderDays = 'daily';
     if (!st.rpg.mewtwo) st.rpg.mewtwo = { hp: 10000, maxHp: 10000, defeatedCount: 0, captured: false, attempts: 0 };
     if (st.rpg.roster[150]) st.rpg.mewtwo.captured = true;
+  }
+
+  // ============================================================
+  // v6 ENGINE: DISCIPLINE STREAK, HONOR (RDR2), SPARTAN RAGE (GoW),
+  // WEEKLY WANTED BOUNTIES, SHINY RATE, LEAGUE & .ICS REMINDERS
+  // ============================================================
+  function getCurrentWeekKey() {
+    const d = new Date();
+    const first = new Date(d.getFullYear(), 0, 1);
+    const wk = Math.ceil((((d - first) / 86400000) + first.getDay() + 1) / 7);
+    return `${d.getFullYear()}-W${String(wk).padStart(2, '0')}`;
+  }
+
+  function getCurrentMonthKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }
+
+  function computeDisciplineInfo() {
+    const wks = [...(state.workouts || [])].sort((a, b) => new Date(b.date) - new Date(a.date));
+    const lastWk = wks[0] || null;
+    const hoursSinceLast = lastWk ? (Date.now() - new Date(lastWk.date).getTime()) / 3600000 : 999;
+
+    // Count active streak days with 1 rest-day grace shield
+    const daySet = new Set(wks.map(w => dateKey(w.date)));
+    let streak = 0;
+    let graceUsed = false;
+    const today = new Date();
+    for (let i = 0; i < 90; i++) {
+      const d = new Date(today.getTime() - i * 86400000);
+      const k = dateKey(d.toISOString());
+      if (daySet.has(k)) {
+        streak++;
+      } else if (i === 0) {
+        continue; // Today not yet trained, don't break streak yet
+      } else if (!graceUsed) {
+        graceUsed = true; // 1 Bouclier de Repos actif !
+      } else {
+        break;
+      }
+    }
+
+    const wks14d = wks.filter(w => (Date.now() - new Date(w.date).getTime()) <= 14 * 86400000);
+    let prs14d = 0;
+    for (const w of wks14d) for (const e of w.exercises || []) for (const s of e.sets || []) if (s.isPR) prs14d++;
+    const bountiesClaimed = Object.keys(state.rpg?.claimedBounties || {}).length;
+    const honor = Math.min(100, Math.max(15, 25 + wks14d.length * 7 + prs14d * 4 + bountiesClaimed * 5 + Math.min(20, streak * 2)));
+    const honorTitle = honor >= 90 ? 'Légende de la Forge' : honor >= 70 ? 'Justicier du Fer' : honor >= 45 ? 'Hors-la-Loi Discipliné' : 'Errant des Cendres';
+
+    const shinyRate = Math.min(0.18, 0.05 + (streak >= 14 ? 0.06 : streak >= 7 ? 0.04 : streak >= 3 ? 0.02 : 0) + (honor >= 80 ? 0.03 : 0));
+    const xpStreakBonus = streak >= 30 ? 0.20 : streak >= 14 ? 0.15 : streak >= 7 ? 0.10 : streak >= 3 ? 0.05 : 0;
+    const streakInDanger = wks.length > 0 && hoursSinceLast >= 28 && hoursSinceLast < 72;
+
+    return { streak, graceShieldReady: !graceUsed, hoursSinceLast, streakInDanger, honor, honorTitle, shinyRate, xpStreakBonus };
+  }
+
+  function getWeeklyBounties() {
+    const wkKey = getCurrentWeekKey();
+    const since = Date.now() - 7 * 86400000;
+    const recent = (state.workouts || []).filter(w => new Date(w.date).getTime() >= since);
+    const mSets = getMuscleSetsLast7Days();
+    const pecsDosSets = (mSets['Pectoraux'] || 0) + (mSets['Dos'] || 0);
+    let prs = 0;
+    for (const w of recent) for (const e of w.exercises || []) for (const s of e.sets || []) if (s.isPR) prs++;
+
+    const list = [
+      {
+        id: `${wkKey}_b1`, title: 'WANTED : Le Forgeron du Torse',
+        desc: 'Valider 15 séries Pecs ou Dos cette semaine',
+        current: pecsDosSets, target: 15, unit: 'séries',
+        rewardText: '+2 HyperBalls · +1⚡ Raid',
+        reward: { hyper: 2, raid: 1 }
+      },
+      {
+        id: `${wkKey}_b2`, title: 'WANTED : Chasseur de Records',
+        desc: 'Décrocher 2 PR Critiques cette semaine',
+        current: prs, target: 2, unit: 'PR',
+        rewardText: '+1 HyperBall · +2 ForgeBalls',
+        reward: { hyper: 1, forge: 2 }
+      },
+      {
+        id: `${wkKey}_b3`, title: 'WANTED : Sans Excuse',
+        desc: 'Terminer 4 séances cette semaine (même express 30 min)',
+        current: recent.length, target: 4, unit: 'séances',
+        rewardText: '+3 ForgeBalls · +2⚡ Raid',
+        reward: { forge: 3, raid: 2 }
+      }
+    ];
+    return list.map(b => ({
+      ...b,
+      pct: Math.min(100, Math.round((b.current / b.target) * 100)),
+      done: b.current >= b.target,
+      claimed: !!(state.rpg?.claimedBounties?.[b.id])
+    }));
+  }
+
+  function claimWeeklyBounty(bountyId) {
+    const b = getWeeklyBounties().find(x => x.id === bountyId);
+    if (!b || !b.done || b.claimed) return;
+    state.rpg.claimedBounties[b.id] = new Date().toISOString();
+    if (b.reward.forge) state.rpg.balls.forge += b.reward.forge;
+    if (b.reward.hyper) state.rpg.balls.hyper += b.reward.hyper;
+    if (b.reward.master) state.rpg.balls.master += b.reward.master;
+    if (b.reward.raid) state.rpg.raidCharges = Math.min(9, (state.rpg.raidCharges || 0) + b.reward.raid);
+    persist();
+    playSound('crit');
+    showToast(`🤠 Prime encaissée ! ${b.rewardText}`, 'success');
+    render();
+  }
+
+  function getSpartanRageInfo() {
+    const aw = state.activeWorkout;
+    if (!aw) return { pct: 0, ready: false, active: false, secsLeft: 0, megaForge: false };
+    let setsDone = 0, prs = 0;
+    for (const e of aw.exercises || []) for (const s of e.sets || []) if (s.done) { setsDone++; if (s.isPR) prs++; }
+    const ragePct = Math.min(100, (aw.rageUsedCount ? Math.max(0, (setsDone - aw.rageUsedAtSets) * 18 + prs * 25) : (setsDone * 16 + prs * 30)));
+    const secsLeft = aw.spartanRageUntil ? Math.max(0, Math.ceil((aw.spartanRageUntil - Date.now()) / 1000)) : 0;
+    const active = secsLeft > 0;
+    const megaForge = prs >= 1 || (aw.durationPreset || '').includes('90');
+    return { pct: ragePct, ready: ragePct >= 100 && !active, active, secsLeft, megaForge };
+  }
+
+  function activateSpartanRage() {
+    const aw = state.activeWorkout;
+    if (!aw) return;
+    let setsDone = 0;
+    for (const e of aw.exercises || []) for (const s of e.sets || []) if (s.done) setsDone++;
+    aw.spartanRageUntil = Date.now() + 180000; // 3 minutes
+    aw.rageUsedCount = (aw.rageUsedCount || 0) + 1;
+    aw.rageUsedAtSets = setsDone;
+    persist();
+    playSound('crit');
+    spawnDamagePop('🔥 FUREUR DE SPARTE ×2 !', true);
+    showToast('🔥 FUREUR DE SPARTE ACTIVÉE ! Dégâts ×2 pendant 3 min !', 'success');
+    render();
+  }
+
+  const LEAGUE_MASTERS = [
+    { id: 'lg_1', name: 'KAELEN, Lame du Givre', title: 'Conseil des 4 · #1', types: ['Glace', 'Eau'], icon: '❄️', hp: 18000, quote: '« Le froid tue ceux qui hésitent. Montre-moi la chaleur de tes barres. »' },
+    { id: 'lg_2', name: 'BRAKUS, Marteau d’Orage', title: 'Conseil des 4 · #2', types: ['Électrik', 'Combat'], icon: '⚡', hp: 22000, quote: '« Tes 8 Badges ne m’impressionnent pas. Encaisse la foudre ! »' },
+    { id: 'lg_3', name: 'NYX, Faucheuse d’Ombres', title: 'Conseil des 4 · #3', types: ['Spectre', 'Psy'], icon: '💀', hp: 26000, quote: '« Tout athlète finit par douter. Pas ce soir ? Prouve-le. »' },
+    { id: 'lg_4', name: 'DRACONIS, L’Ancien', title: 'Conseil des 4 · #4', types: ['Dragon', 'Feu'], icon: '🐉', hp: 32000, quote: '« Seuls les dragons naturels survivent au sommet. »' },
+    { id: 'lg_5', name: 'TON OMBRE NATTY', title: 'MAÎTRE DE LA LIGUE', types: ['Acier', 'Psy'], icon: '👑', hp: 40000, quote: '« Je suis chaque séance que tu as faite… et chaque record que tu dois encore briser. »' }
+  ];
+
+  function downloadCalendarICS(timeStr = '18:00', freq = 'daily') {
+    const [hh, mm] = (timeStr || '18:00').split(':').map(n => String(Number(n) || 0).padStart(2, '0'));
+    const now = new Date();
+    const y = now.getFullYear(), m = String(now.getMonth() + 1).padStart(2, '0'), d = String(now.getDate()).padStart(2, '0');
+    const rrule = freq === 'weekdays' ? 'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR' : freq === '6days' ? 'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR,SA' : 'RRULE:FREQ=DAILY';
+    const ics = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//FORGE QUEST//Rappel Entrainement//FR',
+      'BEGIN:VEVENT',
+      `UID:forge-quest-reminder-${Date.now()}@forgequest`,
+      `DTSTAMP:${y}${m}${d}T${hh}${mm}00Z`,
+      `DTSTART:${y}${m}${d}T${hh}${mm}00`,
+      `DTEND:${y}${m}${d}T${String((Number(hh) + 1) % 24).padStart(2, '0')}${mm}00`,
+      rrule,
+      'SUMMARY:⚔️ FORGE QUEST — Lève-toi et charge la barre !',
+      'DESCRIPTION:« Les dieux ne donnent rien à ceux qui supplient. » Ton Pokémon et le Colosse t’attendent sur https://b3nmaz.github.io/forge-quest/',
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      'DESCRIPTION:⚔️ FORGE QUEST — C’est l’heure de frapper le Boss !',
+      'TRIGGER:-PT0M',
+      'END:VALARM',
+      'END:VEVENT',
+      'END:VCALENDAR'
+    ].join('\r\n');
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'forge-quest-rappel.ics';
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('📅 Fichier rappel .ics téléchargé ! Ouvre-le pour l’ajouter à ton calendrier.', 'success');
+  }
+
+  async function requestLocalNotifPermission() {
+    if (typeof Notification === 'undefined') {
+      showToast('Utilise le rappel Calendrier .ics juste au-dessus pour iOS/Android !', 'info');
+      return;
+    }
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm === 'granted') {
+        new Notification('⚔️ FORGE QUEST — Serment activé !', {
+          body: '« Ne prie pas pour que la barre soit plus légère. Deviens plus fort. »',
+          icon: './icon-192.png'
+        });
+        showToast('🔔 Notifications activées !', 'success');
+      } else {
+        showToast('Notifications refusées — utilise le rappel Calendrier .ics !', 'warning');
+      }
+    } catch {
+      showToast('Utilise le rappel Calendrier .ics pour des alertes 100 % fiables !', 'info');
+    }
   }
 
   function createInitialState(withDemo = true) {
@@ -1170,15 +1380,21 @@
       else if (ex && rel.type === ex.muscle) mult += rel.mult;
       else if (ex && rel.type === 'core_legs' && (ex.muscle === 'Abdos & Lombaires' || ex.muscle === 'Jambes')) mult += rel.mult;
     }
-    // Active Pokémon passive & Type Advantage against Boss
-    const activePoke = getPoke(state.rpg?.activeId || 4);
+    // Active Pokémon passive, Shiny bonus, Type Advantage, Spartan Rage & Mega-Forge
+    const activeId = state.rpg?.activeId || 4;
+    const activePoke = getPoke(activeId);
+    const activeEntry = state.rpg?.roster?.[activeId];
     if (activePoke) {
       if (activePoke.rarity === 'legendaire') mult += 0.15;
       else if (ex && ex.muscle === activePoke.muscle) mult += activePoke.passiveBonus;
+      if (activeEntry?.shiny) mult += 0.10;
       if (bossTypes && bossTypes.length) {
         mult *= getBossTypeEffectiveness(activePoke.id, bossTypes);
       }
     }
+    const rage = getSpartanRageInfo();
+    if (rage.active) mult *= 2.0;
+    if (rage.megaForge) mult += 0.15;
     dmg = Math.round(dmg * mult);
 
     if (setObj.isPR) {
@@ -1967,7 +2183,16 @@
   function renderHeader() {
     const comp = getCompanionInfo();
     const ranked = getGlobalRankedSummary();
-    const { thisWeekCount, streak, goal } = getWeeklyStreakAndCount();
+    const disc = computeDisciplineInfo();
+    const { thisWeekCount, goal } = getWeeklyStreakAndCount();
+    const mKey = getCurrentMonthKey();
+    if (ranked.globalRank) {
+      const prev = state.rpg.seasonBest[mKey];
+      if (!prev || ranked.globalRank.rankScore > prev.rankScore) {
+        state.rpg.seasonBest[mKey] = { label: ranked.globalRank.fullLabel, color: ranked.globalRank.tier.color, rankScore: ranked.globalRank.rankScore };
+      }
+    }
+    const seasonBorder = state.rpg.seasonBest[mKey]?.color || 'var(--border)';
     const tabs = [
       { id: 'adventure', label: 'Aventure & QG', mob: 'QG', ico: '🛡️' },
       { id: 'workout', label: state.activeWorkout ? 'Combat ●' : 'Séance', mob: state.activeWorkout ? 'Combat' : 'Séance', ico: '⚔️' },
@@ -1981,7 +2206,7 @@
       <header class="mb-4">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div class="flex items-center gap-2-5 min-w-0">
-            <img src="./icon-192.png" alt="FORGE QUEST" class="app-logo" />
+            <img src="./icon-192.png" alt="FORGE QUEST" class="app-logo season-frame" style="--season-color:${seasonBorder};" />
             <div class="min-w-0">
               <div class="flex items-center gap-1-5 flex-wrap">
                 <h1 class="text-lg font-bold" style="margin:0;letter-spacing:-0.01em;">FORGE QUEST</h1>
@@ -1991,16 +2216,17 @@
                   <span style="color:${ranked.globalRank ? ranked.globalRank.tier.color : 'var(--muted-foreground)'};">${ranked.globalRank ? esc(ranked.globalRank.fullLabel) : 'Non classé'}</span>
                 </button>
               </div>
-              <div class="text-xs muted">Natty ${ranked.morpho.heightCm} cm · ${ranked.morpho.weightKg} kg</div>
+              <div class="text-xs muted">Natty ${ranked.morpho.heightCm} cm · ${ranked.morpho.weightKg} kg · Split ${mKey}</div>
             </div>
           </div>
 
           <div class="flex items-center gap-1-5 flex-wrap">
-            <div class="surface-subtle px-2-5 py-1 text-xs tabular-nums flex items-center gap-1-5">
-              <span>🔥 <strong>${streak}</strong></span>
+            <div class="surface-subtle px-2-5 py-1 text-xs tabular-nums flex items-center gap-1-5" title="Flamme de discipline (avec 1 Bouclier de Repos/sem)">
+              <span>🔥 <strong>${disc.streak}j</strong></span>
               <span class="muted">|</span>
               <span>🎯 <strong>${thisWeekCount}/${goal}</strong></span>
             </div>
+            <button data-action="open-reminders" class="btn-secondary px-2 py-1 text-xs" title="Rappels & Notifications">🔔</button>
             <button data-action="toggle-theme" class="btn-secondary px-2 py-1 text-xs" title="Changer thème">${state.settings.theme === 'light' ? '🌙' : '☀️'}</button>
             <button data-action="open-settings" class="btn-secondary px-2 py-1 text-xs" title="Options">⚙️</button>
           </div>
@@ -2045,6 +2271,8 @@
       { label: 'TEC · Bras/Épaules', val: comp.stats.TEC, color: 'var(--chart-4)' }
     ];
 
+    const disc = computeDisciplineInfo();
+    const bounties = getWeeklyBounties();
     const mw = state.rpg.mewtwo || { hp: 10000, maxHp: 10000, defeatedCount: 0, captured: false };
     const mwPct = Math.max(0, Math.min(100, Math.round((mw.hp / mw.maxHp) * 100)));
     const mwWeakened = mwPct <= 25;
@@ -2059,6 +2287,15 @@
 
     return `
       <div class="stack-4">
+        ${disc.streakInDanger ? `
+          <div class="streak-danger-banner flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs">
+              <strong class="text-error">🔥 FLAMME EN DANGER (${Math.round(disc.hoursSinceLast)}h sans séance) :</strong>
+              « Lève-toi, partenaire. Même 30 minutes suffisent pour garder ton serment intact. »
+            </div>
+            <button data-action="start-template-dur" data-id="${todayRec.tpl?.id || 'tpl_pecs_abdos_a'}" data-dur="short" class="btn-primary px-3 py-1-5 text-xs shrink-0">⚔️ Express 30 min</button>
+          </div>
+        ` : ''}
         <section class="grid grid-hero gap-4">
           <!-- ACTIVE POKÉMON & TACTICAL 3-SQUAD CARD -->
           <div class="surface-card p-4 flex flex-col justify-between gap-3 ${comp.pokeId === 150 || comp.pokeId === 151 ? 'mewtwo-card shine-card' : ''}">
@@ -2175,9 +2412,9 @@
 
         <!-- BOÎTE À BADGES (8 BADGES DE LA FORGE) -->
         <section class="surface-card p-3-5 p-4 stack-2">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="text-xs font-bold">🏅 BOÎTE À BADGES DE LA FORGE (${camp.unlockedBadges.length}/8)</div>
-            <span class="text-xs muted">Terrasse chaque Gardien pour forger son Badge</span>
+            <button data-action="open-league" class="btn-secondary px-2-5 py-1 text-xs">⚔️ Ligue des Cendres (Conseil des 4)</button>
           </div>
           <div class="badge-case">
             ${STORY_CHAPTERS.map((ch, idx) => {
@@ -2189,6 +2426,69 @@
                 </button>
               `;
             }).join('')}
+          </div>
+        </section>
+
+        <!-- DISCIPLINE (STREAK), HONNEUR RDR2, TAUX SHINY & CONTRATS WANTED -->
+        <section class="grid grid-auto-2 gap-4">
+          <div class="surface-card p-4 stack-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs font-bold">🤠 HONNEUR &amp; DISCIPLINE</div>
+              <button data-action="open-reminders" class="btn-secondary px-2-5 py-1 text-xs">🔔 Rappels</button>
+            </div>
+            <div class="grid grid-3 gap-2 text-center">
+              <div class="surface-subtle p-2">
+                <div class="text-xs muted">Flamme</div>
+                <div class="text-base font-bold text-primary tabular-nums">🔥 ${disc.streak}j</div>
+              </div>
+              <div class="surface-subtle p-2">
+                <div class="text-xs muted">Bouclier</div>
+                <div class="text-sm font-bold ${disc.graceShieldReady ? 'text-success' : 'muted'}">${disc.graceShieldReady ? '🛡️ Actif' : 'Utilisé'}</div>
+              </div>
+              <div class="surface-subtle p-2">
+                <div class="text-xs muted">Taux Shiny</div>
+                <div class="text-base font-bold text-warning tabular-nums">✨ ${Math.round(disc.shinyRate * 100)}%</div>
+              </div>
+            </div>
+            <div class="stack-1">
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-semibold">Honneur : ${esc(disc.honorTitle)}</span>
+                <span class="tabular-nums font-bold">${disc.honor}/100</span>
+              </div>
+              <div class="honor-track">
+                <div class="honor-marker" style="left:${disc.honor}%;"></div>
+              </div>
+              <div class="text-xs muted mt-2">
+                Régularité + PR + Contrats *WANTED* boostent ton taux de Pokémon <strong>✨ Shiny</strong> et ton bonus XP (+${Math.round(disc.xpStreakBonus * 100)} %).
+              </div>
+            </div>
+          </div>
+
+          <div class="surface-card p-4 stack-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs font-bold">📜 CONTRATS DE PRIME (WANTED · HEBDO)</div>
+              <span class="text-xs muted">Semaine ${getCurrentWeekKey().split('-')[1]}</span>
+            </div>
+            <div class="stack-2">
+              ${bounties.map(b => `
+                <div class="wanted-card ${b.done ? 'wanted-card-done' : ''}">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="text-xs font-bold">${esc(b.title)}</div>
+                      <div class="text-xs muted">${esc(b.desc)} (${b.current}/${b.target})</div>
+                    </div>
+                    ${b.claimed
+                      ? `<span class="badge badge-success shrink-0">✓ Encaissé</span>`
+                      : b.done
+                      ? `<button data-action="claim-bounty" data-id="${b.id}" class="btn-primary px-2-5 py-1 text-xs shrink-0">🎁 Encaisser</button>`
+                      : `<span class="text-xs font-semibold text-warning shrink-0">${esc(b.rewardText)}</span>`}
+                  </div>
+                  <div class="bar-track bar-track-sm mt-1">
+                    <div class="bar-fill" style="width:${b.pct}%;background:${b.done ? 'var(--success)' : '#f59e0b'};"></div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
           </div>
         </section>
 
@@ -2436,12 +2736,13 @@
     const camp = getCampaignProgress();
     const liveVol = getWorkoutVolume(aw);
     const liveSets = getWorkoutSetCount(aw);
-    const liveDmg = calcWorkoutBossDamage(aw, camp.unlockedRelics);
+    const liveDmg = calcWorkoutBossDamage(aw, camp.unlockedRelics, camp.chapter?.bossTypes || null);
+    const rage = getSpartanRageInfo();
 
     return `
       <div class="stack-4">
         <!-- Sticky Combat HUD -->
-        <div class="surface-card p-3 sticky-live stack-2">
+        <div class="surface-card p-3 sticky-live stack-2 ${rage.active ? 'spartan-rage-active' : ''}">
           <div class="flex flex-wrap justify-between items-center gap-2">
             <div class="min-w-0 flex-1">
               <input id="live-workout-name" type="text" value="${esc(aw.name)}" style="background:transparent;border:none;color:var(--foreground);font-weight:700;font-size:15px;width:100%;outline:none;" />
@@ -2452,11 +2753,25 @@
                 <span>•</span>
                 <span>⚔️ <strong class="text-primary">${fmtNum(liveDmg)}</strong> dég.</span>
                 ${liveVol > 0 ? `<span>(${fmtNum(liveVol)} kg)</span>` : ''}
+                ${rage.megaForge ? `<span class="badge badge-primary">⚡ MÉGA-FORGE +15%</span>` : ''}
               </div>
             </div>
             <div class="flex gap-1-5 shrink-0">
               <button data-action="cancel-workout" class="btn-secondary px-2-5 py-2 text-xs">Fuir</button>
               <button data-action="finish-workout" class="btn-primary px-3-5 py-2 text-xs">Terminer ✓</button>
+            </div>
+          </div>
+
+          <!-- 🔥 FUREUR DE SPARTE (GOD OF WAR) -->
+          <div class="surface-subtle px-3 py-2 stack-1">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-bold" style="color:${rage.active ? '#facc15' : '#ef4444'};">
+                ${rage.active ? `🔥 FUREUR DE SPARTE ACTIVE (×2 DÉGÂTS · ${fmtDuration(rage.secsLeft)})` : `🔥 Fureur de Sparte (${rage.pct}%)`}
+              </span>
+              ${rage.ready ? `<button data-action="activate-spartan-rage" class="btn-primary px-2-5 py-1 text-xs" style="background:#dc2626;">🔥 DÉCHAÎNER ×2 !</button>` : `<span class="muted">Valide des séries pour charger</span>`}
+            </div>
+            <div class="bar-track bar-track-sm mt-1">
+              <div class="bar-fill" style="width:${rage.active ? 100 : rage.pct}%;background:linear-gradient(90deg,#dc2626,#f97316,#facc15);"></div>
             </div>
           </div>
 
@@ -3458,11 +3773,13 @@
     `);
   }
 
-  function openCaptureModal(pokeId, isMewtwo = false) {
+  function openCaptureModal(pokeId, isMewtwo = false, presetShiny = null) {
     const pid = Number(pokeId) || 25;
     const p = getPoke(pid);
     ui.captureBusy = false;
     const mw = state.rpg.mewtwo;
+    const disc = computeDisciplineInfo();
+    const isShiny = presetShiny !== null ? !!presetShiny : (Math.random() < disc.shinyRate);
     const isWeakened = isMewtwo ? (mw.hp <= mw.maxHp * 0.25) : true;
     const alreadyOwned = !!(state.rpg.roster && state.rpg.roster[pid]);
     const synBonus = getSportSynergyBonus(pid);
@@ -3470,16 +3787,18 @@
     const pHyper = Math.round(calcCatchChance(pid, 'hyper', isWeakened) * 100);
     const pMaster = 100;
 
-    ui.captureState = { pokeId: pid, isMewtwo, isWeakened };
+    ui.captureState = { pokeId: pid, isMewtwo, isWeakened, isShiny };
 
-    openModal(isMewtwo ? '🟣 CAPTURE LÉGENDAIRE : #0150 MEWTWO' : `🎯 #${p.numStr} ${p.name} sauvage !`, `
+    openModal(isShiny ? `✨ SHINY ! #${p.numStr} ${p.name}` : isMewtwo ? '🟣 CAPTURE LÉGENDAIRE : #0150 MEWTWO' : `🎯 #${p.numStr} ${p.name} sauvage !`, `
       <div class="stack-3">
         <div id="capture-stage-box" class="capture-stage ${isMewtwo || p.rarity === 'legendaire' ? 'capture-stage-psychic' : ''}">
           <span class="rarity-pill ${p.rarityCls}" style="position:absolute;top:10px;left:12px;">#${p.numStr} · ${esc(p.rarityLabel)}</span>
-          ${alreadyOwned ? `<span class="badge badge-success" style="position:absolute;top:10px;right:12px;">✓ Déjà au Pokédex</span>` : ''}
-          <div id="capture-actor">${renderPokemonArt(pid, 134)}</div>
+          ${isShiny ? `<span class="shiny-tag" style="position:absolute;top:10px;right:12px;">✨ SHINY (+10% DÉGÂTS)</span>` : (alreadyOwned ? `<span class="badge badge-success" style="position:absolute;top:10px;right:12px;">✓ Déjà au Pokédex</span>` : '')}
+          <div id="capture-actor">${renderPokemonArt(pid, 134, '', isShiny)}</div>
           <div id="capture-status-text" class="text-xs font-semibold text-center mt-2">
-            ${isMewtwo
+            ${isShiny
+              ? `✨ INCROYABLE ! Un ${esc(p.name)} SHINY chromatique apparaît !`
+              : isMewtwo
               ? 'Mewtwo vacille ! Lance ta Capsule pour le capturer !'
               : `${esc(p.name)} (${esc(p.types.join(' / '))}) · ${esc(p.passiveText)}`}
           </div>
@@ -3520,7 +3839,7 @@
       showToast('Plus de capsules de ce type ! Termine une séance pour en gagner.', 'warning');
       return;
     }
-    const { pokeId, isMewtwo, isWeakened } = ui.captureState;
+    const { pokeId, isMewtwo, isWeakened, isShiny } = ui.captureState;
     const p = getPoke(pokeId);
 
     ui.captureBusy = true;
@@ -3553,9 +3872,10 @@
         playSound('crit');
         const isNew = !state.rpg.roster[pokeId];
         if (isNew) {
-          state.rpg.roster[pokeId] = { id: pokeId, xp: isMewtwo ? 1000 : 120, caughtAt: new Date().toISOString(), nickname: '' };
+          state.rpg.roster[pokeId] = { id: pokeId, xp: isMewtwo ? 1000 : 120, caughtAt: new Date().toISOString(), nickname: '', shiny: !!isShiny };
         } else {
-          state.rpg.roster[pokeId].xp += 180; // Duplicate boosts XP!
+          state.rpg.roster[pokeId].xp += 180;
+          if (isShiny) state.rpg.roster[pokeId].shiny = true;
         }
         if (isMewtwo) {
           state.rpg.mewtwo.captured = true;
@@ -3570,9 +3890,9 @@
           stageBox.appendChild(ring);
           setTimeout(() => ring.remove(), 750);
         }
-        if (actor) actor.innerHTML = renderPokemonArt(pokeId, 134);
+        if (actor) actor.innerHTML = renderPokemonArt(pokeId, 134, '', isShiny);
         if (status) {
-          status.innerHTML = `<span class="text-success font-bold">✨ #${p.numStr} ${esc(p.name.toUpperCase())} CAPTURÉ ! ${isNew ? (isMewtwo ? '(+350 XP !)' : '(+80 XP !)') : '(+180 XP bonus !)'}</span>`;
+          status.innerHTML = `<span class="text-success font-bold">✨ #${p.numStr} ${esc(p.name.toUpperCase())}${isShiny ? ' SHINY' : ''} CAPTURÉ ! ${isNew ? (isMewtwo ? '(+350 XP !)' : '(+80 XP !)') : '(+180 XP bonus !)'}</span>`;
         }
         const footer = document.getElementById('capture-footer-actions');
         if (footer) {
@@ -3581,14 +3901,108 @@
             <button data-action="open-companion-modal" class="btn-secondary px-3 py-2 text-xs">📖 Pokédex</button>
           `;
         }
-        showToast(`🎉 ${p.name} rejoint ton Pokédex !`, 'success');
+        showToast(`🎉 ${p.name}${isShiny ? ' ✨ SHINY' : ''} rejoint ton Pokédex !`, 'success');
       } else {
-        if (actor) actor.innerHTML = renderPokemonArt(pokeId, 134);
+        if (actor) actor.innerHTML = renderPokemonArt(pokeId, 134, '', isShiny);
         if (status) status.innerHTML = `<span class="text-error font-semibold">💥 ${esc(p.name)} s’est échappé ! Retente ta chance !</span>`;
         render();
-        setTimeout(() => openCaptureModal(pokeId, isMewtwo), 900);
+        setTimeout(() => openCaptureModal(pokeId, isMewtwo, isShiny), 900);
       }
     }, 2450);
+  }
+
+  function openRemindersModal() {
+    const rTime = state.rpg.reminderTime || '18:00';
+    const rDays = state.rpg.reminderDays || 'daily';
+    openModal('🔔 Rappels & Coups de Pied au Cul', `
+      <div class="stack-3">
+        <div class="journal-box text-xs">
+          « Ne laisse jamais la flemme décider de ta journée, partenaire. Programme ton alarme une fois, et tiens ton serment quand elle sonne. »
+        </div>
+
+        <form id="reminder-form" class="stack-3">
+          <div class="grid grid-2 gap-2">
+            <div>
+              <label class="text-xs muted">Heure d’entraînement</label>
+              <input name="reminderTime" type="time" value="${esc(rTime)}" class="input-field mt-1 tabular-nums" />
+            </div>
+            <div>
+              <label class="text-xs muted">Fréquence</label>
+              <select name="reminderDays" class="input-field mt-1">
+                <option value="daily" ${rDays === 'daily' ? 'selected' : ''}>7j / 7 (Tous les jours)</option>
+                <option value="6days" ${rDays === '6days' ? 'selected' : ''}>6j / 7 (Lun → Sam)</option>
+                <option value="weekdays" ${rDays === 'weekdays' ? 'selected' : ''}>5j / 7 (Lun → Ven)</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-primary w-full py-2-5 text-xs">
+            📅 Télécharger l’Alarme Calendrier (.ics) — iPhone &amp; Android
+          </button>
+          <div class="text-xs muted">
+            Astuce : Ouvre le fichier <strong>.ics</strong> téléchargé → clique sur « Ajouter tout » : ton téléphone sonnera à l’heure choisie <strong>même verrouillé et app fermée</strong> !
+          </div>
+        </form>
+
+        <div class="divider-t pt-3 stack-2">
+          <div class="text-xs font-semibold">Notifications directes du navigateur / PWA</div>
+          <button data-action="enable-notifs" class="btn-secondary w-full py-2 text-xs">🔔 Activer &amp; Tester une notification locale</button>
+        </div>
+      </div>
+    `);
+  }
+
+  function openLeagueModal() {
+    const camp = getCampaignProgress();
+    const unlocked = camp.defeatedCount >= 8;
+    const comp = getCompanionInfo();
+    const ranked = getGlobalRankedSummary();
+    const shadowHp = Math.round(40000 + (ranked.globalMmr || 1200) * 10);
+
+    openModal('⚔️ LIGUE DES CENDRES — CONSEIL DES 4 & OMBRE NATTY', `
+      <div class="stack-3">
+        <div class="journal-box text-xs">
+          « Huit Badges forgent un guerrier. La Ligue des Cendres décide s’il mérite de devenir une légende. »
+        </div>
+
+        <div class="surface-subtle p-2-5 flex items-center justify-between text-xs">
+          <span>Badges requis : <strong>${camp.defeatedCount} / 8</strong></span>
+          <span class="badge ${unlocked ? 'badge-success' : 'badge-primary'}">${unlocked ? '✓ LIGUE OUVERTE' : '🔒 Forge les 8 Badges'}</span>
+        </div>
+
+        <div class="stack-2">
+          ${LEAGUE_MASTERS.map((m, i) => {
+            const eff = getBossTypeEffectiveness(comp.pokeId, m.types);
+            const hp = i === 4 ? shadowHp : m.hp;
+            return `
+              <div class="surface-subtle p-3 ${i === 4 ? 'mewtwo-card' : ''}">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-xl shrink-0">${m.icon}</span>
+                    <div class="min-w-0">
+                      <div class="text-xs font-bold">${esc(m.name)}</div>
+                      <div class="text-xs muted">${esc(m.title)} · ${fmtNum(hp)} PV</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    ${m.types.map(t => `<span class="type-chip" style="background:${(DEX.TYPE_META[t] || {}).color || '#64748b'};font-size:10px;">${esc(t)}</span>`).join('')}
+                  </div>
+                </div>
+                <div class="text-xs italic muted mt-1">${esc(m.quote)}</div>
+                <div class="text-xs mt-1">
+                  Ton Chef (${esc(comp.displayName)}) :
+                  <strong style="color:${eff >= 1.35 ? 'var(--success)' : eff <= 0.85 ? 'var(--error)' : 'var(--foreground)'};">
+                    ${eff >= 1.35 ? `🔥 Super Efficace ×${eff}` : eff <= 0.85 ? `⚠️ Peu Efficace ×${eff}` : '⚔️ Neutre ×1.0'}
+                  </strong>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <button data-action="close-modal" class="btn-primary w-full py-2 text-xs">Fermer la Ligue</button>
+      </div>
+    `);
   }
 
   function openMewtwoRaidModal() {
@@ -3895,6 +4309,11 @@
     }
     else if (a === 'open-chapter-lore') openChapterLoreModal(Number(t.dataset.idx));
     else if (a === 'open-ranked-modal') openRankedLadderModal();
+    else if (a === 'open-reminders') openRemindersModal();
+    else if (a === 'enable-notifs') requestLocalNotifPermission();
+    else if (a === 'open-league') openLeagueModal();
+    else if (a === 'claim-bounty') claimWeeklyBounty(t.dataset.id);
+    else if (a === 'activate-spartan-rage') activateSpartanRage();
     else if (a === 'open-add-goal') openAddGoalModal();
     else if (a === 'delete-goal') { state.goals = state.goals.filter(g => g.id !== t.dataset.id); persist(); render(); }
     else if (a === 'open-add-photo') openAddPhotoModal();
@@ -4141,6 +4560,11 @@
     } else if (form.id === 'bodylog-form') {
       state.bodyLogs.push({ id: uid('bl'), date: new Date().toISOString(), weightKg: Number(fd.get('weightKg')), energy: Number(fd.get('energy')) || 4, note: String(fd.get('note') || '').trim() });
       persist(); closeModal(); render();
+    } else if (form.id === 'reminder-form') {
+      state.rpg.reminderTime = String(fd.get('reminderTime') || '18:00');
+      state.rpg.reminderDays = String(fd.get('reminderDays') || 'daily');
+      persist();
+      downloadCalendarICS(state.rpg.reminderTime, state.rpg.reminderDays);
     } else if (form.id === 'settings-form') {
       state.settings.heightCm = Math.max(130, Math.min(230, Math.round(Number(fd.get('heightCm')) || 177)));
       state.settings.baseWeightKg = Math.max(40, Math.min(180, Math.round((Number(fd.get('baseWeightKg')) || 80) * 10) / 10));
