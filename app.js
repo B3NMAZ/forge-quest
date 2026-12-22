@@ -1960,40 +1960,96 @@
   }
 
   // ============================================================
-  // LIVE WORKOUT & TIMERS
+  // LIVE WORKOUT & TIMERS (TIMESTAMP-BASED — RUNS IN BACKGROUND!)
   // ============================================================
-  function startRestTimer(seconds) {
-    stopRestTimer();
+  function notifyRestDone() {
+    playSound('beep');
+    try { if (navigator.vibrate) navigator.vibrate([220, 100, 220]); } catch (e) {}
+    showToast('⏱ Repos terminé ! Charge la barre et frappe la série suivante ⚔️', 'success');
+    try {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        new Notification('⏱ Repos terminé — FORGE QUEST', { body: 'Charge la barre et frappe la série suivante ⚔️', icon: './icon-192.png' });
+      }
+    } catch (e) {}
+  }
+
+  function syncTimersFromClock() {
+    if (ui.restTimer.running && ui.restTimer.endAt) {
+      const rem = Math.max(0, Math.ceil((ui.restTimer.endAt - Date.now()) / 1000));
+      ui.restTimer.remaining = rem;
+      if (rem <= 0) {
+        stopRestTimer();
+        notifyRestDone();
+      } else {
+        updateTimerDOM();
+      }
+    }
+    const el = document.getElementById('live-elapsed');
+    if (el && state.activeWorkout) {
+      el.textContent = fmtDuration(Math.floor((Date.now() - state.activeWorkout.startedAt) / 1000));
+    }
+  }
+
+  function startRestTimer(seconds, customEndAt = null) {
+    stopRestTimer(false);
     const sec = Number(seconds) || state.settings.defaultRestSec || 90;
-    ui.restTimer.total = sec; ui.restTimer.remaining = sec; ui.restTimer.running = true;
-    ui.restTimer.intervalId = setInterval(() => {
-      ui.restTimer.remaining -= 1;
-      if (ui.restTimer.remaining <= 0) { stopRestTimer(); playSound('beep'); showToast('Repos terminé ! Frappe la série suivante ⚔️', 'success'); }
-      updateTimerDOM();
-    }, 1000);
+    const endAt = customEndAt || (Date.now() + sec * 1000);
+    const rem = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+    if (rem <= 0) return;
+
+    ui.restTimer.total = Math.max(sec, rem);
+    ui.restTimer.endAt = endAt;
+    ui.restTimer.remaining = rem;
+    ui.restTimer.running = true;
+    if (state.activeWorkout) {
+      state.activeWorkout.restEndAt = endAt;
+      state.activeWorkout.restTotal = ui.restTimer.total;
+      persist();
+    }
+    ui.restTimer.intervalId = setInterval(syncTimersFromClock, 500);
     updateTimerDOM();
   }
 
-  function stopRestTimer() {
+  function stopRestTimer(clearSaved = true) {
     if (ui.restTimer.intervalId) clearInterval(ui.restTimer.intervalId);
-    ui.restTimer.intervalId = null; ui.restTimer.running = false; ui.restTimer.remaining = 0;
+    ui.restTimer.intervalId = null;
+    ui.restTimer.running = false;
+    ui.restTimer.remaining = 0;
+    ui.restTimer.endAt = 0;
+    if (clearSaved && state.activeWorkout && state.activeWorkout.restEndAt) {
+      delete state.activeWorkout.restEndAt;
+      delete state.activeWorkout.restTotal;
+      persist();
+    }
     updateTimerDOM();
   }
 
   function adjustRestTimer(delta) {
-    if (!ui.restTimer.running) { startRestTimer(Math.max(15, (state.settings.defaultRestSec || 90) + delta)); return; }
-    ui.restTimer.remaining = Math.max(5, ui.restTimer.remaining + delta);
-    ui.restTimer.total = Math.max(ui.restTimer.total, ui.restTimer.remaining);
+    if (!ui.restTimer.running || !ui.restTimer.endAt) {
+      startRestTimer(Math.max(15, (state.settings.defaultRestSec || 90) + delta));
+      return;
+    }
+    const nextEndAt = Math.max(Date.now() + 5000, ui.restTimer.endAt + delta * 1000);
+    const rem = Math.max(5, Math.ceil((nextEndAt - Date.now()) / 1000));
+    ui.restTimer.endAt = nextEndAt;
+    ui.restTimer.remaining = rem;
+    ui.restTimer.total = Math.max(ui.restTimer.total, rem);
+    if (state.activeWorkout) {
+      state.activeWorkout.restEndAt = nextEndAt;
+      state.activeWorkout.restTotal = ui.restTimer.total;
+      persist();
+    }
     updateTimerDOM();
   }
 
   function ensureElapsedTicker() {
     if (ui.elapsedIntervalId) clearInterval(ui.elapsedIntervalId);
     if (!state.activeWorkout) return;
-    ui.elapsedIntervalId = setInterval(() => {
-      const el = document.getElementById('live-elapsed');
-      if (el && state.activeWorkout) el.textContent = fmtDuration(Math.floor((Date.now() - state.activeWorkout.startedAt) / 1000));
-    }, 1000);
+    if (!ui.restTimer.running && state.activeWorkout.restEndAt && state.activeWorkout.restEndAt > Date.now()) {
+      startRestTimer(state.activeWorkout.restTotal || 90, state.activeWorkout.restEndAt);
+    }
+    ui.elapsedIntervalId = setInterval(syncTimersFromClock, 1000);
+    syncTimersFromClock();
   }
 
   function updateTimerDOM() {
@@ -2005,6 +2061,13 @@
     const fill = document.getElementById('rest-timer-fill');
     if (txt) txt.textContent = fmtDuration(ui.restTimer.remaining);
     if (fill) fill.style.width = Math.max(0, Math.min(100, Math.round((ui.restTimer.remaining / Math.max(1, ui.restTimer.total)) * 100))) + '%';
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') syncTimersFromClock();
+  });
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('focus', syncTimersFromClock);
   }
 
   function startWorkoutFromTemplate(templateId, durationId = null) {
@@ -2410,184 +2473,7 @@
           </div>
         </section>
 
-        <!-- BOÎTE À BADGES (8 BADGES DE LA FORGE) -->
-        <section class="surface-card p-3-5 p-4 stack-2">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="text-xs font-bold">🏅 BOÎTE À BADGES DE LA FORGE (${camp.unlockedBadges.length}/8)</div>
-            <button data-action="open-league" class="btn-secondary px-2-5 py-1 text-xs">⚔️ Ligue des Cendres (Conseil des 4)</button>
-          </div>
-          <div class="badge-case">
-            ${STORY_CHAPTERS.map((ch, idx) => {
-              const earned = idx < camp.defeatedCount;
-              return `
-                <button data-action="open-chapter-lore" data-idx="${idx}" class="badge-slot ${earned ? 'badge-slot-earned' : ''}" style="cursor:pointer;" title="${esc(ch.badge.name)} — ${esc(ch.bossName)}">
-                  ${renderBadgeSVG(ch.badge, earned, 38)}
-                  <span class="text-xs truncate w-full ${earned ? 'font-bold' : 'muted'}" style="font-size:10.5px;">${esc(ch.badge.name.replace('Badge ', ''))}</span>
-                </button>
-              `;
-            }).join('')}
-          </div>
-        </section>
-
-        <!-- DISCIPLINE (STREAK), HONNEUR RDR2, TAUX SHINY & CONTRATS WANTED -->
-        <section class="grid grid-auto-2 gap-4">
-          <div class="surface-card p-4 stack-3">
-            <div class="flex items-center justify-between gap-2">
-              <div class="text-xs font-bold">🤠 HONNEUR &amp; DISCIPLINE</div>
-              <button data-action="open-reminders" class="btn-secondary px-2-5 py-1 text-xs">🔔 Rappels</button>
-            </div>
-            <div class="grid grid-3 gap-2 text-center">
-              <div class="surface-subtle p-2">
-                <div class="text-xs muted">Flamme</div>
-                <div class="text-base font-bold text-primary tabular-nums">🔥 ${disc.streak}j</div>
-              </div>
-              <div class="surface-subtle p-2">
-                <div class="text-xs muted">Bouclier</div>
-                <div class="text-sm font-bold ${disc.graceShieldReady ? 'text-success' : 'muted'}">${disc.graceShieldReady ? '🛡️ Actif' : 'Utilisé'}</div>
-              </div>
-              <div class="surface-subtle p-2">
-                <div class="text-xs muted">Taux Shiny</div>
-                <div class="text-base font-bold text-warning tabular-nums">✨ ${Math.round(disc.shinyRate * 100)}%</div>
-              </div>
-            </div>
-            <div class="stack-1">
-              <div class="flex justify-between text-xs mb-1">
-                <span class="font-semibold">Honneur : ${esc(disc.honorTitle)}</span>
-                <span class="tabular-nums font-bold">${disc.honor}/100</span>
-              </div>
-              <div class="honor-track">
-                <div class="honor-marker" style="left:${disc.honor}%;"></div>
-              </div>
-              <div class="text-xs muted mt-2">
-                Régularité + PR + Contrats *WANTED* boostent ton taux de Pokémon <strong>✨ Shiny</strong> et ton bonus XP (+${Math.round(disc.xpStreakBonus * 100)} %).
-              </div>
-            </div>
-          </div>
-
-          <div class="surface-card p-4 stack-2">
-            <div class="flex items-center justify-between gap-2">
-              <div class="text-xs font-bold">📜 CONTRATS DE PRIME (WANTED · HEBDO)</div>
-              <span class="text-xs muted">Semaine ${getCurrentWeekKey().split('-')[1]}</span>
-            </div>
-            <div class="stack-2">
-              ${bounties.map(b => `
-                <div class="wanted-card ${b.done ? 'wanted-card-done' : ''}">
-                  <div class="flex items-center justify-between gap-2">
-                    <div class="min-w-0">
-                      <div class="text-xs font-bold">${esc(b.title)}</div>
-                      <div class="text-xs muted">${esc(b.desc)} (${b.current}/${b.target})</div>
-                    </div>
-                    ${b.claimed
-                      ? `<span class="badge badge-success shrink-0">✓ Encaissé</span>`
-                      : b.done
-                      ? `<button data-action="claim-bounty" data-id="${b.id}" class="btn-primary px-2-5 py-1 text-xs shrink-0">🎁 Encaisser</button>`
-                      : `<span class="text-xs font-semibold text-warning shrink-0">${esc(b.rewardText)}</span>`}
-                  </div>
-                  <div class="bar-track bar-track-sm mt-1">
-                    <div class="bar-fill" style="width:${b.pct}%;background:${b.done ? 'var(--success)' : '#f59e0b'};"></div>
-                  </div>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-        </section>
-
-        <!-- NIVEAU BONUS : SANCTUAIRE AZURÉ — RAID MEWTWO (#150) & MEW (#151) -->
-        <section class="surface-card mewtwo-card shine-card p-4">
-          <div class="flex flex-col sm-row items-center justify-between gap-4">
-            <div class="flex items-center gap-3 min-w-0 w-full">
-              <div class="shrink-0">${renderPokemonArt(150, 96)}</div>
-              <div class="min-w-0 flex-1 stack-2">
-                <div class="flex items-center gap-1-5 flex-wrap">
-                  <span class="badge mewtwo-badge">🟣 NIVEAU BONUS · #0150 MEWTWO</span>
-                  ${mw.captured ? `<span class="badge badge-success">✓ MEWTWO CAPTURÉ</span>` : (mwWeakened ? `<span class="badge badge-primary">⚡ CAPTURE OUVERTE !</span>` : '')}
-                </div>
-                <h2 class="text-base font-bold" style="margin:0;color:#e9d5ff;">Sanctuaire Azuré : MEWTWO</h2>
-                <div class="text-xs muted">
-                  ${mw.captured
-                    ? 'Tu as dompté Mewtwo (#150) ! Mew (#151) est désormais traquable dans le Safari Légendaire.'
-                    : 'Brise sa Barrière Psychique avec ton équipe Pokémon (ou via tes séances) jusqu’à ≤ 25 % pour tenter de capturer MEWTWO !'}
-                </div>
-                <div>
-                  <div class="flex justify-between text-xs mb-1 tabular-nums">
-                    <span class="font-semibold" style="color:#d8b4fe;">Barrière Psychique</span>
-                    <strong>${fmtNum(mw.hp)} / ${fmtNum(mw.maxHp)} PV (${mwPct}%)</strong>
-                  </div>
-                  <div class="bar-track bar-track-lg bar-track-bg">
-                    <div class="bar-fill" style="width:${mwPct}%;background:linear-gradient(90deg,#9333ea,#e879f9);"></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="flex flex-col gap-2 shrink-0 w-full sm-w-72" style="max-width:210px;">
-              <button data-action="open-mewtwo-raid" class="btn-psychic px-3 py-2-5 text-xs w-full">
-                ${mw.captured ? '🟣 Raid Revanche Mewtwo' : (mwWeakened ? '🟣 Capturer MEWTWO !' : `⚡ Entrer dans le Raid (${state.rpg.raidCharges}⚡)`)}
-              </button>
-              <div class="text-xs muted text-center tabular-nums">
-                ⚡ ${state.rpg.raidCharges} charges · 🔴 ${state.rpg.balls.forge} · 🟡 ${state.rpg.balls.hyper} · 🟣 ${state.rpg.balls.master}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- SMITE-STYLE 100% NATTY RANKED CARD -->
-        <section class="surface-card p-4 stack-3">
-          <div class="flex flex-col sm-row justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-              ${renderRankCrestSVG(ranked.globalRank, 66)}
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span class="text-xs font-bold text-primary">🏆 RANKED 100% NATTY</span>
-                  <span class="badge">${ranked.morpho.heightCm} cm · ${ranked.morpho.weightKg} kg</span>
-                  ${ranked.globalRank?.isPromoClose ? `<span class="badge badge-primary">🔥 MATCH DE PROMO</span>` : ''}
-                </div>
-                <div class="flex items-baseline gap-2 flex-wrap mt-1">
-                  <h2 class="text-lg font-bold" style="margin:0;color:${ranked.globalRank ? ranked.globalRank.tier.color : 'var(--foreground)'};">
-                    ${ranked.globalRank ? esc(ranked.globalRank.fullLabel) : 'Matchs de Placement (0/5)'}
-                  </h2>
-                  ${ranked.globalRank ? `<span class="text-xs muted tabular-nums">${fmtNum(ranked.globalMmr)} MMR · ${ranked.globalRank.tp} TP</span>` : ''}
-                </div>
-                <div class="text-xs muted mt-1">
-                  ${ranked.globalRank
-                    ? `${esc(ranked.globalRank.tier.nattyLabel)} · Estimé <strong style="color:var(--foreground);">Top ${fmtNum(ranked.globalRank.topPct, 1)} %</strong> des pratiquants naturels (${ranked.rankedPillars}/5 zones classées)`
-                    : 'Enregistre tes premières séries pour décrocher ton rang SMITE Natty (Bronze V → Grand Maître) !'}
-                </div>
-              </div>
-            </div>
-
-            <div class="flex flex-col justify-center gap-2 shrink-0">
-              <button data-action="open-ranked-modal" class="btn-primary px-3 py-2 text-xs">🏆 Paliers Natty &amp; Classement</button>
-              <button data-action="open-settings" class="btn-secondary px-3 py-1-5 text-xs">Gabarit (${ranked.morpho.heightCm}cm / ${ranked.morpho.weightKg}kg)</button>
-            </div>
-          </div>
-
-          ${ranked.globalRank ? `
-            <div>
-              <div class="flex justify-between text-xs mb-1 tabular-nums">
-                <span class="font-semibold">${ranked.globalRank.tp} / 100 TP</span>
-                <span class="muted">Prochaine division : <strong style="color:var(--foreground);">${esc(ranked.globalRank.nextRankLabel)}</strong></span>
-              </div>
-              <div class="bar-track"><div class="bar-fill" style="width:${ranked.globalRank.tp}%;background:${ranked.globalRank.tier.color};"></div></div>
-            </div>
-          ` : ''}
-
-          <!-- 5 Pillars Mini Ranks -->
-          <div class="rank-pillars">
-            ${['Pecs', 'Dos', 'Abdos', 'Jambes', 'Bras'].map(p => {
-              const pr = ranked.pillarResults[p];
-              return `
-                <div class="rank-pillar-card" data-action="open-ranked-modal" style="cursor:pointer;">
-                  <div class="text-xs font-bold">${esc(p)}</div>
-                  ${renderRankCrestSVG(pr.rank, 36)}
-                  <div class="text-xs font-bold" style="color:${pr.rank ? pr.rank.tier.color : 'var(--muted-foreground)'};">${pr.rank ? esc(pr.rank.fullLabel) : '—'}</div>
-                  <div class="text-xs muted tabular-nums">${pr.rank ? `${pr.mmr} MMR` : 'À placer'}</div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </section>
-
-        <!-- Action Launcher + Duration -->
+        <!-- ACTION LAUNCHER — 1 CLIC POUR LANCER TA SÉANCE -->
         <section class="surface-card p-4 stack-3">
           <div class="flex flex-col sm-row justify-between gap-3">
             <div class="min-w-0">
@@ -2613,63 +2499,39 @@
           </div>
         </section>
 
-        <!-- Weekly Volume + Photo Evolution -->
-        <section class="grid grid-auto-2 gap-4">
-          <div class="surface-card p-4 stack-3">
-            <div class="flex justify-between items-center">
-              <h3 class="text-sm font-bold" style="margin:0;">Volume 7j (HARD · INTENSE · MIDDLE)</h3>
-              <span class="text-xs muted">Séries / cible</span>
+        <!-- QUICK-HUB PROPRE (4 ACCÈS RAPIDES SANS ENCOMBRER L'ACCUEIL) -->
+        <section class="grid grid-2 gap-3">
+          <button data-action="open-mewtwo-raid" class="surface-card mewtwo-card p-3 text-left flex items-center justify-between gap-2" style="cursor:pointer;">
+            <div class="min-w-0">
+              <div class="text-xs font-bold" style="color:#e9d5ff;">🟣 Raid Mewtwo</div>
+              <div class="text-xs muted mt-1">${mw.captured ? 'Capturé ✓ · Revanche' : `${mwPct}% PV · ${state.rpg.raidCharges}⚡`}</div>
             </div>
-            <div class="stack-2">
-              ${MUSCLES.map(m => {
-                const info = MUSCLE_TIERS[m], done = muscleSets[m] || 0, pct = Math.min(100, Math.round((done / info.target) * 100));
-                return `
-                  <div>
-                    <div class="flex justify-between items-center text-xs mb-1">
-                      <span class="flex items-center gap-1-5">
-                        <span class="badge ${info.tier === 'HARD' ? 'badge-primary' : ''}">${info.tier}</span>
-                        <span class="${info.tier === 'HARD' ? 'font-semibold' : ''}">${esc(m)}</span>
-                      </span>
-                      <span class="tabular-nums muted"><strong style="color:var(--foreground);">${done}</strong> / ${info.target}</span>
-                    </div>
-                    <div class="bar-track bar-track-sm"><div class="bar-fill" style="width:${pct}%;background:${done >= info.target ? 'var(--success)' : info.color};"></div></div>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
+            <span class="text-lg shrink-0">${mwWeakened && !mw.captured ? '🎯' : '⚡'}</span>
+          </button>
 
-          <div class="surface-card p-4 flex flex-col justify-between gap-3">
-            <div class="stack-3">
-              <div class="flex justify-between items-center">
-                <h3 class="text-sm font-bold" style="margin:0;">📸 Journal Photo Évolution</h3>
-                <button data-action="switch-tab" data-tab="photos" class="text-link text-xs">Avant / Après →</button>
-              </div>
-              ${state.progressPhotos.length === 0 ? `
-                <div class="surface-subtle p-4 text-center stack-2">
-                  <div class="text-2xl">📸</div>
-                  <div class="text-sm font-semibold">Prends ta photo repère Jour 1 !</div>
-                  <div class="text-xs muted">En fin de séance (congestion) ou à froid : 100 % privé sur ton téléphone, comparateur Avant/Après interactif + 30 XP par photo.</div>
-                </div>
-              ` : `
-                <div class="grid grid-2 gap-2">
-                  ${state.progressPhotos.slice(-2).map(p => {
-                    const src = photoCache.get(p.id);
-                    return `
-                      <div class="photo-card">
-                        ${src ? `<img src="${src}" alt="${esc(p.pose)}" class="photo-thumb" data-action="view-photo" data-id="${p.id}" />` : `<div class="p-4 text-center text-xs muted">Chargement...</div>`}
-                        <div class="p-2 text-xs">
-                          <div class="font-semibold truncate">${esc(p.pose)}</div>
-                          <div class="muted">${fmtDateShort(p.date)} · Niv.${p.level || '?'}</div>
-                        </div>
-                      </div>
-                    `;
-                  }).join('')}
-                </div>
-              `}
+          <button data-action="open-ranked-modal" class="surface-card p-3 text-left flex items-center justify-between gap-2" style="cursor:pointer;">
+            <div class="min-w-0">
+              <div class="text-xs font-bold" style="color:${ranked.globalRank ? ranked.globalRank.tier.color : 'var(--foreground)'};">🏆 ${ranked.globalRank ? esc(ranked.globalRank.fullLabel) : 'Ranked Natty'}</div>
+              <div class="text-xs muted mt-1 tabular-nums">${ranked.globalRank ? `${fmtNum(ranked.globalMmr)} MMR · Top ${fmtNum(ranked.globalRank.topPct, 1)}%` : '5 zones à placer'}</div>
             </div>
-            <button data-action="open-add-photo" class="btn-primary w-full py-2-5 text-xs">📸 Ajouter une photo d’évolution (+30 XP)</button>
-          </div>
+            ${renderRankCrestSVG(ranked.globalRank, 32)}
+          </button>
+
+          <button data-action="switch-tab" data-tab="quests" class="surface-card p-3 text-left flex items-center justify-between gap-2" style="cursor:pointer;">
+            <div class="min-w-0">
+              <div class="text-xs font-bold">🤠 Honneur &amp; WANTED</div>
+              <div class="text-xs muted mt-1">${esc(disc.honorTitle)} · ${bounties.filter(b => b.done && !b.claimed).length > 0 ? `<strong class="text-primary">${bounties.filter(b => b.done && !b.claimed).length} prime(s) prête(s) !</strong>` : `✨ ${Math.round(disc.shinyRate * 100)}% Shiny`}</div>
+            </div>
+            <span class="text-lg shrink-0">📜</span>
+          </button>
+
+          <button data-action="open-league" class="surface-card p-3 text-left flex items-center justify-between gap-2" style="cursor:pointer;">
+            <div class="min-w-0">
+              <div class="text-xs font-bold">🏅 Badges &amp; Ligue</div>
+              <div class="text-xs muted mt-1">${camp.unlockedBadges.length}/8 Badges · Conseil des 4</div>
+            </div>
+            <span class="text-lg shrink-0">⚔️</span>
+          </button>
         </section>
       </div>
     `;
@@ -2900,30 +2762,117 @@
   function renderQuestsTab() {
     const weeklyQuests = getWeeklyQuests();
     const camp = getCampaignProgress();
+    const disc = computeDisciplineInfo();
+    const bounties = getWeeklyBounties();
+    const mw = state.rpg.mewtwo || { hp: 10000, maxHp: 10000, captured: false };
+    const mwPct = Math.max(0, Math.min(100, Math.round((mw.hp / mw.maxHp) * 100)));
+    const mwWeakened = mwPct <= 25;
 
     return `
       <div class="stack-4">
-        <!-- Epic Story Grimoire -->
+        <!-- BOÎTE À BADGES & LIGUE DES CENDRES -->
         <section class="surface-card p-4 stack-3">
-          <div class="flex flex-wrap justify-between items-center gap-2">
-            <div>
-              <h2 class="text-base font-bold" style="margin:0;">📖 Les Chroniques de la Forge d’Acier</h2>
-              <div class="text-xs muted mt-1">${esc(SAGA_PROLOGUE)}</div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-sm font-bold">🏅 Boîte à Badges de la Forge (${camp.unlockedBadges.length}/8)</div>
+            <button data-action="open-league" class="btn-secondary px-2-5 py-1 text-xs">⚔️ Ligue des Cendres (Conseil des 4)</button>
+          </div>
+          <div class="badge-case">
+            ${STORY_CHAPTERS.map((ch, idx) => {
+              const earned = idx < camp.defeatedCount;
+              return `
+                <button data-action="open-chapter-lore" data-idx="${idx}" class="badge-slot ${earned ? 'badge-slot-earned' : ''}" style="cursor:pointer;" title="${esc(ch.badge.name)} — ${esc(ch.bossName)}">
+                  ${renderBadgeSVG(ch.badge, earned, 38)}
+                  <span class="text-xs truncate w-full ${earned ? 'font-bold' : 'muted'}" style="font-size:10.5px;">${esc(ch.badge.name.replace('Badge ', ''))}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </section>
+
+        <!-- HONNEUR RDR2, DISCIPLINE & CONTRATS WANTED -->
+        <section class="grid grid-auto-2 gap-4">
+          <div class="surface-card p-4 stack-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs font-bold">🤠 HONNEUR &amp; DISCIPLINE</div>
+              <button data-action="open-reminders" class="btn-secondary px-2-5 py-1 text-xs">🔔 Rappels</button>
+            </div>
+            <div class="grid grid-3 gap-2 text-center">
+              <div class="surface-subtle p-2">
+                <div class="text-xs muted">Flamme</div>
+                <div class="text-base font-bold text-primary tabular-nums">🔥 ${disc.streak}j</div>
+              </div>
+              <div class="surface-subtle p-2">
+                <div class="text-xs muted">Bouclier</div>
+                <div class="text-sm font-bold ${disc.graceShieldReady ? 'text-success' : 'muted'}">${disc.graceShieldReady ? '🛡️ Actif' : 'Utilisé'}</div>
+              </div>
+              <div class="surface-subtle p-2">
+                <div class="text-xs muted">Taux Shiny</div>
+                <div class="text-base font-bold text-warning tabular-nums">✨ ${Math.round(disc.shinyRate * 100)}%</div>
+              </div>
+            </div>
+            <div class="stack-1">
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-semibold">Honneur : ${esc(disc.honorTitle)}</span>
+                <span class="tabular-nums font-bold">${disc.honor}/100</span>
+              </div>
+              <div class="honor-track"><div class="honor-marker" style="left:${disc.honor}%;"></div></div>
+              <div class="text-xs muted mt-2">Régularité + PR + Contrats *WANTED* boostent ton taux <strong>✨ Shiny</strong> et ton XP (+${Math.round(disc.xpStreakBonus * 100)} %).</div>
             </div>
           </div>
 
-          <!-- Relic Vault -->
-          <div class="surface-subtle p-3 stack-2">
-            <div class="text-xs font-bold">Coffre des Reliques (${camp.unlockedRelics.length} / 8 forgées)</div>
-            <div class="flex flex-wrap gap-1-5">
-              ${STORY_CHAPTERS.map((ch, idx) => {
-                const owned = idx < camp.defeatedCount;
-                return `<span class="badge ${owned ? 'badge-success' : ''}" style="${owned ? '' : 'opacity:0.45;'}" title="${esc(ch.relic.name)} : ${esc(ch.relic.bonus)}">${owned ? ch.relic.icon : '🔒'} ${esc(ch.relic.name)}</span>`;
-              }).join('')}
+          <div class="surface-card p-4 stack-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs font-bold">📜 CONTRATS DE PRIME (WANTED · HEBDO)</div>
+              <span class="text-xs muted">Sem. ${getCurrentWeekKey().split('-')[1]}</span>
+            </div>
+            <div class="stack-2">
+              ${bounties.map(b => `
+                <div class="wanted-card ${b.done ? 'wanted-card-done' : ''}">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="text-xs font-bold">${esc(b.title)}</div>
+                      <div class="text-xs muted">${esc(b.desc)} (${b.current}/${b.target})</div>
+                    </div>
+                    ${b.claimed
+                      ? `<span class="badge badge-success shrink-0">✓ Encaissé</span>`
+                      : b.done
+                      ? `<button data-action="claim-bounty" data-id="${b.id}" class="btn-primary px-2-5 py-1 text-xs shrink-0">🎁 Encaisser</button>`
+                      : `<span class="text-xs font-semibold text-warning shrink-0">${esc(b.rewardText)}</span>`}
+                  </div>
+                  <div class="bar-track bar-track-sm mt-1"><div class="bar-fill" style="width:${b.pct}%;background:${b.done ? 'var(--success)' : '#f59e0b'};"></div></div>
+                </div>
+              `).join('')}
             </div>
           </div>
+        </section>
 
-          <!-- 8 Epic Acts -->
+        <!-- NIVEAU BONUS : SANCTUAIRE AZURÉ — RAID MEWTWO -->
+        <section class="surface-card mewtwo-card shine-card p-4">
+          <div class="flex flex-col sm-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3 min-w-0 w-full">
+              <div class="shrink-0">${renderPokemonArt(150, 86)}</div>
+              <div class="min-w-0 flex-1 stack-2">
+                <div class="flex items-center gap-1-5 flex-wrap">
+                  <span class="badge mewtwo-badge">🟣 NIVEAU BONUS · #0150 MEWTWO</span>
+                  ${mw.captured ? `<span class="badge badge-success">✓ CAPTURÉ</span>` : (mwWeakened ? `<span class="badge badge-primary">⚡ CAPTURE OUVERTE !</span>` : '')}
+                </div>
+                <div class="text-xs muted">Barrière Psychique : <strong>${fmtNum(mw.hp)} / ${fmtNum(mw.maxHp)} PV (${mwPct}%)</strong> · ${state.rpg.raidCharges}⚡ charges</div>
+                <div class="bar-track bar-track-sm bar-track-bg"><div class="bar-fill" style="width:${mwPct}%;background:linear-gradient(90deg,#9333ea,#e879f9);"></div></div>
+              </div>
+            </div>
+            <button data-action="open-mewtwo-raid" class="btn-psychic px-3 py-2 text-xs shrink-0">
+              ${mw.captured ? '🟣 Raid Revanche' : (mwWeakened ? '🟣 Capturer MEWTWO !' : `⚡ Raid (${state.rpg.raidCharges}⚡)`)}
+            </button>
+          </div>
+        </section>
+
+        <!-- Epic Story Grimoire (God of War × RDR2) -->
+        <section class="surface-card p-4 stack-3">
+          <div>
+            <h2 class="text-base font-bold" style="margin:0;">📖 Les Cendres de la Forge — Le Carnet de Fer</h2>
+            <div class="journal-box text-xs mt-2">${esc(SAGA_PROLOGUE)}</div>
+          </div>
+
           <div class="stack-2">
             ${STORY_CHAPTERS.map((ch, idx) => {
               const defeated = idx < camp.defeatedCount;
@@ -2933,7 +2882,7 @@
                 <div class="surface-subtle p-3 ${active && camp.isEnraged ? 'boss-enraged-box' : ''}" style="${active && !camp.isEnraged ? 'border-color:var(--primary);' : ''}${locked ? 'opacity:0.55;' : ''}">
                   <div class="flex flex-wrap justify-between items-center gap-2 mb-1">
                     <div class="flex items-center gap-2-5">
-                      <span class="text-xl">${locked ? '🔒' : ch.bossIcon}</span>
+                      ${renderBadgeSVG(ch.badge, defeated, 38)}
                       <div>
                         <div class="text-xs font-bold text-primary">${esc(ch.actLabel)} — ${esc(ch.title)}</div>
                         <div class="text-sm font-bold">${esc(ch.bossName)} <span class="text-xs muted font-medium">(${fmtNum(ch.hp)} PV)</span></div>
@@ -2941,13 +2890,13 @@
                     </div>
                     <div class="flex items-center gap-2">
                       <span class="badge ${defeated ? 'badge-success' : active ? (camp.isEnraged ? 'badge-error' : 'badge-primary') : ''}">
-                        ${defeated ? 'Terrassé ✓' : active ? `${camp.isEnraged ? '🔴 ENRAGÉ ' : ''}${camp.bossHpPct}% PV` : 'Verrouillé'}
+                        ${defeated ? 'Terrassé ✓' : active ? `${camp.isEnraged ? '🔴 FUREUR ' : ''}${camp.bossHpPct}% PV` : 'Verrouillé'}
                       </span>
-                      ${!locked ? `<button data-action="open-chapter-lore" data-idx="${idx}" class="btn-secondary px-2 py-1 text-xs">Lire</button>` : ''}
+                      ${!locked ? `<button data-action="open-chapter-lore" data-idx="${idx}" class="btn-primary px-2-5 py-1 text-xs">📖 Lire le Chapitre</button>` : ''}
                     </div>
                   </div>
-                  <div class="text-xs muted">${defeated ? esc(ch.victoryText) : locked ? `Terrasse ${esc(STORY_CHAPTERS[idx - 1].bossName)} pour débloquer cet Acte.` : esc(ch.lore)}</div>
-                  <div class="text-xs mt-1">Butin : <strong>${ch.relic.icon} ${esc(ch.relic.name)}</strong> (${esc(ch.relic.bonus)}) · +${ch.rewardXP} XP</div>
+                  <div class="text-xs muted">${defeated ? esc(ch.victoryText) : locked ? `Terrasse ${esc(STORY_CHAPTERS[idx - 1].bossName)} pour débloquer cet Acte.` : esc(ch.journal)}</div>
+                  <div class="text-xs mt-1">Butin : <strong>${ch.badge.icon} ${esc(ch.badge.name)}</strong> + ${ch.relic.icon} ${esc(ch.relic.name)} (${esc(ch.relic.bonus)}) · +${ch.rewardXP} XP</div>
                 </div>
               `;
             }).join('')}
@@ -3245,6 +3194,7 @@
     const recent = [...state.workouts].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 8);
     const camp = getCampaignProgress();
     const ranked = getGlobalRankedSummary();
+    const muscleSets = getMuscleSetsLast7Days();
 
     return `
       <div class="stack-4">
@@ -3285,6 +3235,31 @@
                     <div class="font-bold" style="color:${r.rank ? r.rank.tier.color : 'var(--muted-foreground)'};">${r.rank ? esc(r.rank.fullLabel) : 'Placement'}</div>
                     <div class="muted">${r.rank ? `${r.rank.mmr} MMR · ${r.rank.tp} TP` : '—'}</div>
                   </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+
+        <!-- VOLUME 7J (HARD · INTENSE · MIDDLE) -->
+        <section class="surface-card p-4 stack-3">
+          <div class="flex justify-between items-center">
+            <h3 class="text-sm font-bold" style="margin:0;">📊 Volume 7 jours (HARD · INTENSE · MIDDLE)</h3>
+            <span class="text-xs muted">Séries / cible</span>
+          </div>
+          <div class="grid grid-auto-2 gap-3">
+            ${MUSCLES.map(m => {
+              const info = MUSCLE_TIERS[m], done = muscleSets[m] || 0, pct = Math.min(100, Math.round((done / info.target) * 100));
+              return `
+                <div>
+                  <div class="flex justify-between items-center text-xs mb-1">
+                    <span class="flex items-center gap-1-5">
+                      <span class="badge ${info.tier === 'HARD' ? 'badge-primary' : ''}">${info.tier}</span>
+                      <span class="${info.tier === 'HARD' ? 'font-semibold' : ''}">${esc(m)}</span>
+                    </span>
+                    <span class="tabular-nums muted"><strong style="color:var(--foreground);">${done}</strong> / ${info.target}</span>
+                  </div>
+                  <div class="bar-track bar-track-sm"><div class="bar-fill" style="width:${pct}%;background:${done >= info.target ? 'var(--success)' : info.color};"></div></div>
                 </div>
               `;
             }).join('')}
@@ -3445,17 +3420,74 @@
     `);
   }
 
+  const STORY_CHAPTER_SCENES = [
+    {
+      location: 'Canyon de Basalte · Aube grise, vent sec',
+      scene1: 'La piste s’arrête là où commence la roche noire. Il fait encore nuit quand tu descends vers le fer froid, la gorge sèche et les paumes marquées par la poussière. Derrière toi, la vieille version de toi-même — celle qui remettait toujours à demain — reste dans la brume. On ne rachète pas son passé avec des belles paroles, partenaire. On le rachète avec du fer.',
+      scene2: 'À tes côtés, {POKE} gratte la terre et fait briller son aura face à la silhouette gigantesque de KRAAG. « Ne prie pas pour que la pierre soit tendre, lui murmures-tu en serrant les sangles. Deviens assez dur pour la fendre. »',
+      epilogue: 'Quand la poussière retombe sur le canyon, le silence a un goût nouveau. Tu essuies la craie sur ton front, tu regardes {POKE}, et tu sens pour la première fois que cette route mène quelque part.'
+    },
+    {
+      location: 'Quais Noirs de l’Enclume · Pluie glaciale',
+      scene1: 'La pluie cogne contre la tôle comme des coups de marteau. L’eau noire monte le long des piliers de fonte, et tes épaules portent encore le poids de la veille. Un homme faible cherche un abri quand l’orage éclate. Un guerrier marche droit dans l’averse jusqu’à ce que ses mains ne tremblent plus.',
+      scene2: 'VEXAR émerge des flots dans un rugissement qui fait vibrer le banc incliné. {POKE} se place devant toi, prêt à encaisser la vague. Tu inspires à fond, la cage thoracique haute : chaque répétition sous la barre va fendre son écume.',
+      epilogue: 'Les nuages se déchirent sur l’horizon d’acier. La mer se calme enfin. Tu ranges le Badge du Maelström contre ta poitrine : la tempête n’est plus dehors, elle est dans tes bras.'
+    },
+    {
+      location: 'Crête des Tonnerres · Pins calcinés, altitude 2 100 m',
+      scene1: 'On a allumé un petit feu de camp entre deux rochers, juste assez pour réchauffer les avant-bras avant la montée. Les anciens racontent que personne ne traverse la Crête sans un dos taillé dans le granit. La nuit, les éclairs dessinent l’ombre immense de MALTHOR au-dessus des câbles d’acier.',
+      scene2: 'Tu saisis la barre de traction. Tes doigts blanchissent. {POKE} hurle dans le tonnerre pour couvrir le vent. « La gravité n’est qu’un dieu jaloux, grondes-tu. On va le tirer jusqu’au sol. »',
+      epilogue: 'Le ciel redevient calme. Tes omoplates brûlent d’une fatigue propre, honnête, celle des hommes qui ne trichent pas. MALTHOR n’est plus qu’un tas de ferraille fumante derrière vous.'
+    },
+    {
+      location: 'Marais des Ronces · Brume toxique et cendres tièdes',
+      scene1: 'Ici, l’air est lourd et colle aux poumons. C’est l’endroit où la plupart des hommes lâchent l’affaire : pas par manque de force, mais parce que la répétition finit par user l’âme. Les ronces s’enroulent autour des genoux et chuchotent qu’un seul jour de faiblesse ne changera rien.',
+      scene2: 'SYLVANA se dresse au milieu des braises mortes. {POKE} bondit à tes côtés et illumine la brume. Tu verrouilles ton gainage, tu plantes tes talons dans la boue : ni tes abdos ni tes jambes ne céderont ce soir.',
+      epilogue: 'L’aube perce enfin la canopée brûlée. Le parfum de cendre fraîche remplace le poison. Tu notes dans le Carnet de Fer : « On tient debout par le noyau, ou on tombe. »'
+    },
+    {
+      location: 'Cimetière des Serments · Nuit sans lune',
+      scene1: 'Il y a des soirs où la barre semble peser deux fois son poids avant même d’être chargée. C’est là que rôde MORVATH. Il a la voix de toutes tes vieilles excuses, de toutes les fois où tu as douté de pouvoir atteindre le niveau que tu vises au naturel.',
+      scene2: 'Tu poses le front contre l’acier glacé une seconde. {POKE} reste immobile à ta droite, loyal jusqu’au bout. « Tu n’es qu’un fantôme, souffles-tu au spectre. Moi, je suis encore vivant, et j’ai une série à finir. »',
+      epilogue: 'Le brouillard se dissipe d’un coup sec. Pour la première fois, il n’y a plus aucun bruit parasite dans ta tête — juste le cliquetis franc des disques qu’on repose après un record.'
+    },
+    {
+      location: 'Caldeira du Sang · Fournaise volcanique',
+      scene1: 'La sueur s’évapore avant même de toucher le sol. Dans la caldeira, le métal rougit et les faux durs font demi-tour au premier palier. C’est ici que le volume accumulé semaine après semaine se transforme en densité pure — sans aucun raccourci, rien que du sang, du fer et du temps.',
+      scene2: 'PYROTH frappe son enclume de lave et fait trembler la roche. {POKE} rugit en réponse. Tu avances vers la fournaise sans baisser les yeux : « Le feu ne détruit pas l’acier. Il le trempe. »',
+      epilogue: 'La lave se fige en obsidienne sous tes bottes. Le Badge du Brasier est forgé. Même la chaleur de l’enfer ne te fait plus reculer.'
+    },
+    {
+      location: 'Pic des Dragons · Neige rouge au crépuscule',
+      scene1: 'À cette hauteur, plus personne ne regarde. Il n’y a ni public, ni applaudissements, ni réseaux sociaux — seulement le vent qui coupe le visage, la neige qui craque sous les pas, et la vérité brute de ce que tu vaux vraiment à 1m77 pour 80 kg.',
+      scene2: 'VYRAX déploie ses ailes immenses devant le soleil couchant. {POKE} se tient prêt pour l’assaut des cimes. Tu lèves le menton avec ce calme glacial que seuls connaissent ceux qui ont survécu à tous les hivers.',
+      epilogue: 'Le dragon s’incline en silence avant de disparaître dans les nuages. Sur la crête, tu ouvres ton Carnet : il ne reste plus qu’une seule page blanche avant le sommet.'
+    },
+    {
+      location: 'Le Panthéon de Cendre · Lever de soleil sanglant',
+      scene1: 'On y est, mon vieux. Huit routes de poussière, de sueur et de fer t’ont mené devant ces portes immenses. En regardant tes mains, tu reconnais chaque cicatrice, chaque séance faite à 35 minutes un soir de fatigue, chaque PR arraché au mental.',
+      scene2: 'Sur le trône se lève KRONOS-FER — non pas un monstre étranger, mais le reflet titanesque de tout ce que tu peux devenir. {POKE} lance son cri de guerre final. « Pour chaque promesse tenue, pour chaque jour où on n’a pas reculé… on finit le travail maintenant ! »',
+      epilogue: 'Les portes du Panthéon s’ouvrent sur une vallée dorée et paisible. Tu ranges le 8e Badge et tu refermes le Carnet de Fer. Tu n’es plus un errant : tu es devenu une légende naturelle — et la Ligue des Cendres t’attend.'
+    }
+  ];
+
   function openChapterLoreModal(idx) {
     const ch = STORY_CHAPTERS[idx];
     if (!ch) return;
+    const sc = STORY_CHAPTER_SCENES[idx] || {};
+    const comp = getCompanionInfo();
     const camp = getCampaignProgress();
     const defeated = idx < camp.defeatedCount;
     const isCurrentEnraged = idx === camp.currentIdx && camp.isEnraged;
+    const pokeName = comp.displayName || 'ton Pokémon';
+    const fmtStory = (txt) => esc((txt || '').replace(/\{POKE\}/g, pokeName));
+
     openModal(`${ch.actLabel} — ${ch.title}`, `
       <div class="stack-3">
         <div class="flex items-center gap-3">
           ${renderBadgeSVG(ch.badge, defeated, 58)}
           <div class="min-w-0">
+            <div class="text-xs font-semibold text-primary">${esc(sc.location || ch.title)}</div>
             <div class="text-base font-bold">${esc(ch.bossName)}</div>
             <div class="text-xs muted">${esc(ch.badge.name)} · ${fmtNum(ch.hp)} PV</div>
             <div class="flex gap-1 mt-1 flex-wrap">
@@ -3464,12 +3496,20 @@
           </div>
         </div>
 
-        <div class="journal-box text-xs" style="line-height:1.55;">
+        <div class="surface-subtle p-3 stack-2">
+          <div class="text-xs font-bold text-primary">I. SUR LA PISTE</div>
+          <p class="text-xs" style="margin:0;line-height:1.6;">${fmtStory(sc.scene1 || ch.lore)}</p>
+        </div>
+
+        <div class="journal-box text-xs" style="line-height:1.6;">
           <div class="font-bold mb-1" style="font-style:normal;color:#f59e0b;">📜 CARNET DE FER</div>
           ${esc(ch.journal || '')}
         </div>
 
-        <p class="text-sm" style="margin:0;line-height:1.55;">${esc(ch.lore)}</p>
+        <div class="surface-subtle p-3 stack-2">
+          <div class="text-xs font-bold text-primary">II. LE SERMENT DU FER (AVEC ${esc(pokeName.toUpperCase())})</div>
+          <p class="text-xs" style="margin:0;line-height:1.6;">${fmtStory(sc.scene2 || ch.lore)}</p>
+        </div>
 
         <div class="quote-box text-xs italic">
           <div class="font-bold mb-1" style="font-style:normal;">${esc(ch.bossName)} :</div>
@@ -3484,17 +3524,21 @@
         ` : ''}
 
         ${defeated ? `
-          <div class="surface-subtle p-3" style="border-color:var(--success);">
-            <div class="text-xs font-bold text-success mb-1">🏅 BADGE FORGÉ : ${esc(ch.badge.name.toUpperCase())}</div>
-            <div class="text-xs">${esc(ch.victoryText)}</div>
+          <div class="surface-subtle p-3 stack-2" style="border-color:var(--success);">
+            <div class="text-xs font-bold text-success">🏅 ÉPILOGUE — ${esc(ch.badge.name.toUpperCase())} FORGÉ</div>
+            <p class="text-xs" style="margin:0;line-height:1.6;">${fmtStory(sc.epilogue || ch.victoryText)}</p>
           </div>
         ` : ''}
 
-        <div class="surface-subtle p-3 text-xs">
+        <div class="surface-subtle p-2-5 text-xs">
           <strong>Relique :</strong> ${ch.relic.icon} ${esc(ch.relic.name)} — <span class="text-primary">${esc(ch.relic.bonus)}</span> (+${ch.rewardXP} XP)
         </div>
 
-        <button data-action="close-modal" class="btn-primary w-full py-2-5 text-sm">Fermer le Carnet</button>
+        <div class="flex items-center justify-between gap-2">
+          <button data-action="open-chapter-lore" data-idx="${idx - 1}" class="btn-secondary px-3 py-2 text-xs" ${idx <= 0 ? 'disabled' : ''}>← Acte préc.</button>
+          <button data-action="close-modal" class="btn-primary px-4 py-2 text-xs">Fermer</button>
+          <button data-action="open-chapter-lore" data-idx="${idx + 1}" class="btn-secondary px-3 py-2 text-xs" ${idx >= STORY_CHAPTERS.length - 1 || idx + 1 > camp.currentIdx ? 'disabled' : ''}>Acte suiv. →</button>
+        </div>
       </div>
     `);
   }
