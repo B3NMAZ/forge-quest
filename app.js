@@ -936,25 +936,49 @@
   }
 
   function calcPokeLevelFromXP(xp) {
-    const lvl = Math.max(1, Math.floor(Math.sqrt((Number(xp) || 0) / 85)) + 1);
-    const currFloor = Math.pow(lvl - 1, 2) * 85;
-    const nextFloor = Math.pow(lvl, 2) * 85;
-    const pct = Math.min(100, Math.round((((Number(xp) || 0) - currFloor) / (nextFloor - currFloor)) * 100));
-    return { level: lvl, pct, toNext: Math.max(0, nextFloor - (Number(xp) || 0)) };
+    const lvl = Math.min(100, Math.max(1, Math.floor(Math.sqrt((Number(xp) || 0) / 18)) + 1));
+    const currFloor = Math.pow(lvl - 1, 2) * 18;
+    const nextFloor = Math.pow(lvl, 2) * 18;
+    const pct = lvl >= 100 ? 100 : Math.min(100, Math.round((((Number(xp) || 0) - currFloor) / Math.max(1, nextFloor - currFloor)) * 100));
+    return { level: lvl, pct, toNext: lvl >= 100 ? 0 : Math.max(0, nextFloor - (Number(xp) || 0)) };
   }
 
-  function createDefaultRpg() {
+  function xpForPokeLevel(lvl) {
+    return Math.pow(Math.max(1, Number(lvl) || 1) - 1, 2) * 18;
+  }
+
+  function createDefaultRpg(starterId = null) {
+    if (starterId && DEX.POKEDEX_MAP[Number(starterId)]) {
+      const sid = Number(starterId);
+      return {
+        species: 'pyrox',
+        companionNickname: '',
+        activeId: sid,
+        team: [sid],
+        roster: {
+          [sid]: { id: sid, xp: xpForPokeLevel(5), caughtAt: new Date().toISOString(), nickname: '', shiny: false }
+        },
+        starterChosen: sid,
+        balls: { forge: 6, hyper: 1, master: 0 },
+        raidCharges: 2,
+        claimedBounties: {},
+        seasonBest: {},
+        leagueCleared: [],
+        reminderTime: '18:00',
+        reminderDays: 'daily',
+        mewtwo: { hp: 10000, maxHp: 10000, defeatedCount: 0, captured: false, attempts: 0 }
+      };
+    }
     return {
       species: 'pyrox',
       companionNickname: '',
       activeId: 4,
       team: [4, 7, 1],
       roster: {
-        4: { id: 4, xp: 340, caughtAt: isoDaysAgo(14), nickname: '', shiny: false },
-        7: { id: 7, xp: 180, caughtAt: isoDaysAgo(14), nickname: '', shiny: false },
-        1: { id: 1, xp: 180, caughtAt: isoDaysAgo(14), nickname: '', shiny: false }
+        4: { id: 4, xp: xpForPokeLevel(9), caughtAt: isoDaysAgo(14), nickname: '', shiny: false },
+        7: { id: 7, xp: xpForPokeLevel(7), caughtAt: isoDaysAgo(14), nickname: '', shiny: false },
+        1: { id: 1, xp: xpForPokeLevel(7), caughtAt: isoDaysAgo(14), nickname: '', shiny: false }
       },
-      captured: ['pyrox', 'ferrox', 'voltax'],
       balls: { forge: 6, hyper: 2, master: 0 },
       raidCharges: 3,
       claimedBounties: {},
@@ -968,29 +992,22 @@
 
   function ensureRpgDefaults(st) {
     if (!st.rpg) st.rpg = createDefaultRpg();
-    if (!st.rpg.roster || typeof st.rpg.roster !== 'object') {
+    if (!st.rpg.roster || typeof st.rpg.roster !== 'object' || Object.keys(st.rpg.roster).length === 0) {
       st.rpg.roster = {
-        4: { id: 4, xp: 340, caughtAt: new Date().toISOString(), nickname: '', shiny: false },
-        7: { id: 7, xp: 180, caughtAt: new Date().toISOString(), nickname: '', shiny: false },
-        1: { id: 1, xp: 180, caughtAt: new Date().toISOString(), nickname: '', shiny: false }
+        4: { id: 4, xp: xpForPokeLevel(5), caughtAt: new Date().toISOString(), nickname: '', shiny: false }
       };
     }
     if (Array.isArray(st.rpg.captured) && st.rpg.captured.includes('mewtwo') && !st.rpg.roster[150]) {
-      st.rpg.roster[150] = { id: 150, xp: 1200, caughtAt: new Date().toISOString(), nickname: '', shiny: false };
-    }
-    for (const sid of [4, 7, 1]) {
-      if (!st.rpg.roster[sid] && !Object.keys(st.rpg.roster).some(k => Number(k) === sid + 1 || Number(k) === sid + 2)) {
-        st.rpg.roster[sid] = { id: sid, xp: sid === 4 ? 340 : 180, caughtAt: new Date().toISOString(), nickname: '', shiny: false };
-      }
+      st.rpg.roster[150] = { id: 150, xp: xpForPokeLevel(70), caughtAt: new Date().toISOString(), nickname: '', shiny: false };
     }
     const ownedIds = Object.keys(st.rpg.roster).map(Number).filter(n => DEX.POKEDEX_MAP[n]);
     if (!st.rpg.activeId || !st.rpg.roster[st.rpg.activeId]) st.rpg.activeId = ownedIds[0] || 4;
     if (!Array.isArray(st.rpg.team) || !st.rpg.team.length) {
-      st.rpg.team = ownedIds.slice(0, 3);
+      st.rpg.team = ownedIds.slice(0, 6);
     } else {
-      st.rpg.team = st.rpg.team.map(Number).filter(id => st.rpg.roster[id]).slice(0, 3);
-      if (!st.rpg.team.includes(st.rpg.activeId)) st.rpg.team.unshift(st.rpg.activeId);
-      st.rpg.team = st.rpg.team.slice(0, 3);
+      st.rpg.team = [...new Set(st.rpg.team.map(Number).filter(id => st.rpg.roster[id]))].slice(0, 6);
+      if (!st.rpg.team.includes(Number(st.rpg.activeId))) st.rpg.team.unshift(Number(st.rpg.activeId));
+      st.rpg.team = st.rpg.team.slice(0, 6);
     }
     if (!st.rpg.balls) st.rpg.balls = { forge: 6, hyper: 2, master: 0 };
     if (typeof st.rpg.balls.forge !== 'number') st.rpg.balls.forge = 6;
@@ -1265,33 +1282,50 @@
   function getDurationMode(id) { return DURATION_MODES.find(d => d.id === id) || DURATION_MODES[1]; }
   function isExerciseAvailable(ex) { const eq = getEquipmentById(ex.equipmentId); return eq ? !!eq.available : true; }
 
-  const SPORT_BIOMES = [
-    { id: 'Pectoraux',         label: '🔥 Forge Pecs',        types: ['Feu', 'Combat', 'Dragon'],           desc: 'Attire Feu, Combat & Dragon' },
-    { id: 'Dos',               label: '🪨 Canyon Dos',        types: ['Roche', 'Sol', 'Acier', 'Spectre'],  desc: 'Attire Roche, Sol, Acier & Spectre' },
-    { id: 'Abdos & Lombaires', label: '🔮 Crypte Core',       types: ['Psy', 'Poison', 'Insecte'],          desc: 'Attire Psy, Poison & Insecte' },
-    { id: 'Jambes',            label: '🌊 Fjords Jambes',     types: ['Eau', 'Glace', 'Plante'],            desc: 'Attire Eau, Glace & Plante' },
-    { id: 'Cardio',            label: '⚡ Plaines Bras/Cardio', types: ['Électrik', 'Vol', 'Normal', 'Fée'], desc: 'Attire Électrik, Vol, Normal & Fée' },
-    { id: 'Légendaire',        label: '👑 Sanctuaire Légendaire', types: ['Légendaire'],                    desc: 'Artikodin, Électhor, Sulfura & Mew' }
-  ];
+  function getUnlockedKantoRoutes() {
+    const camp = getCampaignProgress();
+    const badges = camp.defeatedCount || 0;
+    const routes = DEX.KANTO_ROUTES || [];
+    return routes.map(r => ({ ...r, unlocked: badges >= r.minBadges }));
+  }
 
-  function pickWildEncounter(preferredPokeId = null, biomeId = null) {
+  function getRouteStartLevel(routeId) {
+    const map = { route_1: 5, route_2: 12, route_3: 20, route_4: 26, route_5: 33, route_6: 40, route_7: 46, route_8: 55 };
+    return map[routeId] || 5;
+  }
+
+  function pickWildEncounter(preferredPokeId = null, routeId = null) {
     if (preferredPokeId && DEX.POKEDEX_MAP[Number(preferredPokeId)]) return Number(preferredPokeId);
     const owned = state.rpg.roster || {};
-    const biome = SPORT_BIOMES.find(b => b.id === (biomeId || ui.huntBiome)) || SPORT_BIOMES[0];
+    const routes = getUnlockedKantoRoutes();
+    const unlockedRoutes = routes.filter(r => r.unlocked);
+    const chosen = routes.find(r => r.id === routeId && r.unlocked)
+      || unlockedRoutes[unlockedRoutes.length - 1]
+      || routes[0];
+    if (!chosen) return 16;
 
-    let pool;
-    if (biome.id === 'Légendaire') {
-      const ownedCount = Object.keys(owned).length;
-      const legIds = [144, 145, 146];
-      if (state.rpg.mewtwo?.captured || ownedCount >= 12) legIds.push(151); // Mew unlocked!
-      pool = legIds.map(id => DEX.POKEDEX_MAP[id]).filter(Boolean);
-    } else {
-      pool = DEX.POKEDEX.filter(p => p.rarity !== 'legendaire' && p.types.some(t => biome.types.includes(t)));
-    }
+    const pool = chosen.ids.map(id => DEX.POKEDEX_MAP[id]).filter(Boolean);
     const uncaptured = pool.filter(p => !owned[p.id]);
     const finalPool = uncaptured.length ? uncaptured : pool;
-    if (!finalPool.length) return 25;
+    if (!finalPool.length) return 16;
     return finalPool[Math.floor(Math.random() * finalPool.length)].id;
+  }
+
+  function startNewGameWithStarter(starterId) {
+    const sid = Number(starterId) || 4;
+    state.workouts = [];
+    state.bodyLogs = [];
+    state.activeWorkout = null;
+    state.settings.isDemoData = false;
+    state.rpg = createDefaultRpg(sid);
+    stopRestTimer();
+    if (ui.elapsedIntervalId) clearInterval(ui.elapsedIntervalId);
+    persist();
+    closeModal();
+    ui.tab = 'adventure';
+    render();
+    playSound('crit');
+    showToast(`⚔️ Nouvelle Partie lancée avec ${getPoke(sid).name} (Niv. 5) — Route 1 !`, 'success');
   }
 
   function getSportSynergyBonus(pokeId) {
@@ -2131,15 +2165,10 @@
     const completed = { id: aw.id, date: new Date().toISOString(), name: aw.name || 'Séance', durationSec, notes: aw.notes || '', exercises: cleaned, xpEarned };
     const dmgDealt = calcWorkoutBossDamage(completed, prevCamp.unlockedRelics, prevCamp.chapter?.bossTypes || null);
 
-    // Determine dominant muscle group trained in this workout for smart Sport-Capture biome
-    const mCount = {};
-    for (const e of cleaned) {
-      const ex = getExerciseById(e.exerciseId);
-      if (ex) mCount[ex.muscle] = (mCount[ex.muscle] || 0) + e.sets.length;
-    }
-    const topMuscle = Object.entries(mCount).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Pectoraux';
-    const biomeId = ['Pectoraux', 'Dos', 'Abdos & Lombaires', 'Jambes'].includes(topMuscle) ? topMuscle : 'Cardio';
-    ui.huntBiome = biomeId;
+    // Select highest unlocked Kanto Route for post-workout wild encounter
+    const unlockedRoutes = getUnlockedKantoRoutes();
+    const topRoute = unlockedRoutes[unlockedRoutes.length - 1] || KANTO_ROUTES[0];
+    ui.huntBiome = topRoute.id;
 
     state.workouts.push(completed);
     state.activeWorkout = null;
@@ -2182,7 +2211,7 @@
     const evolved = readyEvos.length > 0;
     if (leveledUp || bossDefeated || promoted || evolved) playSound('crit');
 
-    const wildSpotId = pickWildEncounter(null, biomeId);
+    const wildSpotId = pickWildEncounter(null, topRoute.id);
     ui.tab = 'adventure';
     render();
     openVictoryModal({ completed, dmgDealt, xpEarned, prCount, prevComp, newComp, leveledUp, evolved, bossDefeated, prevRanked, newRanked, mmrDelta, promoted, lootBalls, wildSpotId, readyEvos });
@@ -2397,18 +2426,22 @@
                   </button>
                 ` : ''}
 
-                <!-- 3-Pokémon Tactical Team Switcher -->
+                <!-- 6-Pokémon Party Switcher (1 Principal + 5 Soutiens) -->
                 <div>
-                  <div class="text-xs muted mb-1">Équipe de combat (clique pour changer de Chef face au Boss) :</div>
+                  <div class="text-xs muted mb-1">Équipe (${comp.teamEntries.length}/6) — clique sur un Pokémon pour le passer Principal :</div>
                   <div class="team-strip">
-                    ${comp.teamEntries.map(tm => {
+                    ${Array.from({ length: 6 }, (_, i) => {
+                      const tm = comp.teamEntries[i];
+                      if (!tm) {
+                        return `<button data-action="open-wild-hunt" class="team-slot" style="opacity:0.45;" title="Capturer un Pokémon pour remplir l'équipe"><div class="text-base muted">○</div><div class="text-xs muted" style="font-size:10.5px;">Libre</div></button>`;
+                      }
                       const isLead = tm.id === comp.pokeId;
                       const tEff = getBossTypeEffectiveness(tm.id, camp.chapter.bossTypes || []);
                       return `
                         <button data-action="set-lead-pokemon" data-id="${tm.id}" class="team-slot ${isLead ? 'team-slot-lead' : ''}">
-                          ${renderPokemonArt(tm.id, 44)}
-                          <div class="text-xs font-bold truncate w-full">${esc(tm.poke.name)}</div>
-                          <div class="text-xs muted tabular-nums" style="font-size:11px;">Niv.${tm.level} ${tEff >= 1.35 ? '🔥' : tEff <= 0.85 ? '⚠️' : ''}</div>
+                          ${renderPokemonArt(tm.id, 42)}
+                          <div class="text-xs font-bold truncate w-full">${isLead ? '★ ' : ''}${esc(tm.poke.name)}</div>
+                          <div class="text-xs muted tabular-nums" style="font-size:10.5px;">N.${tm.level} ${tEff >= 1.35 ? '🔥' : tEff <= 0.85 ? '⚠️' : ''}</div>
                         </button>
                       `;
                     }).join('')}
@@ -2420,7 +2453,7 @@
             <div class="divider-t pt-2 flex flex-wrap items-center justify-between gap-2">
               <div class="text-xs muted">Dresseur <strong>Niv. ${comp.level}</strong> · ${fmtNum(comp.xp)} XP</div>
               <div class="flex flex-wrap gap-1-5">
-                <button data-action="open-wild-hunt" class="btn-primary px-2-5 py-1-5 text-xs">🎯 Safari Sport (${state.rpg.balls.forge + state.rpg.balls.hyper + state.rpg.balls.master} Balls)</button>
+                <button data-action="open-wild-hunt" class="btn-primary px-2-5 py-1-5 text-xs">🌲 Routes Kanto (${state.rpg.balls.forge + state.rpg.balls.hyper + state.rpg.balls.master} Balls)</button>
                 <button data-action="open-companion-modal" class="btn-secondary px-2-5 py-1-5 text-xs">📖 Pokédex (${caughtCount}/${totalDex})</button>
               </div>
             </div>
@@ -3682,10 +3715,46 @@
     `);
   }
 
+  function openChooseStarterModal() {
+    const starters = [
+      { id: 1, tag: '🌿 Avantage vs KRAAG (Badge #1)', desc: 'Plante / Poison · Affinité Jambes. Évolue en Herbizarre (Niv. 16) puis Florizarre (Niv. 32).' },
+      { id: 4, tag: '🔥 Affinité Pectoraux HARD', desc: 'Feu · Poussée brute. Évolue en Reptincel (Niv. 16) puis Dracaufeu (Niv. 36).' },
+      { id: 7, tag: '🌊 Avantage vs KRAAG (Badge #1)', desc: 'Eau · Force d’ancrage. Évolue en Carabaffe (Niv. 16) puis Tortank (Niv. 36).' }
+    ];
+    openModal('⚔️ NOUVELLE PARTIE — CHOISIS TON STARTER (NIV. 5)', `
+      <div class="stack-3">
+        <div class="journal-box text-xs">
+          « La route de Kanto commence ici, partenaire. Choisis le compagnon qui marchera à tes côtés dans la poussière et le fer. Tu débuteras à zéro, Route 1, Niveau 5. »
+        </div>
+        <div class="stack-2">
+          ${starters.map(s => {
+            const p = getPoke(s.id);
+            return `
+              <button data-action="choose-starter" data-id="${s.id}" class="surface-subtle p-3 w-full text-left flex items-center gap-3" style="cursor:pointer;border-color:${p.color};">
+                ${renderPokemonArt(s.id, 68, '', false)}
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-sm font-bold">#${p.numStr} ${esc(p.name)}</span>
+                    <span class="badge" style="background:${p.color};color:#fff;">Niv. 5</span>
+                  </div>
+                  <div class="text-xs font-semibold text-primary mt-1">${esc(s.tag)}</div>
+                  <div class="text-xs muted mt-1">${esc(s.desc)}</div>
+                </div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+        <button data-action="close-modal" class="btn-secondary w-full py-2 text-xs">Annuler</button>
+      </div>
+    `);
+  }
+
   function openWildHuntModal() {
     const sets7d = getMuscleSetsLast7Days();
+    const routes = getUnlockedKantoRoutes();
+    const camp = getCampaignProgress();
     const ownedCount = Object.keys(state.rpg.roster || {}).length;
-    openModal('🎯 Safari Sport — Chasse par Biome', `
+    openModal('🌲 Routes de Kanto — Chasse Progressive', `
       <div class="stack-3">
         <div class="surface-subtle p-2-5 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div class="flex items-center gap-3 tabular-nums">
@@ -3693,25 +3762,28 @@
             <span class="flex items-center gap-1">${renderBallSVG('hyper', 20)} <strong>${state.rpg.balls.hyper}</strong></span>
             <span class="flex items-center gap-1">${renderBallSVG('master', 20)} <strong>${state.rpg.balls.master}</strong></span>
           </div>
-          <span class="muted">Pokédex : <strong>${ownedCount}/151</strong></span>
+          <span class="muted">Badges : <strong>${camp.defeatedCount}/8</strong> · Pokédex : <strong>${ownedCount}/151</strong></span>
         </div>
 
         <div class="text-xs muted">
-          Choisis un biome lié à tes séances : si tu as validé <strong>≥ 4 séries</strong> sur cette zone cette semaine, tu gagnes <strong>+12 % de Synergie Musculaire</strong> sur la capture !
+          Les routes se débloquent au fil de tes <strong>Badges</strong>, dans l’ordre de Pokémon Kanto. Plus tu avances, plus les Pokémon sauvages sont rares et haut niveau !
         </div>
 
         <div class="stack-2">
-          ${SPORT_BIOMES.map(b => {
-            const mSets = b.id === 'Légendaire' ? 0 : (sets7d[b.id] || 0);
-            const hasBonus = mSets >= 4;
-            const isLeg = b.id === 'Légendaire';
+          ${routes.map(r => {
+            const hasBonus = (sets7d[r.muscle] || 0) >= 4;
+            const isEndgame = r.minBadges >= 7;
             return `
-              <button data-action="hunt-biome" data-biome="${esc(b.id)}" class="surface-subtle p-3 w-full text-left flex items-center justify-between gap-2 ${isLeg ? 'mewtwo-card' : ''}" style="cursor:pointer;">
+              <button ${r.unlocked ? `data-action="hunt-route" data-route="${esc(r.id)}"` : 'disabled'} class="surface-subtle p-3 w-full text-left flex items-center justify-between gap-2 ${isEndgame && r.unlocked ? 'mewtwo-card' : ''}" style="cursor:${r.unlocked ? 'pointer' : 'not-allowed'};${r.unlocked ? '' : 'opacity:0.5;'}">
                 <div class="min-w-0">
-                  <div class="text-sm font-bold">${esc(b.label)} ${hasBonus ? `<span class="badge badge-success" style="font-size:10px;">+12 % Synergie</span>` : ''}</div>
-                  <div class="text-xs muted">${esc(b.desc)}</div>
+                  <div class="text-sm font-bold">
+                    ${r.unlocked ? r.icon : '🔒'} ${esc(r.name)}
+                    <span class="badge" style="font-size:10px;">${esc(r.levelRange)}</span>
+                    ${r.unlocked && hasBonus ? `<span class="badge badge-success" style="font-size:10px;">+12 % Synergie</span>` : ''}
+                  </div>
+                  <div class="text-xs muted mt-1">${r.unlocked ? esc(r.desc) : `Débloqué à ${r.minBadges} Badge${r.minBadges > 1 ? 's' : ''} (${camp.defeatedCount}/${r.minBadges})`}</div>
                 </div>
-                <span class="${isLeg ? 'btn-psychic' : 'btn-primary'} px-3 py-1-5 text-xs shrink-0">Chasser →</span>
+                <span class="${r.unlocked ? (isEndgame ? 'btn-psychic' : 'btn-primary') : 'btn-secondary'} px-2-5 py-1-5 text-xs shrink-0">${r.unlocked ? 'Explorer →' : 'Verrouillé'}</span>
               </button>
             `;
           }).join('')}
@@ -3760,7 +3832,7 @@
             <span class="flex items-center gap-1">${renderBallSVG('master', 20)} <strong>${state.rpg.balls.master}</strong></span>
           </div>
           <div class="flex gap-1-5">
-            <button data-action="open-wild-hunt" class="btn-primary px-2-5 py-1-5 text-xs">🎯 Safari Sport</button>
+            <button data-action="open-wild-hunt" class="btn-primary px-2-5 py-1-5 text-xs">🌲 Routes Kanto</button>
             <button data-action="open-mewtwo-raid" class="btn-psychic px-2-5 py-1-5 text-xs">🟣 Mewtwo</button>
           </div>
         </div>
@@ -3774,7 +3846,7 @@
         </div>
 
         <div class="text-xs muted">
-          Boss actuel : <strong>${esc(camp.chapter.bossName)}</strong> (${(bossTypes).join(' / ')}) · Équipe active : <strong>${team.length}/3</strong>
+          Boss actuel : <strong>${esc(camp.chapter.bossName)}</strong> (${(bossTypes).join(' / ')}) · Équipe : <strong>${team.length}/6</strong>
         </div>
 
         <div class="dex-grid">
@@ -3793,7 +3865,7 @@
                   <span class="rarity-pill ${p.rarityCls}" style="font-size:10px;">${eff >= 1.35 ? '🔥×1.45' : esc(p.rarityLabel)}</span>
                 </div>
                 ${renderPokemonArt(p.id, 68)}
-                <div class="text-xs font-bold truncate w-full">${esc(p.name)}</div>
+                <div class="text-xs font-bold truncate w-full">${entry?.shiny ? '✨ ' : ''}${esc(p.name)}</div>
                 <div class="flex gap-1 flex-wrap justify-center">
                   ${p.types.map(t => `<span class="type-chip" style="background:${(DEX.TYPE_META[t] || {}).color || '#64748b'};font-size:10px;padding:1px 6px;">${esc(t)}</span>`).join('')}
                 </div>
@@ -3802,13 +3874,13 @@
                   <div class="flex flex-col gap-1 w-full mt-1">
                     ${canEvo ? `<button data-action="evolve-pokemon" data-id="${p.id}" class="btn-primary w-full py-1 text-xs">✨ Évoluer</button>` : ''}
                     ${isLead
-                      ? `<span class="badge badge-primary justify-center" style="font-size:11px;">★ Chef d’Équipe</span>`
-                      : `<button data-action="set-lead-pokemon" data-id="${p.id}" class="btn-secondary w-full py-1 text-xs">★ Mettre Chef</button>`}
-                    ${!isLead ? `<button data-action="toggle-team-pokemon" data-id="${p.id}" class="btn-secondary w-full py-1 text-xs" style="font-size:11px;">${inTeam ? '− Retirer Équipe' : '+ Équipe (3 max)'}</button>` : ''}
+                      ? `<span class="badge badge-primary justify-center" style="font-size:11px;">★ Principal</span>`
+                      : `<button data-action="set-lead-pokemon" data-id="${p.id}" class="btn-secondary w-full py-1 text-xs">★ Mettre Principal</button>`}
+                    ${!isLead ? `<button data-action="toggle-team-pokemon" data-id="${p.id}" class="btn-secondary w-full py-1 text-xs" style="font-size:11px;">${inTeam ? '− Retirer Équipe' : '+ Équipe (6 max)'}</button>` : ''}
                   </div>
                 ` : (p.id === 150
                   ? `<button data-action="open-mewtwo-raid" class="btn-psychic w-full py-1 text-xs mt-1">🟣 Raid Bonus</button>`
-                  : `<button data-action="start-capture-species" data-id="${p.id}" class="btn-primary w-full py-1 text-xs mt-1">🎯 Traquer</button>`)}
+                  : `<button data-action="open-wild-hunt" class="btn-secondary w-full py-1 text-xs mt-1">🌲 Routes Kanto</button>`)}
               </div>
             `;
           }).join('')}
@@ -3870,7 +3942,7 @@
         </div>
 
         <div id="capture-footer-actions" class="flex justify-between gap-2">
-          <button data-action="open-wild-hunt" class="btn-secondary px-3 py-2 text-xs">🎯 Autre Biome</button>
+          <button data-action="open-wild-hunt" class="btn-secondary px-3 py-2 text-xs">🗺️ Autre Route</button>
           <button data-action="close-modal" class="btn-secondary px-3 py-2 text-xs">Fuir</button>
         </div>
       </div>
@@ -3915,11 +3987,18 @@
       if (success) {
         playSound('crit');
         const isNew = !state.rpg.roster[pokeId];
+        const startLvl = isMewtwo ? 70 : getRouteStartLevel(ui.huntBiome);
         if (isNew) {
-          state.rpg.roster[pokeId] = { id: pokeId, xp: isMewtwo ? 1000 : 120, caughtAt: new Date().toISOString(), nickname: '', shiny: !!isShiny };
+          state.rpg.roster[pokeId] = { id: pokeId, xp: xpForPokeLevel(startLvl), caughtAt: new Date().toISOString(), nickname: '', shiny: !!isShiny };
         } else {
           state.rpg.roster[pokeId].xp += 180;
           if (isShiny) state.rpg.roster[pokeId].shiny = true;
+        }
+        // Auto-add to 6-Pokémon party if there is a free slot
+        let autoAddedToTeam = false;
+        if (Array.isArray(state.rpg.team) && state.rpg.team.length < 6 && !state.rpg.team.includes(pokeId)) {
+          state.rpg.team.push(pokeId);
+          autoAddedToTeam = true;
         }
         if (isMewtwo) {
           state.rpg.mewtwo.captured = true;
@@ -3936,16 +4015,16 @@
         }
         if (actor) actor.innerHTML = renderPokemonArt(pokeId, 134, '', isShiny);
         if (status) {
-          status.innerHTML = `<span class="text-success font-bold">✨ #${p.numStr} ${esc(p.name.toUpperCase())}${isShiny ? ' SHINY' : ''} CAPTURÉ ! ${isNew ? (isMewtwo ? '(+350 XP !)' : '(+80 XP !)') : '(+180 XP bonus !)'}</span>`;
+          status.innerHTML = `<span class="text-success font-bold">✨ #${p.numStr} ${esc(p.name.toUpperCase())}${isShiny ? ' SHINY' : ''} CAPTURÉ (Niv. ${startLvl}) ! ${autoAddedToTeam ? 'Rejoint ton équipe (6 max) !' : (isNew ? 'Envoyé au PC Pokédex !' : '+180 XP bonus !')}</span>`;
         }
         const footer = document.getElementById('capture-footer-actions');
         if (footer) {
           footer.innerHTML = `
-            <button data-action="set-lead-pokemon" data-id="${pokeId}" class="btn-primary flex-1 py-2 text-xs">★ Mettre Chef d’Équipe</button>
+            <button data-action="set-lead-pokemon" data-id="${pokeId}" class="btn-primary flex-1 py-2 text-xs">★ Mettre Principal</button>
             <button data-action="open-companion-modal" class="btn-secondary px-3 py-2 text-xs">📖 Pokédex</button>
           `;
         }
-        showToast(`🎉 ${p.name}${isShiny ? ' ✨ SHINY' : ''} rejoint ton Pokédex !`, 'success');
+        showToast(`🎉 ${p.name}${isShiny ? ' ✨ SHINY' : ''} (Niv. ${startLvl}) capturé !`, 'success');
       } else {
         if (actor) actor.innerHTML = renderPokemonArt(pokeId, 134, '', isShiny);
         if (status) status.innerHTML = `<span class="text-error font-semibold">💥 ${esc(p.name)} s’est échappé ! Retente ta chance !</span>`;
@@ -4295,7 +4374,7 @@
         <div class="divider-t pt-3 stack-2">
           <div class="text-xs font-semibold">Partie</div>
           <div class="flex flex-wrap gap-2">
-            <button data-action="reset-real" class="btn-secondary px-3 py-1-5 text-xs">Nouvelle Partie à zéro (Niv. 1)</button>
+            <button data-action="reset-real" class="btn-primary px-3 py-1-5 text-xs">🎮 Nouvelle Partie (Choisir Starter)</button>
             <button data-action="reset-demo" class="btn-secondary px-3 py-1-5 text-xs">Recharger l’aperçu</button>
           </div>
         </div>
@@ -4332,17 +4411,60 @@
     else if (a === 'close-modal') closeModal();
     else if (a === 'open-settings') openSettingsModal();
     else if (a === 'open-companion-modal') openCompanionModal();
-    else if (a === 'open-wild-hunt') openCaptureModal(pickWildEncounter(), false);
-    else if (a === 'start-capture-species') openCaptureModal(t.dataset.id, false);
-    else if (a === 'start-capture-mewtwo') openCaptureModal('mewtwo', true);
+    else if (a === 'open-wild-hunt') openWildHuntModal();
+    else if (a === 'hunt-route') {
+      ui.huntBiome = t.dataset.route || 'route_1';
+      openCaptureModal(pickWildEncounter(null, ui.huntBiome), false);
+    }
+    else if (a === 'set-dex-filter') {
+      ui.dexFilter = t.dataset.filter || 'all';
+      openCompanionModal();
+    }
+    else if (a === 'start-capture-species') openCaptureModal(Number(t.dataset.id), false);
+    else if (a === 'start-capture-mewtwo') openCaptureModal(150, true);
     else if (a === 'throw-ball') executeBallThrow(t.dataset.ball);
-    else if (a === 'equip-species') {
-      const sid = t.dataset.id;
-      if (COMPANION_SPECIES[sid] && state.rpg.captured.includes(sid)) {
-        state.rpg.species = sid;
+    else if (a === 'set-lead-pokemon' || a === 'equip-species') {
+      const pid = Number(t.dataset.id);
+      if (state.rpg.roster[pid]) {
+        state.rpg.activeId = pid;
+        const others = (state.rpg.team || []).filter(id => id !== pid && state.rpg.roster[id]);
+        state.rpg.team = [pid, ...others].slice(0, 6);
         persist(); closeModal(); render(); playSound('crit');
-        showToast(`★ ${COMPANION_SPECIES[sid].stages[0].name} équipé comme Compagnon Actif !`, 'success');
+        showToast(`★ ${getPoke(pid).name} est maintenant ton Pokémon Principal !`, 'success');
       }
+    }
+    else if (a === 'toggle-team-pokemon') {
+      const pid = Number(t.dataset.id);
+      if (state.rpg.roster[pid]) {
+        const idx = state.rpg.team.indexOf(pid);
+        if (idx >= 0) {
+          if (pid === state.rpg.activeId) {
+            showToast('Impossible de retirer ton Pokémon Principal. Change d’abord de Principal.', 'warning');
+          } else {
+            state.rpg.team.splice(idx, 1);
+            persist(); render(); openCompanionModal();
+            showToast(`${getPoke(pid).name} renvoyé au PC Pokédex.`, 'info');
+          }
+        } else {
+          if (state.rpg.team.length >= 6) {
+            showToast('Ton équipe est complète (6/6 max). Retire d’abord un Pokémon.', 'warning');
+          } else {
+            state.rpg.team.push(pid);
+            persist(); render(); openCompanionModal();
+            showToast(`⚔️ ${getPoke(pid).name} rejoint ton équipe (${state.rpg.team.length}/6) !`, 'success');
+          }
+        }
+      }
+    }
+    else if (a === 'evolve-pokemon') {
+      const pid = Number(t.dataset.id);
+      if (evolvePokemon(pid)) {
+        closeModal();
+        render();
+      }
+    }
+    else if (a === 'choose-starter') {
+      startNewGameWithStarter(Number(t.dataset.id));
     }
     else if (a === 'open-mewtwo-raid') { ui.raidLog = ''; openMewtwoRaidModal(); }
     else if (a === 'raid-attack-mewtwo') executeMewtwoRaidAttack();
@@ -4463,8 +4585,7 @@
       showToast('Sauvegarde JSON exportée !', 'success');
     }
     else if (a === 'reset-real') {
-      state.workouts = []; state.bodyLogs = []; state.activeWorkout = null; state.settings.isDemoData = false;
-      persist(); closeModal(); render(); showToast('Nouvelle Partie lancée au Niveau 1 ⚔️', 'success');
+      openChooseStarterModal();
     }
     else if (a === 'reset-demo') { state = createInitialState(true); applyTheme(state.settings.theme); persist(); closeModal(); render(); }
   });
