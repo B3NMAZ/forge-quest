@@ -1357,24 +1357,79 @@
     return mSets >= 4 ? 0.05 : 0;
   }
 
-  function calcCatchChance(pokeId, ballType, isMewtwoWeakened = false) {
+  function getPokedexPassiveBonuses() {
+    const roster = state.rpg?.roster || {};
+    const ownedIds = Object.keys(roster).map(Number).filter(id => DEX.POKEDEX_MAP[id]);
+    let powerPct = 0;
+    let shinyCount = 0;
+    const rarityPower = { commun: 1, starter: 2, rare: 2, epique: 3, legendaire: 5 };
+    for (const id of ownedIds) {
+      const p = DEX.POKEDEX_MAP[id];
+      const entry = roster[id];
+      powerPct += rarityPower[p.rarity] || 1;
+      if (entry?.shiny) { powerPct += 2; shinyCount++; }
+    }
+    const catchBonusPct = Math.min(12, Math.floor(ownedIds.length / 5) * 0.5);
+    return { caughtCount: ownedIds.length, powerPct, catchBonusPct, shinyCount };
+  }
+
+  function getTrainerCombatProfile() {
+    const comp = getCompanionInfo();
+    const dex = getPokedexPassiveBonuses();
+    const lead = comp.poke;
+    const leadIsFinal = !lead.evoTo;
+    const leadPowerPct = lead.rarity === 'legendaire' ? 25 : (leadIsFinal ? 20 : 15);
+    const leadCatchBonusPct = lead.rarity === 'legendaire' ? 4 : 2;
+    const rawStatSum = comp.stats.ATK + comp.stats.DEF + comp.stats.CORE + comp.stats.VIT + comp.stats.TEC;
+    const totalPowerMult = 1 + (dex.powerPct + leadPowerPct) / 100;
+    const trainerPower = Math.round((40 + comp.level * 12 + rawStatSum * 3.2) * totalPowerMult);
+    const trainerMaxHp = Math.round(120 + comp.level * 14 + comp.stats.DEF * 4 + comp.stats.CORE * 3);
+    return {
+      level: comp.level,
+      stats: comp.stats,
+      rawStatSum,
+      dex,
+      lead,
+      leadLevel: comp.pokeLevel,
+      leadPowerPct,
+      leadCatchBonusPct,
+      totalPowerMult,
+      trainerPower,
+      trainerMaxHp
+    };
+  }
+
+  function getWildPokemonStats(pokeId, isMewtwo = false) {
+    const p = getPoke(pokeId);
+    const lvl = isMewtwo ? 70 : getRouteStartLevel(ui.huntBiome);
+    const rarityMult = { commun: 0.85, starter: 1.05, rare: 1.15, epique: 1.4, legendaire: 1.85 }[p.rarity] || 1.0;
+    const wildPower = Math.round((35 + lvl * 11) * rarityMult);
+    const wildMaxHp = isMewtwo ? 900 : Math.round((75 + lvl * 14) * rarityMult);
+    return { level: lvl, wildPower, wildMaxHp };
+  }
+
+  function calcCatchChance(pokeId, ballType, isMewtwoWeakened = false, hpRatio = 1.0) {
     const p = getPoke(pokeId);
     const ball = BALL_TYPES[ballType] || BALL_TYPES.forge;
     if (ballType === 'master') return 1.0;
     const rarityBase = {
-      commun: 0.36,
-      starter: 0.14,
-      rare: 0.15,
-      epique: 0.07,
-      legendaire: 0.03
+      commun: 0.32,
+      starter: 0.13,
+      rare: 0.14,
+      epique: 0.065,
+      legendaire: 0.025
     };
-    let base = rarityBase[p.rarity] ?? 0.20;
+    let base = rarityBase[p.rarity] ?? 0.18;
     if (Number(pokeId) === 150) {
-      base = state.rpg.mewtwo.hp <= 0 ? 0.06 : (isMewtwoWeakened ? 0.04 : 0.02);
+      base = state.rpg.mewtwo.hp <= 0 ? 0.05 : (isMewtwoWeakened ? 0.035 : 0.015);
     }
+    // Authentic Pokémon weakening multiplier based on remaining HP%
+    const hpMult = hpRatio <= 0.20 ? 2.15 : (hpRatio <= 0.50 ? 1.4 : 0.65);
+    const trainer = getTrainerCombatProfile();
+    const dexCatchBonus = (trainer.dex.catchBonusPct + trainer.leadCatchBonusPct) / 100;
     const synergy = Number(pokeId) === 150 ? 0 : getSportSynergyBonus(pokeId);
-    const raw = (base + synergy) * ball.mult;
-    const maxCap = p.rarity === 'legendaire' ? 0.12 : (p.rarity === 'epique' ? 0.24 : (p.rarity === 'rare' || p.rarity === 'starter' ? 0.42 : 0.78));
+    const raw = (base * hpMult + synergy + dexCatchBonus * 0.5) * ball.mult;
+    const maxCap = p.rarity === 'legendaire' ? 0.18 : (p.rarity === 'epique' ? 0.38 : (p.rarity === 'rare' || p.rarity === 'starter' ? 0.58 : 0.85));
     return Math.min(maxCap, Math.max(0.02, raw));
   }
 
@@ -1384,15 +1439,15 @@
   }
 
   function calcMewtwoRaidStrike() {
+    const trainer = getTrainerCombatProfile();
     const comp = getCompanionInfo();
-    const statSum = comp.stats.ATK + comp.stats.DEF + comp.stats.CORE + comp.stats.VIT + comp.stats.TEC;
     const eff = getBossTypeEffectiveness(comp.pokeId, ['Psy']);
     const isCrit = Math.random() < 0.18;
-    const baseDmg = (850 + comp.pokeLevel * 45 + statSum * 6) * eff;
+    const baseDmg = (700 + trainer.trainerPower * 2.2) * eff;
     const finalDmg = Math.round(baseDmg * (isCrit ? 1.5 : 1.0));
     const mewtwoHeal = (comp.pokeLevel < 45 || eff < 1) ? 900 : 0;
-    const skillName = `Assaut ${comp.poke.types[0]}`;
-    return { dmg: finalDmg, isCrit, eff, mewtwoHeal, skillName, attackerName: comp.displayName };
+    const skillName = `Assaut du Dresseur + ${comp.poke.types[0]}`;
+    return { dmg: finalDmg, isCrit, eff, mewtwoHeal, skillName, attackerName: `Dresseur & ${comp.displayName}` };
   }
 
   function awardTeamPokemonXP(baseXP) {
@@ -2429,75 +2484,87 @@
           </div>
         ` : ''}
         <section class="grid grid-hero gap-4">
-          <!-- ACTIVE POKÉMON & TACTICAL 3-SQUAD CARD -->
-          <div class="surface-card p-4 flex flex-col justify-between gap-3 ${comp.pokeId === 150 || comp.pokeId === 151 ? 'mewtwo-card shine-card' : ''}">
-            <div class="flex flex-col sm-row-start gap-3 items-center">
-              <div class="companion-pedestal shrink-0">
-                ${renderPokemonArt(comp.pokeId, 118)}
-                <div class="flex items-center gap-1 mt-1 flex-wrap justify-center">
-                  ${comp.poke.types.map(t => `<span class="type-chip" style="background:${(DEX.TYPE_META[t] || {}).color || '#64748b'};">${(DEX.TYPE_META[t] || {}).icon || ''} ${esc(t)}</span>`).join('')}
-                </div>
-              </div>
-
-              <div class="flex-1 min-w-0 w-full stack-2">
+          <!-- TOI — LE DRESSEUR + 1 COMPAGNON PRINCIPAL + BONUS POKÉDEX -->
+          ${(() => {
+            const tr = getTrainerCombatProfile();
+            const totalBalls = (state.rpg.balls.forge || 0) + (state.rpg.balls.super || 0) + (state.rpg.balls.hyper || 0) + (state.rpg.balls.master || 0);
+            const statBars = [
+              { label: 'ATK · Pecs', val: tr.stats.ATK, color: 'var(--primary)' },
+              { label: 'DEF · Dos', val: tr.stats.DEF, color: 'var(--chart-2)' },
+              { label: 'CORE · Abdos', val: tr.stats.CORE, color: 'var(--warning)' },
+              { label: 'VIT · Jambes', val: tr.stats.VIT, color: 'var(--success)' },
+              { label: 'TEC · Bras/Épaules', val: tr.stats.TEC, color: 'var(--chart-4)' }
+            ];
+            return `
+              <div class="surface-card p-4 flex flex-col justify-between gap-3 ${comp.pokeId === 150 || comp.pokeId === 151 ? 'mewtwo-card shine-card' : ''}">
+                <!-- En-tête Dresseur -->
                 <div class="flex items-start justify-between gap-2">
                   <div>
                     <div class="flex items-center gap-2 flex-wrap">
-                      <h2 class="text-base font-bold" style="margin:0;">${esc(comp.displayName)}</h2>
-                      <span class="badge" style="background:${comp.poke.color};color:#fff;">Niv. ${comp.pokeLevel}</span>
-                      <span class="rarity-pill ${comp.poke.rarityCls}">#${comp.poke.numStr}</span>
+                      <h2 class="text-base font-bold" style="margin:0;">⚔️ TOI — DRESSEUR</h2>
+                      <span class="badge badge-primary">Niv. ${tr.level}</span>
+                      <span class="badge badge-success tabular-nums">⚡ ${fmtNum(tr.trainerPower)} PC</span>
                     </div>
-                    <div class="text-xs text-success font-semibold mt-1">⚡ ${esc(comp.poke.passiveText)}</div>
-                    <div class="mt-1">${effBadge}</div>
+                    <div class="text-xs muted mt-1">PV Combat : <strong>${fmtNum(tr.trainerMaxHp)}</strong> · Ta force réelle en salle dicte tes combats contre les Pokémon !</div>
                   </div>
                 </div>
 
-                <div>
-                  <div class="flex justify-between text-xs mb-1 tabular-nums">
-                    <span class="font-semibold">EXP Pokémon : ${fmtNum(comp.pokeXp)}</span>
-                    <span class="muted">${comp.evoTarget ? `Évolue en ${esc(comp.evoTarget.name)} (Niv. ${comp.poke.evoLvl})` : 'Évolution Finale !'}</span>
-                  </div>
-                  <div class="bar-track"><div class="bar-fill" style="width:${comp.pokePct}%;background:${comp.poke.color};"></div></div>
+                <!-- Tes 5 Stats Muscu en direct -->
+                <div class="grid grid-2 gap-2">
+                  ${statBars.map(sb => {
+                    const pct = Math.min(100, Math.round((sb.val / 60) * 100));
+                    return `
+                      <div class="surface-subtle px-2-5 py-1-5">
+                        <div class="flex justify-between text-xs tabular-nums">
+                          <span class="muted" style="font-size:11px;">${sb.label}</span>
+                          <strong>${sb.val}</strong>
+                        </div>
+                        <div class="bar-track mt-1" style="height:5px;"><div class="bar-fill" style="width:${pct}%;background:${sb.color};"></div></div>
+                      </div>
+                    `;
+                  }).join('')}
                 </div>
 
-                ${comp.canEvolve && comp.evoTarget ? `
-                  <button data-action="evolve-pokemon" data-id="${comp.pokeId}" class="btn-primary w-full py-2 text-xs">
-                    ✨ FAIRE ÉVOLUER ${esc(comp.poke.name.toUpperCase())} → ${esc(comp.evoTarget.name.toUpperCase())} !
-                  </button>
-                ` : ''}
+                <!-- 1 Compagnon Principal (Gros Bonus) -->
+                <div class="surface-subtle p-3 flex items-center gap-3" style="border-color:${comp.poke.color}66;">
+                  <div class="shrink-0 flex flex-col items-center">
+                    ${renderPokemonArt(comp.pokeId, 68)}
+                    <span class="badge mt-1" style="background:${comp.poke.color};color:#fff;font-size:10px;">Niv. ${comp.pokeLevel}</span>
+                  </div>
+                  <div class="flex-1 min-w-0 stack-1">
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="text-xs font-bold truncate">★ Compagnon : ${esc(comp.displayName)}</span>
+                      <button data-action="open-companion-modal" class="text-link text-xs shrink-0">Changer</button>
+                    </div>
+                    <div class="text-xs text-success font-semibold">🔥 Gros Bonus : +${tr.leadPowerPct}% PC · +${tr.leadCatchBonusPct}% Capture · ${esc(comp.poke.passiveText)}</div>
+                    <div class="flex items-center gap-1-5 flex-wrap">
+                      ${effBadge}
+                      <span class="text-xs muted">${comp.evoTarget ? `Évo N.${comp.poke.evoLvl}` : 'Forme Finale'}</span>
+                    </div>
+                    ${comp.canEvolve && comp.evoTarget ? `
+                      <button data-action="evolve-pokemon" data-id="${comp.pokeId}" class="btn-primary w-full py-1-5 text-xs mt-1">
+                        ✨ Évoluer → ${esc(comp.evoTarget.name)} !
+                      </button>
+                    ` : ''}
+                  </div>
+                </div>
 
-                <!-- 6-Pokémon Party Switcher (1 Principal + 5 Soutiens) -->
-                <div>
-                  <div class="text-xs muted mb-1">Équipe (${comp.teamEntries.length}/6) — clique sur un Pokémon pour le passer Principal :</div>
-                  <div class="team-strip">
-                    ${Array.from({ length: 6 }, (_, i) => {
-                      const tm = comp.teamEntries[i];
-                      if (!tm) {
-                        return `<button data-action="open-wild-hunt" class="team-slot" style="opacity:0.45;" title="Capturer un Pokémon pour remplir l'équipe"><div class="text-base muted">○</div><div class="text-xs muted" style="font-size:10.5px;">Libre</div></button>`;
-                      }
-                      const isLead = tm.id === comp.pokeId;
-                      const tEff = getBossTypeEffectiveness(tm.id, camp.chapter.bossTypes || []);
-                      return `
-                        <button data-action="set-lead-pokemon" data-id="${tm.id}" class="team-slot ${isLead ? 'team-slot-lead' : ''}">
-                          ${renderPokemonArt(tm.id, 42)}
-                          <div class="text-xs font-bold truncate w-full">${isLead ? '★ ' : ''}${esc(tm.poke.name)}</div>
-                          <div class="text-xs muted tabular-nums" style="font-size:10.5px;">N.${tm.level} ${tEff >= 1.35 ? '🔥' : tEff <= 0.85 ? '⚠️' : ''}</div>
-                        </button>
-                      `;
-                    }).join('')}
+                <!-- Petits Bonus Cumulés du Pokédex -->
+                <div class="surface-subtle px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                  <span>📖 <strong>Bonus Pokédex (${tr.dex.caughtCount}/${totalDex})</strong></span>
+                  <span class="font-bold text-primary tabular-nums">+${tr.dex.powerPct}% PC · +${fmtNum(tr.dex.catchBonusPct, 1)}% Capture</span>
+                </div>
+
+                <div class="divider-t pt-2 flex flex-wrap items-center justify-between gap-2">
+                  <div class="text-xs muted tabular-nums">💰 <strong>${fmtNum(state.rpg.pokedollars || 0)} ₽</strong> · ${totalBalls} Balls</div>
+                  <div class="flex flex-wrap gap-1-5">
+                    <button data-action="open-wild-hunt" class="btn-primary px-2-5 py-1-5 text-xs">⚔️ Chasser (Routes Kanto)</button>
+                    <button data-action="open-companion-modal" class="btn-secondary px-2-5 py-1-5 text-xs">📖 Pokédex</button>
                   </div>
                 </div>
               </div>
-            </div>
-
-            <div class="divider-t pt-2 flex flex-wrap items-center justify-between gap-2">
-              <div class="text-xs muted">Dresseur <strong>Niv. ${comp.level}</strong> · ${fmtNum(comp.xp)} XP</div>
-              <div class="flex flex-wrap gap-1-5">
-                <button data-action="open-wild-hunt" class="btn-primary px-2-5 py-1-5 text-xs">🌲 Routes Kanto (${state.rpg.balls.forge + state.rpg.balls.hyper + state.rpg.balls.master} Balls)</button>
-                <button data-action="open-companion-modal" class="btn-secondary px-2-5 py-1-5 text-xs">📖 Pokédex (${caughtCount}/${totalDex})</button>
-              </div>
-            </div>
-          </div>
+            `;
+          })()}
 
           <!-- EPIC BOSS ENCOUNTER CARD (GOD OF WAR × RDR2) -->
           <div class="surface-card p-4 flex flex-col justify-between gap-3 ${camp.isEnraged ? 'boss-enraged-box' : ''}">
@@ -3847,12 +3914,13 @@
 
   function openCompanionModal() {
     const roster = state.rpg.roster || {};
-    const team = state.rpg.team || [state.rpg.activeId];
     const activeId = Number(state.rpg.activeId) || 4;
     const camp = getCampaignProgress();
+    const tr = getTrainerCombatProfile();
     const bossTypes = camp.chapter?.bossTypes || [];
     const caughtCount = Object.keys(roster).length;
     const q = (ui.dexSearch || '').trim().toLowerCase();
+    const rarityPower = { commun: 1, starter: 2, rare: 2, epique: 3, legendaire: 5 };
 
     const filtered = DEX.POKEDEX.filter(p => {
       if (q && !p.name.toLowerCase().includes(q) && !p.numStr.includes(q) && !p.types.some(t => t.toLowerCase().includes(q))) return false;
@@ -3874,14 +3942,13 @@
     openModal(`📖 Pokédex Kanto 151 (${caughtCount}/151)`, `
       <div class="stack-3">
         <div class="surface-subtle p-2-5 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-3 text-xs tabular-nums">
-            <span class="flex items-center gap-1">${renderBallSVG('forge', 20)} <strong>${state.rpg.balls.forge}</strong></span>
-            <span class="flex items-center gap-1">${renderBallSVG('hyper', 20)} <strong>${state.rpg.balls.hyper}</strong></span>
-            <span class="flex items-center gap-1">${renderBallSVG('master', 20)} <strong>${state.rpg.balls.master}</strong></span>
+          <div class="text-xs">
+            <div>★ <strong>Compagnon Principal :</strong> ${esc(tr.lead.name)} (<span class="text-success font-bold">+${tr.leadPowerPct}% PC</span>)</div>
+            <div class="muted mt-0-5">📖 <strong>Petits Bonus Pokédex (${caughtCount}) :</strong> <strong class="text-primary">+${tr.dex.powerPct}% PC · +${fmtNum(tr.dex.catchBonusPct, 1)}% Capture</strong></div>
           </div>
           <div class="flex gap-1-5">
-            <button data-action="open-wild-hunt" class="btn-primary px-2-5 py-1-5 text-xs">🌲 Routes Kanto</button>
-            <button data-action="open-mewtwo-raid" class="btn-psychic px-2-5 py-1-5 text-xs">🟣 Mewtwo</button>
+            <button data-action="open-shop" class="btn-secondary px-2-5 py-1-5 text-xs">🛒 ${fmtNum(state.rpg.pokedollars || 0)} ₽</button>
+            <button data-action="open-wild-hunt" class="btn-primary px-2-5 py-1-5 text-xs">⚔️ Chasser</button>
           </div>
         </div>
 
@@ -3894,7 +3961,7 @@
         </div>
 
         <div class="text-xs muted">
-          Boss actuel : <strong>${esc(camp.chapter.bossName)}</strong> (${(bossTypes).join(' / ')}) · Équipe : <strong>${team.length}/6</strong>
+          Chaque Pokémon capturé t’apporte un <strong>petit bonus permanent</strong> (+1% à +5% PC). Choisis <strong>1 Compagnon Principal</strong> pour son <strong>Gros Bonus (+15% à +25% PC)</strong> !
         </div>
 
         <div class="dex-grid">
@@ -3902,10 +3969,10 @@
             const entry = roster[p.id];
             const owned = !!entry;
             const isLead = activeId === p.id;
-            const inTeam = team.includes(p.id);
             const lvl = owned ? calcPokeLevelFromXP(entry.xp).level : 0;
             const canEvo = owned && p.evoTo && lvl >= p.evoLvl;
             const eff = getBossTypeEffectiveness(p.id, bossTypes);
+            const passivePct = (rarityPower[p.rarity] || 1) + (entry?.shiny ? 2 : 0);
             return `
               <div class="dex-card ${isLead ? 'dex-card-active' : ''} ${p.rarity === 'legendaire' ? 'dex-card-legendary' : ''} ${!owned ? 'dex-locked' : ''}">
                 <div class="flex items-center justify-between w-full text-xs">
@@ -3917,18 +3984,19 @@
                 <div class="flex gap-1 flex-wrap justify-center">
                   ${p.types.map(t => `<span class="type-chip" style="background:${(DEX.TYPE_META[t] || {}).color || '#64748b'};font-size:10px;padding:1px 6px;">${esc(t)}</span>`).join('')}
                 </div>
-                ${owned ? `<div class="text-xs muted tabular-nums" style="font-size:11px;">Niv. ${lvl}${p.evoTo ? ` · Évo N.${p.evoLvl}` : ''}</div>` : `<div class="text-xs muted" style="font-size:10.5px;">${esc(p.muscle)}</div>`}
+                ${owned
+                  ? `<div class="text-xs muted tabular-nums" style="font-size:10.5px;">Niv. ${lvl} · <strong class="text-success">+${passivePct}% PC</strong></div>`
+                  : `<div class="text-xs muted" style="font-size:10.5px;">Passif : +${rarityPower[p.rarity] || 1}% PC</div>`}
                 ${owned ? `
                   <div class="flex flex-col gap-1 w-full mt-1">
                     ${canEvo ? `<button data-action="evolve-pokemon" data-id="${p.id}" class="btn-primary w-full py-1 text-xs">✨ Évoluer</button>` : ''}
                     ${isLead
-                      ? `<span class="badge badge-primary justify-center" style="font-size:11px;">★ Principal</span>`
-                      : `<button data-action="set-lead-pokemon" data-id="${p.id}" class="btn-secondary w-full py-1 text-xs">★ Mettre Principal</button>`}
-                    ${!isLead ? `<button data-action="toggle-team-pokemon" data-id="${p.id}" class="btn-secondary w-full py-1 text-xs" style="font-size:11px;">${inTeam ? '− Retirer Équipe' : '+ Équipe (6 max)'}</button>` : ''}
+                      ? `<span class="badge badge-primary justify-center" style="font-size:11px;">★ Compagnon Actif</span>`
+                      : `<button data-action="set-lead-pokemon" data-id="${p.id}" class="btn-secondary w-full py-1 text-xs">★ Choisir Compagnon</button>`}
                   </div>
                 ` : (p.id === 150
                   ? `<button data-action="open-mewtwo-raid" class="btn-psychic w-full py-1 text-xs mt-1">🟣 Raid Bonus</button>`
-                  : `<button data-action="open-wild-hunt" class="btn-secondary w-full py-1 text-xs mt-1">🌲 Routes Kanto</button>`)}
+                  : `<button data-action="open-wild-hunt" class="btn-secondary w-full py-1 text-xs mt-1">⚔️ Chasser</button>`)}
               </div>
             `;
           }).join('')}
@@ -3939,91 +4007,242 @@
 
   function openCaptureModal(pokeId, isMewtwo = false, presetShiny = null) {
     const pid = isMewtwo ? 150 : (Number(pokeId) || 16);
-    const p = getPoke(pid);
     ui.captureBusy = false;
     const mw = state.rpg.mewtwo;
     const disc = computeDisciplineInfo();
     const isShiny = presetShiny !== null ? !!presetShiny : (Math.random() < disc.shinyRate);
-    const isWeakened = isMewtwo ? (mw.hp <= mw.maxHp * 0.15) : true;
+    const isWeakened = isMewtwo ? (mw.hp <= mw.maxHp * 0.15) : false;
+    const tr = getTrainerCombatProfile();
+    const wild = getWildPokemonStats(pid, isMewtwo);
+    const startWildHp = isMewtwo && isWeakened ? Math.max(1, Math.round(wild.wildMaxHp * 0.15)) : wild.wildMaxHp;
+
+    ui.captureState = {
+      pokeId: pid,
+      isMewtwo,
+      isWeakened,
+      isShiny,
+      wildLvl: wild.level,
+      wildPower: wild.wildPower,
+      wildHp: startWildHp,
+      wildMaxHp: wild.wildMaxHp,
+      trainerPower: tr.trainerPower,
+      trainerHp: tr.trainerMaxHp,
+      trainerMaxHp: tr.trainerMaxHp,
+      stunned: false,
+      over: false,
+      outcome: null,
+      log: isMewtwo
+        ? 'Mewtwo vacille dans la Caverne Azurée ! Affaiblis-le encore ou lance ta Ball !'
+        : `Un ${getPoke(pid).name} sauvage (Niv. ${wild.level} · ${wild.wildPower} PC) te défie ! Affaiblis-le avec ta force avant de lancer une Ball !`
+    };
+    renderCaptureArenaModal();
+  }
+
+  function renderCaptureArenaModal() {
+    const cs = ui.captureState;
+    if (!cs) return;
+    const { pokeId: pid, isMewtwo, isWeakened, isShiny, wildLvl, wildPower, wildHp, wildMaxHp, trainerPower, trainerHp, trainerMaxHp, over, outcome, log } = cs;
+    const p = getPoke(pid);
+    const tr = getTrainerCombatProfile();
     const alreadyOwned = !!(state.rpg.roster && state.rpg.roster[pid]);
-    const synBonus = isMewtwo ? 0 : getSportSynergyBonus(pid);
-    const pForge = Math.round(calcCatchChance(pid, 'forge', isWeakened) * 100);
-    const pSuper = Math.round(calcCatchChance(pid, 'super', isWeakened) * 100);
-    const pHyper = Math.round(calcCatchChance(pid, 'hyper', isWeakened) * 100);
+    const hpRatio = wildHp / Math.max(1, wildMaxHp);
+    const wildHpPct = Math.max(0, Math.min(100, Math.round(hpRatio * 100)));
+    const trainerHpPct = Math.max(0, Math.min(100, Math.round((trainerHp / Math.max(1, trainerMaxHp)) * 100)));
+    const wildBarColor = wildHpPct <= 20 ? '#ef4444' : (wildHpPct <= 50 ? '#eab308' : '#22c55e');
+    const zoneBadge = wildHpPct <= 0
+      ? '<span class="badge badge-error">💀 K.O.</span>'
+      : wildHpPct <= 20
+      ? '<span class="badge badge-success">🎯 ZONE CAPTURE ×2.15 !</span>'
+      : wildHpPct <= 50
+      ? '<span class="badge" style="background:#eab308;color:#0b0e13;">⚡ AFFAIBLI ×1.4</span>'
+      : '<span class="badge">🛡️ PLEINE FORME (×0.65)</span>';
+
+    const ratioPC = trainerPower / Math.max(1, wildPower);
+    const powerVerdict = ratioPC >= 1.25
+      ? `<span class="text-success font-bold">💪 Avantage (${fmtNum(trainerPower)} vs ${fmtNum(wildPower)} PC)</span>`
+      : ratioPC >= 0.85
+      ? `<span class="text-primary font-bold">⚖️ Duel serré (${fmtNum(trainerPower)} vs ${fmtNum(wildPower)} PC)</span>`
+      : `<span class="text-error font-bold">☠️ Plus fort que toi (${fmtNum(trainerPower)} vs ${fmtNum(wildPower)} PC)</span>`;
+
+    const pForge = Math.round(calcCatchChance(pid, 'forge', isWeakened, hpRatio) * 100);
+    const pSuper = Math.round(calcCatchChance(pid, 'super', isWeakened, hpRatio) * 100);
+    const pHyper = Math.round(calcCatchChance(pid, 'hyper', isWeakened, hpRatio) * 100);
     const pMaster = 100;
 
-    ui.captureState = { pokeId: pid, isMewtwo, isWeakened, isShiny };
-
-    openModal(isShiny ? `✨ SHINY ! #${p.numStr} ${p.name}` : isMewtwo ? '🟣 CAPTURE LÉGENDAIRE : #0150 MEWTWO' : `🎯 #${p.numStr} ${p.name} sauvage !`, `
+    openModal(isShiny ? `✨ SHINY ! #${p.numStr} ${p.name}` : isMewtwo ? '🟣 COMBAT LÉGENDAIRE : #0150 MEWTWO' : `⚔️ CHASSE : #${p.numStr} ${p.name} (Niv. ${wildLvl})`, `
       <div class="stack-3">
-        <div id="capture-stage-box" class="capture-stage ${isMewtwo || p.rarity === 'legendaire' ? 'capture-stage-psychic' : ''}">
+        <div id="capture-stage-box" class="capture-stage ${isMewtwo || p.rarity === 'legendaire' ? 'capture-stage-psychic' : ''}" style="padding-top:34px;">
           <span class="rarity-pill ${p.rarityCls}" style="position:absolute;top:10px;left:12px;">#${p.numStr} · ${esc(p.rarityLabel)}</span>
-          ${isShiny ? `<span class="shiny-tag" style="position:absolute;top:10px;right:12px;">✨ SHINY (+10% DÉGÂTS)</span>` : (alreadyOwned ? `<span class="badge badge-success" style="position:absolute;top:10px;right:12px;">✓ Déjà au Pokédex</span>` : '')}
-          <div id="capture-actor">${renderPokemonArt(pid, 134, '', isShiny)}</div>
-          <div id="capture-status-text" class="text-xs font-semibold text-center mt-2">
-            ${isShiny
-              ? `✨ INCROYABLE ! Un ${esc(p.name)} SHINY chromatique apparaît !`
-              : isMewtwo
-              ? 'Mewtwo est à bout de forces ! Taux légendaire extrême — choisis bien ta Ball !'
-              : `${esc(p.name)} (${esc(p.types.join(' / '))}) · ${esc(p.passiveText)}`}
+          ${isShiny ? `<span class="shiny-tag" style="position:absolute;top:10px;right:12px;">✨ SHINY</span>` : (alreadyOwned ? `<span class="badge badge-success" style="position:absolute;top:10px;right:12px;">✓ Au Pokédex</span>` : `<span class="badge" style="position:absolute;top:10px;right:12px;">Niv. ${wildLvl}</span>`)}
+          <div id="capture-actor">${renderPokemonArt(pid, 118, '', isShiny)}</div>
+          <div class="w-full stack-1 mt-2" style="max-width:300px;">
+            <div class="flex items-center justify-between text-xs tabular-nums">
+              <strong>${esc(p.name)}</strong>
+              <span>${fmtNum(wildHp)} / ${fmtNum(wildMaxHp)} PV</span>
+            </div>
+            <div class="bar-track bar-track-bg" style="height:8px;"><div class="bar-fill" style="width:${wildHpPct}%;background:${wildBarColor};"></div></div>
+            <div class="flex items-center justify-between text-xs mt-1">
+              ${zoneBadge}
+              <span style="font-size:11px;">${powerVerdict}</span>
+            </div>
           </div>
-          ${synBonus > 0 ? `<span class="badge badge-success mt-1">+5 % Synergie ${esc(p.muscle)}</span>` : ''}
+          <div id="capture-status-text" class="text-xs font-semibold text-center mt-2">${log}</div>
         </div>
 
-        <div class="flex items-center justify-between text-xs muted">
-          <span>Choisis ta Ball (attention, il peut fuir si tu rates !) :</span>
-          <strong class="text-primary tabular-nums">${fmtNum(state.rpg.pokedollars || 0)} ₽</strong>
+        <!-- Barre de PV du Dresseur -->
+        <div class="surface-subtle px-3 py-2">
+          <div class="flex justify-between text-xs tabular-nums mb-1">
+            <span>⚔️ <strong>TOI (Dresseur Niv. ${tr.level})</strong> · +${tr.lead.name}</span>
+            <strong>${fmtNum(trainerHp)} / ${fmtNum(trainerMaxHp)} PV</strong>
+          </div>
+          <div class="bar-track bar-track-bg" style="height:6px;"><div class="bar-fill" style="width:${trainerHpPct}%;background:${trainerHpPct <= 25 ? '#ef4444' : 'var(--primary)'};"></div></div>
         </div>
 
-        <div id="capture-balls-grid" class="grid grid-2 gap-2">
-          <button data-action="throw-ball" data-ball="forge" class="ball-btn" ${(state.rpg.balls.forge || 0) <= 0 ? 'disabled' : ''}>
-            ${renderBallSVG('forge', 34)}
-            <span class="text-xs font-bold">Poké Ball</span>
-            <span class="text-xs muted tabular-nums">×${state.rpg.balls.forge || 0} · ${pForge}%</span>
-          </button>
-          <button data-action="throw-ball" data-ball="super" class="ball-btn" ${(state.rpg.balls.super || 0) <= 0 ? 'disabled' : ''}>
-            ${renderBallSVG('super', 34)}
-            <span class="text-xs font-bold" style="color:#60a5fa;">Super Ball</span>
-            <span class="text-xs muted tabular-nums">×${state.rpg.balls.super || 0} · ${pSuper}%</span>
-          </button>
-          <button data-action="throw-ball" data-ball="hyper" class="ball-btn" ${(state.rpg.balls.hyper || 0) <= 0 ? 'disabled' : ''}>
-            ${renderBallSVG('hyper', 34)}
-            <span class="text-xs font-bold" style="color:#facc15;">Hyper Ball</span>
-            <span class="text-xs muted tabular-nums">×${state.rpg.balls.hyper || 0} · ${pHyper}%</span>
-          </button>
-          <button data-action="throw-ball" data-ball="master" class="ball-btn" ${(state.rpg.balls.master || 0) <= 0 ? 'disabled' : ''}>
-            ${renderBallSVG('master', 34)}
-            <span class="text-xs font-bold" style="color:#d8b4fe;">Master Ball</span>
-            <span class="text-xs muted tabular-nums">×${state.rpg.balls.master || 0} · ${pMaster}%</span>
-          </button>
-        </div>
+        ${!over ? `
+          <!-- Attaques physiques du Dresseur basées sur tes vraies stats muscu -->
+          <div class="stack-1">
+            <div class="text-xs muted">1. Affaiblis le Pokémon avec ta force (attention à ne pas le mettre K.O. !) :</div>
+            <div class="grid grid-2 gap-1-5">
+              <button data-action="trainer-strike" data-move="pecs" class="btn-secondary py-2 px-2 text-xs text-left">
+                <strong>🔥 Frappe Pecs</strong><div class="muted" style="font-size:10px;">ATK ${tr.stats.ATK} · Gros dégâts</div>
+              </button>
+              <button data-action="trainer-strike" data-move="dos" class="btn-secondary py-2 px-2 text-xs text-left">
+                <strong>🛡️ Brise-Dos</strong><div class="muted" style="font-size:10px;">DEF ${tr.stats.DEF} · Garde -45%</div>
+              </button>
+              <button data-action="trainer-strike" data-move="abdos" class="btn-secondary py-2 px-2 text-xs text-left">
+                <strong>⚡ Impact Abdos</strong><div class="muted" style="font-size:10px;">CORE ${tr.stats.CORE} · 30% Étourdi</div>
+              </button>
+              <button data-action="trainer-strike" data-move="jambes" class="btn-secondary py-2 px-2 text-xs text-left">
+                <strong>🦵 Rush Jambes</strong><div class="muted" style="font-size:10px;">VIT ${tr.stats.VIT} · 30% Esquive</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- 4 Balls avec taux de capture dynamique -->
+          <div class="stack-1">
+            <div class="flex items-center justify-between text-xs muted">
+              <span>2. Lance une Ball (taux boosté en zone rouge ≤ 20% PV) :</span>
+              <strong class="text-primary tabular-nums">${fmtNum(state.rpg.pokedollars || 0)} ₽</strong>
+            </div>
+            <div id="capture-balls-grid" class="grid grid-2 gap-1-5">
+              <button data-action="throw-ball" data-ball="forge" class="ball-btn" ${(state.rpg.balls.forge || 0) <= 0 ? 'disabled' : ''}>
+                ${renderBallSVG('forge', 30)}
+                <span class="text-xs font-bold">Poké Ball</span>
+                <span class="text-xs muted tabular-nums">×${state.rpg.balls.forge || 0} · ${pForge}%</span>
+              </button>
+              <button data-action="throw-ball" data-ball="super" class="ball-btn" ${(state.rpg.balls.super || 0) <= 0 ? 'disabled' : ''}>
+                ${renderBallSVG('super', 30)}
+                <span class="text-xs font-bold" style="color:#60a5fa;">Super Ball</span>
+                <span class="text-xs muted tabular-nums">×${state.rpg.balls.super || 0} · ${pSuper}%</span>
+              </button>
+              <button data-action="throw-ball" data-ball="hyper" class="ball-btn" ${(state.rpg.balls.hyper || 0) <= 0 ? 'disabled' : ''}>
+                ${renderBallSVG('hyper', 30)}
+                <span class="text-xs font-bold" style="color:#facc15;">Hyper Ball</span>
+                <span class="text-xs muted tabular-nums">×${state.rpg.balls.hyper || 0} · ${pHyper}%</span>
+              </button>
+              <button data-action="throw-ball" data-ball="master" class="ball-btn" ${(state.rpg.balls.master || 0) <= 0 ? 'disabled' : ''}>
+                ${renderBallSVG('master', 30)}
+                <span class="text-xs font-bold" style="color:#d8b4fe;">Master Ball</span>
+                <span class="text-xs muted tabular-nums">×${state.rpg.balls.master || 0} · ${pMaster}%</span>
+              </button>
+            </div>
+          </div>
+        ` : ''}
 
         <div id="capture-footer-actions" class="flex justify-between gap-2">
-          <button data-action="open-shop" class="btn-secondary px-3 py-2 text-xs">🛒 Poké Mart</button>
-          ${isMewtwo
-            ? `<button data-action="open-mewtwo-raid" class="btn-secondary px-3 py-2 text-xs">← Raid Mewtwo</button>`
-            : `<button data-action="open-wild-hunt" class="btn-secondary px-3 py-2 text-xs">🗺️ Autre Route</button>`}
-          <button data-action="close-modal" class="btn-secondary px-3 py-2 text-xs">Fuir</button>
+          ${outcome === 'caught' ? `
+            <button data-action="set-lead-pokemon" data-id="${pid}" class="btn-primary flex-1 py-2 text-xs">★ Mettre Compagnon Principal</button>
+            <button data-action="open-companion-modal" class="btn-secondary px-3 py-2 text-xs">📖 Pokédex</button>
+          ` : `
+            <button data-action="open-shop" class="btn-secondary px-3 py-2 text-xs">🛒 Poké Mart</button>
+            <button data-action="${isMewtwo ? 'open-mewtwo-raid' : 'open-wild-hunt'}" class="btn-secondary px-3 py-2 text-xs">${isMewtwo ? '🟣 Raid Mewtwo' : '🗺️ Autre Route'}</button>
+            <button data-action="close-modal" class="btn-secondary px-3 py-2 text-xs">${over ? 'Fermer' : 'Fuir'}</button>
+          `}
         </div>
       </div>
     `);
   }
 
+  function executeTrainerStrike(moveKey) {
+    const cs = ui.captureState;
+    if (!cs || cs.over || ui.captureBusy) return;
+    const p = getPoke(cs.pokeId);
+    const tr = getTrainerCombatProfile();
+
+    const moves = {
+      pecs: { label: 'Frappe Pecs', stat: tr.stats.ATK, mult: 1.25, guard: 1.0, stun: 0, dodge: 0 },
+      dos: { label: 'Brise-Dos', stat: tr.stats.DEF, mult: 0.95, guard: 0.55, stun: 0, dodge: 0 },
+      abdos: { label: 'Impact Abdos', stat: tr.stats.CORE, mult: 0.90, guard: 0.85, stun: 0.30, dodge: 0 },
+      jambes: { label: 'Rush Jambes', stat: tr.stats.VIT, mult: 1.0, guard: 0.90, stun: 0, dodge: 0.30 }
+    };
+    const mv = moves[moveKey] || moves.pecs;
+    const powerRatio = Math.max(0.35, Math.min(2.2, cs.trainerPower / Math.max(1, cs.wildPower)));
+    const isCrit = Math.random() < 0.14;
+    const rand = 0.88 + Math.random() * 0.24;
+    const dmg = Math.max(6, Math.round((18 + mv.stat * 1.45) * mv.mult * powerRatio * rand * (isCrit ? 1.45 : 1.0)));
+
+    cs.wildHp = Math.max(0, cs.wildHp - dmg);
+    playSound(isCrit ? 'crit' : 'hit');
+
+    if (cs.wildHp <= 0) {
+      // Wild Pokémon knocked out! Cannot capture, earn ₽ & companion XP
+      const rewardDollars = Math.round(45 + cs.wildLvl * 5);
+      state.rpg.pokedollars = (state.rpg.pokedollars || 0) + rewardDollars;
+      if (state.rpg.roster[state.rpg.activeId]) {
+        state.rpg.roster[state.rpg.activeId].xp += Math.round(25 + cs.wildLvl * 3);
+      }
+      persist();
+      render();
+      cs.over = true;
+      cs.outcome = 'ko';
+      cs.log = `<span class="text-warning font-bold">💥 ${mv.label} (${dmg} dégâts) ! ${esc(p.name)} est K.O. (trop fort pour le capturer !). Tu gagnes +${rewardDollars} ₽ !</span>`;
+      renderCaptureArenaModal();
+      return;
+    }
+
+    // Check stun or wild counterattack
+    const didStun = mv.stun > 0 && Math.random() < mv.stun;
+    let counterMsg = '';
+    if (didStun) {
+      counterMsg = ` ⚡ ${esc(p.name)} est étourdi et ne riposte pas !`;
+    } else if (mv.dodge > 0 && Math.random() < mv.dodge) {
+      counterMsg = ` 💨 Tu esquives la riposte de ${esc(p.name)} !`;
+    } else {
+      const wildRatio = Math.max(0.45, Math.min(2.4, cs.wildPower / Math.max(1, cs.trainerPower)));
+      const wildDmg = Math.max(5, Math.round((14 + cs.wildLvl * 1.1) * wildRatio * mv.guard * (0.85 + Math.random() * 0.3)));
+      cs.trainerHp = Math.max(0, cs.trainerHp - wildDmg);
+      counterMsg = ` ${esc(p.name)} riposte : -${wildDmg} PV !`;
+    }
+
+    if (cs.trainerHp <= 0) {
+      cs.over = true;
+      cs.outcome = 'defeated';
+      cs.log = `<span class="text-error font-bold">☠️ ${esc(p.name)} était trop puissant pour toi ! Retourne pousser en salle pour monter tes stats !</span>`;
+      renderCaptureArenaModal();
+      return;
+    }
+
+    cs.log = `${isCrit ? '💥 CRIT ! ' : '⚔️ '}${mv.label} : <strong>-${dmg} PV</strong> sur ${esc(p.name)} !${counterMsg}`;
+    renderCaptureArenaModal();
+  }
+
   function executeBallThrow(ballType) {
-    if (ui.captureBusy || !ui.captureState) return;
+    if (ui.captureBusy || !ui.captureState || ui.captureState.over) return;
     if ((state.rpg.balls[ballType] || 0) <= 0) {
       showToast('Plus de Balls de ce type ! Achète-en au Poké Mart avec tes ₽.', 'warning');
       return;
     }
-    const { pokeId, isMewtwo, isWeakened, isShiny } = ui.captureState;
+    const cs = ui.captureState;
+    const { pokeId, isMewtwo, isWeakened, isShiny } = cs;
     const p = getPoke(pokeId);
+    const hpRatio = cs.wildHp / Math.max(1, cs.wildMaxHp);
 
     ui.captureBusy = true;
     state.rpg.balls[ballType] -= 1;
     if (isMewtwo) state.rpg.mewtwo.attempts = (state.rpg.mewtwo.attempts || 0) + 1;
     persist();
 
-    const chance = calcCatchChance(pokeId, ballType, isWeakened);
+    const chance = calcCatchChance(pokeId, ballType, isWeakened, hpRatio);
     const success = Math.random() <= chance;
 
     const actor = document.getElementById('capture-actor');
@@ -4047,18 +4266,12 @@
       if (success) {
         playSound('crit');
         const isNew = !state.rpg.roster[pokeId];
-        const startLvl = isMewtwo ? 70 : getRouteStartLevel(ui.huntBiome);
+        const startLvl = cs.wildLvl || (isMewtwo ? 70 : getRouteStartLevel(ui.huntBiome));
         if (isNew) {
           state.rpg.roster[pokeId] = { id: pokeId, xp: xpForPokeLevel(startLvl), caughtAt: new Date().toISOString(), nickname: '', shiny: !!isShiny };
         } else {
           state.rpg.roster[pokeId].xp += 180;
           if (isShiny) state.rpg.roster[pokeId].shiny = true;
-        }
-        // Auto-add to 6-Pokémon party if there is a free slot
-        let autoAddedToTeam = false;
-        if (Array.isArray(state.rpg.team) && state.rpg.team.length < 6 && !state.rpg.team.includes(pokeId)) {
-          state.rpg.team.push(pokeId);
-          autoAddedToTeam = true;
         }
         if (isMewtwo) {
           state.rpg.mewtwo.captured = true;
@@ -4067,48 +4280,34 @@
         persist();
         render();
 
+        cs.over = true;
+        cs.outcome = 'caught';
+        cs.log = `<span class="text-success font-bold">✨ #${p.numStr} ${esc(p.name.toUpperCase())}${isShiny ? ' SHINY' : ''} CAPTURÉ (Niv. ${startLvl}) ! ${isNew ? 'Ajouté au Pokédex (+bonus passif permanent !)' : '+180 XP bonus !'}</span>`;
         if (stageBox) {
           const ring = document.createElement('div');
           ring.className = 'capture-burst-ring';
           stageBox.appendChild(ring);
           setTimeout(() => ring.remove(), 750);
         }
-        if (actor) actor.innerHTML = renderPokemonArt(pokeId, 134, '', isShiny);
-        if (status) {
-          status.innerHTML = `<span class="text-success font-bold">✨ #${p.numStr} ${esc(p.name.toUpperCase())}${isShiny ? ' SHINY' : ''} CAPTURÉ (Niv. ${startLvl}) ! ${autoAddedToTeam ? 'Rejoint ton équipe (6 max) !' : (isNew ? 'Envoyé au PC Pokédex !' : '+180 XP bonus !')}</span>`;
-        }
-        const footer = document.getElementById('capture-footer-actions');
-        if (footer) {
-          footer.innerHTML = `
-            <button data-action="set-lead-pokemon" data-id="${pokeId}" class="btn-primary flex-1 py-2 text-xs">★ Mettre Principal</button>
-            <button data-action="open-companion-modal" class="btn-secondary px-3 py-2 text-xs">📖 Pokédex</button>
-          `;
-        }
+        renderCaptureArenaModal();
         showToast(`🎉 ${p.name}${isShiny ? ' ✨ SHINY' : ''} (Niv. ${startLvl}) capturé !`, 'success');
       } else {
-        if (actor) actor.innerHTML = renderPokemonArt(pokeId, 134, '', isShiny);
-        const fleeChance = isMewtwo ? 0.35 : (p.rarity === 'legendaire' || p.rarity === 'epique' ? 0.40 : 0.28);
+        const fleeChance = isMewtwo ? 0.35 : (p.rarity === 'legendaire' || p.rarity === 'epique' ? 0.40 : 0.25);
         const fled = Math.random() < fleeChance;
         if (fled) {
           if (isMewtwo) {
             state.rpg.mewtwo.hp = Math.min(state.rpg.mewtwo.maxHp, state.rpg.mewtwo.hp + 4000);
             persist();
           }
-          if (status) {
-            status.innerHTML = `<span class="text-error font-semibold">💨 ${esc(p.name)} s’est libéré et a pris la fuite !${isMewtwo ? ' (Mewtwo régénère +4 000 PV !)' : ''}</span>`;
-          }
-          const footer = document.getElementById('capture-footer-actions');
-          if (footer) {
-            footer.innerHTML = `
-              <button data-action="open-shop" class="btn-secondary px-3 py-2 text-xs">🛒 Poké Mart</button>
-              <button data-action="${isMewtwo ? 'open-mewtwo-raid' : 'open-wild-hunt'}" class="btn-primary flex-1 py-2 text-xs">${isMewtwo ? '🟣 Retour au Raid' : '🗺️ Chercher ailleurs'}</button>
-            `;
-          }
+          cs.over = true;
+          cs.outcome = 'fled';
+          cs.log = `<span class="text-error font-semibold">💨 ${esc(p.name)} a brisé la Ball et s’est enfui !${isMewtwo ? ' (Mewtwo régénère +4 000 PV !)' : ''}</span>`;
           render();
+          renderCaptureArenaModal();
         } else {
-          if (status) status.innerHTML = `<span class="text-error font-semibold">💥 ${esc(p.name)} a brisé la Ball ! Il te fixe, prêt à fuir...</span>`;
+          cs.log = `<span class="text-error font-semibold">💥 ${esc(p.name)} a brisé la Ball ! Affaiblis-le encore ou retente !</span>`;
           render();
-          setTimeout(() => openCaptureModal(pokeId, isMewtwo, isShiny), 950);
+          renderCaptureArenaModal();
         }
       }
     }, 2450);
@@ -4605,6 +4804,7 @@
     }
     else if (a === 'start-capture-species') openCaptureModal(Number(t.dataset.id), false);
     else if (a === 'start-capture-mewtwo') openCaptureModal(150, true);
+    else if (a === 'trainer-strike') executeTrainerStrike(t.dataset.move);
     else if (a === 'throw-ball') executeBallThrow(t.dataset.ball);
     else if (a === 'set-lead-pokemon' || a === 'equip-species') {
       const pid = Number(t.dataset.id);
