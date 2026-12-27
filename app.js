@@ -625,11 +625,11 @@
   // GUERRIER MANGA-SEINEN (BERSERK × KRATOS × ARTHUR MORGAN) — 5 PALIERS HD
   // ============================================================
   const WARRIOR_TIERS = [
-    { stage: 1, minLvl: 1,  img: './assets/warrior-1.jpg?v=15', title: 'Débutant du Fer',       quote: '« Tout commence par la première barre. Le chemin est long, mais tu avances. »', color: '#94a3b8' },
-    { stage: 2, minLvl: 15, img: './assets/warrior-2.jpg?v=15', title: 'Athlète Forgé',         quote: '« Les premières formes apparaissent : la régularité paie toujours. »', color: '#38bdf8' },
-    { stage: 3, minLvl: 35, img: './assets/warrior-3.jpg?v=15', title: 'Briseur de Fonte',      quote: '« Épaules plus larges, charges plus lourdes : le physique naturel prend forme. »', color: '#f97316' },
-    { stage: 4, minLvl: 60, img: './assets/warrior-4.jpg?v=15', title: 'Vétéran Natty',         quote: '« Des mois de surcharge progressive gravés dans la densité musculaire. »', color: '#ef4444' },
-    { stage: 5, minLvl: 85, img: './assets/warrior-5.jpg?v=15', title: 'Légende de la Fonte',   quote: '« Un physique naturel forgé sur la durée. Rien ne t’a été donné. »', color: '#fbbf24' }
+    { stage: 1, minLvl: 1,  minScore: 0,  img: './assets/warrior-1.jpg?v=19', title: 'Débutant (Bronze)',     quote: '« Tout commence par la première barre. Le chemin est long, mais tu avances. »', color: '#94a3b8' },
+    { stage: 2, minLvl: 15, minScore: 28, img: './assets/warrior-2.jpg?v=19', title: 'Athlète (Argent)',      quote: '« Les premières formes apparaissent : la régularité paie toujours. »', color: '#cbd5e1' },
+    { stage: 3, minLvl: 35, minScore: 46, img: './assets/warrior-3.jpg?v=19', title: 'Solide (Or)',           quote: '« Épaules plus larges, charges plus lourdes : le physique naturel prend forme. »', color: '#f59e0b' },
+    { stage: 4, minLvl: 60, minScore: 64, img: './assets/warrior-4.jpg?v=19', title: 'Vétéran (Plat/Dia)',    quote: '« Des mois de surcharge progressive gravés dans la densité musculaire. »', color: '#f97316' },
+    { stage: 5, minLvl: 85, minScore: 80, img: './assets/warrior-5.jpg?v=19', title: 'Légende (Maître+)',     quote: '« Un physique naturel forgé sur la durée. Rien ne t’a été donné. »', color: '#fbbf24' }
   ];
 
   function getWarriorTier(level) {
@@ -638,13 +638,19 @@
     return cur;
   }
 
-  function renderWarriorSVG(stats, level = 1, sizePx = 148) {
-    const tier = getWarriorTier(level);
+  function getWarriorTierByScore(physiqueScore) {
+    let cur = WARRIOR_TIERS[0];
+    for (const t of WARRIOR_TIERS) if (physiqueScore >= t.minScore) cur = t;
+    return cur;
+  }
+
+  function renderWarriorSVG(stats, level = 1, sizePx = 148, tierOverride = null) {
+    const tier = tierOverride || getWarriorTier(level);
     const h = Math.round(sizePx * 1.32);
     return `
       <div class="shrink-0" style="width:${sizePx}px;height:${h}px;border-radius:14px;overflow:hidden;border:2px solid ${tier.color};box-shadow:0 8px 24px rgba(0,0,0,0.65), 0 0 18px ${tier.color}33;background:#09090b;position:relative;">
         <img src="${tier.img}" alt="Guerrier ${esc(tier.title)}" style="width:100%;height:100%;object-fit:cover;object-position:top center;display:block;" />
-        <span style="position:absolute;bottom:6px;left:6px;background:rgba(9,9,11,0.84);color:${tier.color};font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;border:1px solid ${tier.color}66;">STADE ${tier.stage}/5</span>
+        <span style="position:absolute;bottom:6px;left:6px;background:rgba(9,9,11,0.86);color:${tier.color};font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;border:1px solid ${tier.color}66;">STADE ${tier.stage}/5</span>
       </div>
     `;
   }
@@ -2083,14 +2089,19 @@
     };
 
     const powerScore = Math.round(level * 22 + (stats.ATK + stats.DEF + stats.CORE + stats.VIT + stats.TEC) * 5.0);
-    const tier = getWarriorTier(level);
-    const nextTier = WARRIOR_TIERS.find(t => t.minLvl > level) || null;
+    // Visual stage tied directly to real weight-calibrated Ranked Natty perfs (55%) + real stats (30%) + consistency level (15%)
+    const avgRealStat = (stats.ATK + stats.DEF + stats.CORE + stats.VIT) / 4;
+    const rankedPart = ranked.isRanked ? mmrToStat99(ranked.globalMmr) : 10;
+    const physiqueScore = Math.min(100, Math.max(0, Math.round(rankedPart * 0.55 + avgRealStat * 0.30 + level * 0.15)));
+    const tier = getWarriorTierByScore(physiqueScore);
+    const nextTier = WARRIOR_TIERS.find(t => t.minScore > physiqueScore) || null;
     const displayName = (state.rpg?.companionNickname || '').trim() || 'L’Étranger';
 
     return {
       displayName,
       tier,
       nextTier,
+      physiqueScore,
       powerScore,
       level,
       xp,
@@ -3305,7 +3316,7 @@
           <div class="surface-card p-3-5 flex flex-col justify-between gap-3">
             <div class="flex flex-col sm-row-start gap-3 items-center">
               <div class="companion-pedestal shrink-0" style="padding:6px;">
-                ${renderWarriorSVG(comp.stats, comp.level, 134)}
+                ${renderWarriorSVG(comp.stats, comp.level, 134, comp.tier)}
                 <span class="badge mt-1" style="background:${comp.tier.color};color:#0b0e13;font-weight:700;">${esc(comp.tier.title)}</span>
               </div>
 
@@ -3314,13 +3325,13 @@
                   <h2 class="text-base font-bold" style="margin:0;">${esc(comp.displayName)}</h2>
                   <button data-action="open-rename-warrior" class="text-link text-xs" title="Renommer">✏️</button>
                   <span class="badge badge-primary">Niv. ${comp.level}</span>
-                  <span class="badge badge-success tabular-nums">⚡ ${fmtNum(comp.powerScore)}</span>
+                  <span class="badge badge-success tabular-nums">💪 Indice ${comp.physiqueScore}/100</span>
                 </div>
 
                 <div>
                   <div class="flex justify-between text-xs mb-1 tabular-nums">
                     <span class="font-semibold">EXP : ${fmtNum(comp.xp)}</span>
-                    <span class="muted">${comp.nextTier ? `Prochain : ${esc(comp.nextTier.title)} (N.${comp.nextTier.minLvl})` : 'Max 👑'}</span>
+                    <span class="muted">${comp.nextTier ? `Stade ${comp.nextTier.stage} à Indice ${comp.nextTier.minScore}` : 'Physique Légende 👑'}</span>
                   </div>
                   <div class="bar-track bar-track-bg"><div class="bar-fill" style="width:${comp.pct}%;background:${comp.tier.color};"></div></div>
                 </div>
@@ -4861,7 +4872,7 @@
     openModal(promoted ? '🏆 PROMOTION RANKED NATTY !' : tierUp ? '🔥 NOUVEAU PALIER DE GUERRIER !' : bossDefeated ? '⚔️ COLOSSE TERRASSÉ !' : '⚔️ Combat terminé — Victoire !', `
       <div class="stack-3">
         <div class="flex flex-col items-center text-center gap-1">
-          ${renderWarriorSVG(newComp.stats, newComp.level, 118)}
+          ${renderWarriorSVG(newComp.stats, newComp.level, 118, newComp.tier)}
           <div class="text-base font-bold">${esc(newComp.displayName)} — Niv. ${newComp.level}</div>
           <div class="text-xs muted">⚡ ${fmtNum(newComp.powerScore)} PC ${powerDelta > 0 ? `<strong class="text-success">(+${powerDelta} PC)</strong>` : ''} · +${xpEarned} XP</div>
           ${leveledUp ? `<div class="text-sm font-semibold text-success">⬆️ LEVEL UP ! Niv. ${prevComp.level} → Niv. ${newComp.level}</div>` : ''}
