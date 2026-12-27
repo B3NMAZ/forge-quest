@@ -2999,57 +2999,84 @@
     const pack = getPackCompanionsInfo();
     const quote = getActiveQuote();
 
-    return `
-      <div class="stack-4">
-        <!-- RÉPLIQUE ÉPIQUE KRATOS × ARTHUR MORGAN -->
-        <div class="surface-subtle px-3 py-2 flex items-center justify-between gap-2 text-xs" style="border-left:3px solid var(--primary);">
-          <div class="min-w-0">
-            <span class="font-bold text-primary">${esc(quote.speaker)} :</span>
-            <span class="italic">${esc(quote.text)}</span>
-          </div>
-          <button data-action="next-quote" class="btn-secondary px-2 py-1 text-xs shrink-0" title="Autre réplique">↻</button>
-        </div>
+    const HYPERTROPHY_TARGETS = [
+      { key: 'Pectoraux', label: 'Pecs (HARD)', min: 12, max: 20, color: 'var(--chart-1)' },
+      { key: 'Dos', label: 'Dos (HARD)', min: 12, max: 20, color: 'var(--chart-2)' },
+      { key: 'Abdos & Lombaires', label: 'Abdos & Core', min: 10, max: 16, color: 'var(--warning)' },
+      { key: 'Jambes', label: 'Jambes (INTENSE)', min: 10, max: 14, color: 'var(--success)' },
+      { key: 'BrasEp', label: 'Bras & Épaules', min: 8, max: 14, color: 'var(--chart-4)' }
+    ];
+    const armsShoulders7 = (muscleSets['Épaules'] || 0) + (muscleSets['Biceps'] || 0) + (muscleSets['Triceps'] || 0);
+    const curDil = CAMP_DILEMMAS.find(d => d.actIdx === camp.currentIdx);
+    const hasPendingDil = curDil && !state.rpg?.storyChoices?.[curDil.id];
 
+    return `
+      <div class="stack-3-5">
         ${disc.streakInDanger ? `
           <div class="streak-danger-banner flex flex-wrap items-center justify-between gap-2">
             <div class="text-xs">
-              <strong class="text-error">🔥 FLAMME EN DANGER (${Math.round(disc.hoursSinceLast)}h sans séance) :</strong>
-              « Stanley attend devant la porte et Loup piaffe d’impatience. Même 30 min suffisent, partenaire. »
+              <strong class="text-error">🔥 Flamme en danger (${Math.round(disc.hoursSinceLast)}h) :</strong>
+              30 min suffisent pour garder ta série active !
             </div>
-            <button data-action="start-template-dur" data-id="${todayRec.tpl?.id || 'tpl_pecs_abdos_a'}" data-dur="short" class="btn-primary px-3 py-1-5 text-xs shrink-0">⚔️ Express 30 min</button>
+            <button data-action="start-template-dur" data-id="${todayRec.tpl?.id || 'tpl_pecs_abdos_a'}" data-dur="short" class="btn-primary px-3 py-1-5 text-xs shrink-0">⚡ Express 30m</button>
           </div>
         ` : ''}
 
-        <section class="grid grid-hero gap-4">
-          <!-- TON PERSONNAGE ÉVOLUTIF + STANLEY & LOUP -->
-          <div class="surface-card p-4 flex flex-col justify-between gap-3">
+        <!-- 1. PRIORITÉ ABSOLUE : LANCER TA SÉANCE EN 1 CLIC -->
+        <section class="surface-card p-4 stack-3" style="border-color:rgba(249,115,22,0.4);">
+          <div class="flex flex-col sm-row justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1-5 flex-wrap">
+                <span class="badge badge-primary">⚔️ SÉANCE DU JOUR</span>
+                <span class="text-xs muted">🔥 ${disc.streak}j · ${pendingBounties > 0 ? `<strong class="text-primary">${pendingBounties} prime(s)</strong>` : `${esc(disc.honorTitle)}`}</span>
+              </div>
+              <h2 class="text-base font-bold mt-1-5" style="margin-bottom:3px;">${state.activeWorkout ? `En cours : ${esc(state.activeWorkout.name)}` : esc(todayRec.tpl?.name || '')}</h2>
+              <div class="text-xs muted">${state.activeWorkout ? 'Continue tes séries pour écraser ta cible.' : esc(todayRec.reason)}</div>
+            </div>
+            <div class="flex flex-wrap gap-2 shrink-0 items-center">
+              ${state.activeWorkout
+                ? `<button data-action="switch-tab" data-tab="workout" class="btn-primary px-4 py-2-5 text-sm">Reprendre →</button>`
+                : `<button data-action="start-template" data-id="${todayRec.tpl?.id || 'tpl_pecs_abdos_a'}" class="btn-primary px-4 py-2-5 text-sm">Lancer (~${estMins}m) ⚔️</button>
+                   <button data-action="open-generator" class="btn-secondary px-3 py-2-5 text-sm">⚡ Sur-mesure</button>`}
+            </div>
+          </div>
+
+          <div class="divider-t pt-2-5 flex flex-col sm-row justify-between gap-2">
+            ${renderDurationSelector()}
+            <div class="flex flex-wrap gap-1-5 text-xs">
+              <span class="surface-subtle px-2 py-1">Pecs : <strong>${pecsH === null ? 'Prêt' : `${pecsH}h`}</strong></span>
+              <span class="surface-subtle px-2 py-1">Dos : <strong>${dosH === null ? 'Prêt' : `${dosH}h`}</strong></span>
+              <span class="surface-subtle px-2 py-1">Abdos : <strong>${absH === null ? 'Prêt' : `${absH}h`}</strong></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. PERSONNAGE ÉVOLUTIF + RANKED NATTY & CAMPAGNE COMPACTE -->
+        <section class="grid grid-hero gap-3-5">
+          <!-- TON PERSONNAGE + 5 STATS LIÉES AUX PERFS + STANLEY & LOUP -->
+          <div class="surface-card p-3-5 flex flex-col justify-between gap-3">
             <div class="flex flex-col sm-row-start gap-3 items-center">
-              <div class="companion-pedestal shrink-0" style="padding:8px 6px;">
-                ${renderWarriorSVG(comp.stats, comp.level, 144)}
+              <div class="companion-pedestal shrink-0" style="padding:6px;">
+                ${renderWarriorSVG(comp.stats, comp.level, 134)}
                 <span class="badge mt-1" style="background:${comp.tier.color};color:#0b0e13;font-weight:700;">${esc(comp.tier.title)}</span>
               </div>
 
-              <div class="flex-1 min-w-0 w-full stack-2-5">
-                <div>
-                  <div class="flex items-center gap-2 flex-wrap">
-                    <h2 class="text-base font-bold" style="margin:0;">⚔️ ${esc(comp.displayName)}</h2>
-                    <button data-action="open-rename-warrior" class="text-link text-xs" title="Renommer mon guerrier">✏️ Renommer</button>
-                    <span class="badge badge-primary">Niv. ${comp.level}</span>
-                    <span class="badge badge-success tabular-nums">⚡ ${fmtNum(comp.powerScore)} PC</span>
-                  </div>
-                  <div class="text-xs italic muted mt-1">${esc(comp.tier.quote)}</div>
+              <div class="flex-1 min-w-0 w-full stack-2">
+                <div class="flex items-center gap-1-5 flex-wrap">
+                  <h2 class="text-base font-bold" style="margin:0;">${esc(comp.displayName)}</h2>
+                  <button data-action="open-rename-warrior" class="text-link text-xs" title="Renommer">✏️</button>
+                  <span class="badge badge-primary">Niv. ${comp.level}</span>
+                  <span class="badge badge-success tabular-nums">⚡ ${fmtNum(comp.powerScore)}</span>
                 </div>
 
-                <!-- Barre XP Niveau 1 -> 100 (Courbe Long Terme 1 AN) -->
                 <div>
                   <div class="flex justify-between text-xs mb-1 tabular-nums">
-                    <span class="font-semibold">EXP de Guerre : ${fmtNum(comp.xp)}</span>
-                    <span class="muted">${comp.nextTier ? `Prochain : ${esc(comp.nextTier.title)} (N.${comp.nextTier.minLvl})` : 'Rang Suprême 👑'}</span>
+                    <span class="font-semibold">EXP : ${fmtNum(comp.xp)}</span>
+                    <span class="muted">${comp.nextTier ? `Prochain : ${esc(comp.nextTier.title)} (N.${comp.nextTier.minLvl})` : 'Max 👑'}</span>
                   </div>
                   <div class="bar-track bar-track-bg"><div class="bar-fill" style="width:${comp.pct}%;background:${comp.tier.color};"></div></div>
                 </div>
 
-                <!-- Tes 5 Stats liées & proratisées sur tes vraies perfs (1RM, Endurance & Ranked Natty) -->
                 <div class="grid grid-2 gap-1-5">
                   ${statDefs.map(sb => {
                     const pct = Math.min(100, Math.round((sb.val / 99) * 100));
@@ -3061,186 +3088,121 @@
                         </div>
                         <div class="bar-track mt-1" style="height:5px;"><div class="bar-fill" style="width:${pct}%;background:${sb.color};"></div></div>
                         <div class="muted truncate mt-0-5" style="font-size:9.5px;">${esc(sb.sub)}</div>
-                      </div>
-                    `;
+                      </div>`;
                   }).join('')}
                 </div>
               </div>
             </div>
 
-            <!-- LA MEUTE : STANLEY (MALINOIS) & LOUP (ÉTALON FULL BLACK) -->
-            <button data-action="open-pack" class="surface-subtle p-2-5 w-full text-left flex flex-wrap items-center justify-between gap-2" style="cursor:pointer;border-color:rgba(249,115,22,0.38);">
-              <div class="flex items-center gap-2-5 min-w-0">
-                ${renderStanleySVG(pack.stanley.level, 46)}
+            <!-- MEUTE COMPACTE (STANLEY & LOUP) -->
+            <button data-action="open-pack" class="surface-subtle p-2 w-full text-left flex flex-wrap items-center justify-between gap-2" style="cursor:pointer;border-color:rgba(249,115,22,0.32);">
+              <div class="flex items-center gap-2 min-w-0">
+                ${renderStanleySVG(pack.stanley.level, 40)}
                 <div class="min-w-0">
                   <div class="text-xs font-bold">🐺 Stanley <span class="muted font-normal">N.${pack.stanley.level}</span></div>
-                  <div class="text-xs text-primary" style="font-size:10.5px;">+${pack.stanley.rank.bossDmgPct}% Dégâts · +${pack.stanley.rank.ragePct}% Fureur</div>
+                  <div class="text-xs text-primary" style="font-size:10px;">+${pack.stanley.rank.bossDmgPct}% Dég. · +${pack.stanley.rank.ragePct}% Rage</div>
                 </div>
               </div>
-              <div class="flex items-center gap-2-5 min-w-0">
-                ${renderLoupSVG(pack.loup.level, 46)}
+              <div class="flex items-center gap-2 min-w-0">
+                ${renderLoupSVG(pack.loup.level, 40)}
                 <div class="min-w-0">
                   <div class="text-xs font-bold">🐎 Loup <span class="muted font-normal">N.${pack.loup.level}</span></div>
-                  <div class="text-xs text-success" style="font-size:10.5px;">+${pack.loup.rank.xpPct}% XP · +${pack.loup.rank.honorBonus} Honneur</div>
+                  <div class="text-xs text-success" style="font-size:10px;">+${pack.loup.rank.xpPct}% XP · +${pack.loup.rank.honorBonus} Hon.</div>
                 </div>
               </div>
             </button>
-
-            <div class="divider-t pt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span class="muted">Progression réaliste sur 1 an : chaque série forge ton corps.</span>
-              <button data-action="switch-tab" data-tab="progress" class="text-link text-xs">📈 Courbes de stats →</button>
-            </div>
           </div>
 
-          <!-- COLOSSE & ÉTAPES DE L'ACTE (GOD OF WAR × RDR2) -->
-          <div class="surface-card p-4 flex flex-col justify-between gap-3 ${camp.isEnraged ? 'boss-enraged-box' : ''}">
+          <!-- PROGRESSION RANKED NATTY + CAMPAGNE COMPACTE -->
+          <div class="surface-card p-3-5 flex flex-col justify-between gap-3 ${camp.isEnraged ? 'boss-enraged-box' : ''}">
             <div class="stack-2-5">
+              <!-- RANKED NATTY HEADER -->
+              <button data-action="open-ranked-modal" class="surface-subtle p-2-5 w-full text-left flex items-center justify-between gap-2" style="cursor:pointer;">
+                <div class="min-w-0">
+                  <div class="text-xs muted">🏆 RANKED 100 % NATTY (${ranked.morpho.heightCm}cm · ${ranked.morpho.weightKg}kg)</div>
+                  <div class="text-sm font-bold mt-0-5" style="color:${ranked.globalRank ? ranked.globalRank.tier.color : 'var(--foreground)'};">
+                    ${ranked.globalRank ? `${esc(ranked.globalRank.fullLabel)} · ${fmtNum(ranked.globalMmr)} MMR` : 'En placement (5 piliers)'}
+                  </div>
+                  <div class="text-xs muted" style="font-size:10.5px;">${ranked.globalRank ? `Top ${fmtNum(ranked.globalRank.topPct, 1)}% naturel · Prochain : ${esc(ranked.globalRank.nextRankLabel)}` : 'Valide tes 1ers exos pour te classer'}</div>
+                </div>
+                ${renderRankCrestSVG(ranked.globalRank, 44)}
+              </button>
+
+              <!-- CIBLE ACTUELLE DE CAMPAGNE (4 ÉTAPES) -->
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1-5 flex-wrap">
                   <span class="badge badge-primary">${esc(camp.chapter.actLabel)}</span>
-                  ${camp.allCleared
-                    ? `<span class="badge badge-success">👑 CAMPAGNE VAINCUE</span>`
-                    : camp.isBossStage
-                    ? `<span class="badge badge-error">👑 COLOSSE FINAL</span>`
-                    : `<span class="badge" style="background:rgba(245,158,11,0.16);color:#f59e0b;border:1px solid rgba(245,158,11,0.35);">⚔️ COMBAT ${camp.stageIdxInAct + 1}/3 AVANT BOSS</span>`}
-                  ${camp.isEnraged ? `<span class="badge badge-error">🔴 FUREUR</span>` : ''}
+                  <span class="badge" style="background:${camp.isBossStage ? 'rgba(239,68,68,0.16)' : 'rgba(245,158,11,0.16)'};color:${camp.isBossStage ? '#ef4444' : '#f59e0b'};">
+                    ${camp.allCleared ? '👑 VAINCU' : camp.isBossStage ? '👑 COLOSSE FINAL' : `⚔️ COMBAT ${camp.stageIdxInAct + 1}/3`}
+                  </span>
                 </div>
-                <button data-action="open-chapter-lore" data-idx="${camp.currentIdx}" class="text-link text-xs">📖 Carnet de Fer</button>
+                <button data-action="open-chapter-lore" data-idx="${camp.currentIdx}" class="text-link text-xs">📖 Carnet</button>
               </div>
 
-              <!-- 4-STAGE ACT TRACKER (3 INTERMÉDIAIRES → BOSS FINAL) -->
-              <div class="mt-1" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;">
+              <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;">
                 ${camp.actStages.map((st, idx) => {
-                  const isDone = st.status === 'done';
-                  const isAct = st.status === 'active';
+                  const isDone = st.status === 'done', isAct = st.status === 'active';
                   const borderCol = isDone ? 'rgba(34,197,94,0.45)' : isAct ? (st.isBoss ? '#ef4444' : '#f59e0b') : 'rgba(255,255,255,0.08)';
                   const bgCol = isDone ? 'rgba(34,197,94,0.10)' : isAct ? (st.isBoss ? 'rgba(239,68,68,0.14)' : 'rgba(245,158,11,0.14)') : 'rgba(255,255,255,0.02)';
-                  const statusMark = isDone ? '✓' : isAct ? '⚔️' : '🔒';
-                  const shortLbl = st.isBoss ? 'BOSS' : `Étape ${idx + 1}`;
                   return `
-                    <div style="border:1px solid ${borderCol};background:${bgCol};border-radius:8px;padding:5px 4px;text-align:center;">
-                      <div style="font-size:13px;line-height:1.1;">${isDone ? '✅' : st.icon}</div>
-                      <div style="font-size:9.5px;font-weight:700;color:${isAct ? 'var(--foreground)' : 'var(--muted)'};margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${shortLbl}</div>
-                      <div style="font-size:9px;color:${isDone ? '#22c55e' : isAct ? '#f59e0b' : 'var(--muted)'};">${statusMark}</div>
+                    <div style="border:1px solid ${borderCol};background:${bgCol};border-radius:8px;padding:4px 3px;text-align:center;">
+                      <div style="font-size:12px;line-height:1.1;">${isDone ? '✅' : st.icon}</div>
+                      <div style="font-size:9px;font-weight:700;color:${isAct ? 'var(--foreground)' : 'var(--muted)'};margin-top:2px;">${st.isBoss ? 'BOSS' : `Ét. ${idx + 1}`}</div>
                     </div>`;
                 }).join('')}
               </div>
 
-              <div class="flex items-center gap-3 mt-1">
-                <div class="shrink-0">
-                  ${camp.isBossStage
-                    ? renderBadgeSVG(camp.chapter.badge, camp.allCleared, 50)
-                    : `<div style="width:50px;height:50px;border-radius:12px;background:rgba(245,158,11,0.12);border:1.5px solid rgba(245,158,11,0.45);display:flex;align-items:center;justify-content:center;font-size:24px;">${camp.currentEnemy.icon}</div>`}
+              <div class="surface-subtle p-2-5 stack-1-5">
+                <div class="flex items-center justify-between gap-2 text-xs">
+                  <strong class="truncate">${camp.currentEnemy.icon} ${esc(camp.currentEnemy.name)}</strong>
+                  <span class="tabular-nums font-bold shrink-0">${camp.allCleared ? '0 PV' : `${fmtNum(camp.bossHpLeft)} PV`}</span>
                 </div>
-                <div class="min-w-0">
-                  <h3 class="text-sm font-bold" style="margin:0;">${esc(camp.currentEnemy.name)}</h3>
-                  <div class="text-xs muted">${esc(camp.currentEnemy.role)} · ${esc(camp.chapter.title)}</div>
-                </div>
+                <div class="bar-track bar-track-bg"><div class="bar-fill" style="width:${camp.bossHpPct}%;background:${camp.isEnraged ? 'var(--warning)' : camp.isBossStage ? 'var(--error)' : '#f59e0b'};"></div></div>
               </div>
 
-              <div class="surface-subtle p-3 stack-2 mt-1">
-                <div class="flex justify-between text-xs tabular-nums">
-                  <span class="font-bold">${camp.isBossStage ? 'PV DU COLOSSE' : 'PV DE LA CIBLE'}</span>
-                  <strong>${camp.allCleared ? 'TERRASSÉ 👑' : `${fmtNum(camp.bossHpLeft)} / ${fmtNum(camp.currentEnemy.hp)}`}</strong>
-                </div>
-                <div class="bar-track bar-track-lg bar-track-bg">
-                  <div class="bar-fill" style="width:${camp.bossHpPct}%;background:${camp.isEnraged ? 'var(--warning)' : camp.isBossStage ? 'var(--error)' : '#f59e0b'};"></div>
-                </div>
-                <div class="text-xs muted">
-                  ${camp.isBossStage
-                    ? `Relique du Colosse : <strong style="color:var(--foreground);">${camp.chapter.relic.icon} ${esc(camp.chapter.relic.name)}</strong> (${esc(camp.chapter.relic.bonus)})`
-                    : `Abats les 3 gardes pour débloquer le Colosse : <strong style="color:var(--foreground);">${esc(camp.chapter.bossName.split(',')[0])}</strong>`}
-                </div>
-              </div>
-
-              <div class="journal-box text-xs">
-                ${esc(camp.chapter.journal || camp.chapter.lore)}
-              </div>
-
-              <div class="quote-box ${camp.isEnraged ? 'quote-box-enraged' : ''} text-xs italic">
-                ${esc(camp.activeTaunt)}
-              </div>
-
-              ${(() => {
-                const curDil = CAMP_DILEMMAS.find(d => d.actIdx === camp.currentIdx);
-                const answered = curDil && state.rpg?.storyChoices?.[curDil.id];
-                if (!curDil || answered) return '';
-                return `
-                  <button data-action="open-chapter-lore" data-idx="${camp.currentIdx}" class="w-full text-left p-2-5 text-xs" style="border-radius:10px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.45);cursor:pointer;color:var(--foreground);">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="font-bold" style="color:#f59e0b;">${curDil.icon} DILEMME AU FEU DE CAMP : ${esc(curDil.title)}</span>
-                      <span class="font-bold shrink-0" style="color:#f59e0b;">Choisir →</span>
-                    </div>
-                  </button>`;
-              })()}
+              ${hasPendingDil ? `
+                <button data-action="open-chapter-lore" data-idx="${camp.currentIdx}" class="w-full text-left p-2 text-xs" style="border-radius:9px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.42);cursor:pointer;color:var(--foreground);">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold" style="color:#f59e0b;">${curDil.icon} Dilemme : ${esc(curDil.title)}</span>
+                    <span class="font-bold shrink-0" style="color:#f59e0b;">Choisir →</span>
+                  </div>
+                </button>
+              ` : ''}
             </div>
 
             <div class="divider-t pt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span class="muted">Colosses abattus : <strong style="color:var(--foreground);">${camp.unlockedBadges.length} / 8</strong></span>
-              <button data-action="switch-tab" data-tab="quests" class="text-link text-xs">Chroniques &amp; Quêtes →</button>
+              <button data-action="open-ftx-table" class="text-link text-xs">📐 Table FTX</button>
+              <button data-action="switch-tab" data-tab="quests" class="text-link text-xs">Quêtes &amp; Chroniques (${camp.unlockedBadges.length}/8) →</button>
             </div>
           </div>
         </section>
 
-        <!-- ACTION LAUNCHER — 1 CLIC POUR LANCER TA SÉANCE -->
-        <section class="surface-card p-4 stack-3">
-          <div class="flex flex-col sm-row justify-between gap-3">
-            <div class="min-w-0">
-              <div class="text-xs font-semibold text-primary">⚔️ Prochaine Offensive recommandée</div>
-              <h2 class="text-base font-bold mt-1" style="margin-bottom:4px;">${state.activeWorkout ? `Combat en cours : ${esc(state.activeWorkout.name)}` : esc(todayRec.tpl?.name || '')}</h2>
-              <div class="text-xs muted">${state.activeWorkout ? 'Frappe le Colosse série après série !' : esc(todayRec.reason)}</div>
+        <!-- 3. OBJECTIF HYPERTROPHIE 7 JOURS (SÉRIES OPTIMALES PAR MUSCLE) -->
+        <section class="surface-card p-3-5 stack-2-5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold" style="margin:0;">🎯 Volume Hypertrophie — 7 derniers jours</h3>
+              <div class="text-xs muted">Cible scientifique optimale par semaine pour maximiser ta prise de muscle</div>
             </div>
-            <div class="flex flex-wrap gap-2 shrink-0">
-              ${state.activeWorkout
-                ? `<button data-action="switch-tab" data-tab="workout" class="btn-primary px-4 py-2-5 text-sm">Reprendre le combat →</button>`
-                : `<button data-action="start-template" data-id="${todayRec.tpl?.id || 'tpl_pecs_abdos_a'}" class="btn-primary px-4 py-2-5 text-sm">Lancer (~${estMins}m) ⚔️</button>
-                   <button data-action="open-generator" class="btn-secondary px-3 py-2-5 text-sm">⚡ Sur-mesure</button>`}
-            </div>
+            <button data-action="switch-tab" data-tab="progress" class="text-link text-xs shrink-0">Courbes 1RM →</button>
           </div>
-
-          <div class="divider-t pt-3 flex flex-col sm-row justify-between gap-2">
-            ${renderDurationSelector()}
-            <div class="flex flex-wrap gap-1-5 text-xs">
-              <span class="surface-subtle px-2 py-1">Pecs : <strong>${pecsH === null ? 'Prêt' : `${pecsH}h`}</strong></span>
-              <span class="surface-subtle px-2 py-1">Dos : <strong>${dosH === null ? 'Prêt' : `${dosH}h`}</strong></span>
-              <span class="surface-subtle px-2 py-1">Abdos : <strong>${absH === null ? 'Prêt' : `${absH}h`}</strong></span>
-            </div>
+          <div class="grid grid-auto-2 gap-2">
+            ${HYPERTROPHY_TARGETS.map(ht => {
+              const sets = ht.key === 'BrasEp' ? armsShoulders7 : (muscleSets[ht.key] || 0);
+              const pct = Math.min(100, Math.round((sets / ht.max) * 100));
+              const inZone = sets >= ht.min;
+              const statusTxt = sets === 0 ? 'À lancer' : sets < ht.min ? `Encore ${ht.min - sets} sér.` : sets <= ht.max ? 'Zone Optimale ✅' : 'Volume Max 🔥';
+              return `
+                <div class="surface-subtle p-2-5 stack-1">
+                  <div class="flex justify-between text-xs tabular-nums">
+                    <span class="font-semibold">${ht.label}</span>
+                    <span><strong>${sets}</strong><span class="muted">/${ht.min}–${ht.max} sér.</span></span>
+                  </div>
+                  <div class="bar-track bar-track-sm"><div class="bar-fill" style="width:${pct}%;background:${inZone ? 'var(--success)' : ht.color};"></div></div>
+                  <div class="text-xs ${inZone ? 'text-success font-semibold' : 'muted'}" style="font-size:10px;">${statusTxt}</div>
+                </div>`;
+            }).join('')}
           </div>
-        </section>
-
-        <!-- QUICK-HUB PROPRE (4 ACCÈS RAPIDES) -->
-        <section class="grid grid-2 gap-3">
-          <button data-action="open-ranked-modal" class="surface-card p-3 text-left flex items-center justify-between gap-2" style="cursor:pointer;">
-            <div class="min-w-0">
-              <div class="text-xs font-bold" style="color:${ranked.globalRank ? ranked.globalRank.tier.color : 'var(--foreground)'};">🏆 ${ranked.globalRank ? esc(ranked.globalRank.fullLabel) : 'Ranked Natty'}</div>
-              <div class="text-xs muted mt-1 tabular-nums">${ranked.globalRank ? `${fmtNum(ranked.globalMmr)} MMR · Top ${fmtNum(ranked.globalRank.topPct, 1)}%` : '5 zones à placer'}</div>
-            </div>
-            ${renderRankCrestSVG(ranked.globalRank, 32)}
-          </button>
-
-          <button data-action="switch-tab" data-tab="quests" class="surface-card p-3 text-left flex items-center justify-between gap-2" style="cursor:pointer;">
-            <div class="min-w-0">
-              <div class="text-xs font-bold">🤠 Honneur &amp; WANTED</div>
-              <div class="text-xs muted mt-1">${esc(disc.honorTitle)} · ${pendingBounties > 0 ? `<strong class="text-primary">${pendingBounties} prime(s) prête(s) !</strong>` : `+${Math.round(disc.xpStreakBonus * 100)}% XP`}</div>
-            </div>
-            <span class="text-lg shrink-0">📜</span>
-          </button>
-
-          <button data-action="open-league" class="surface-card p-3 text-left flex items-center justify-between gap-2" style="cursor:pointer;">
-            <div class="min-w-0">
-              <div class="text-xs font-bold">⚔️ Ligue des Cendres</div>
-              <div class="text-xs muted mt-1">${camp.unlockedBadges.length}/8 Colosses · Conseil des 4</div>
-            </div>
-            <span class="text-lg shrink-0">👑</span>
-          </button>
-
-          <button data-action="open-ftx-table" class="surface-card p-3 text-left flex items-center justify-between gap-2" style="cursor:pointer;">
-            <div class="min-w-0">
-              <div class="text-xs font-bold text-primary">📐 Table Inspire FTX</div>
-              <div class="text-xs muted mt-1">Plaques 0–15 ↔ kg (1P / 2P)</div>
-            </div>
-            <span class="text-lg shrink-0">🏋️</span>
-          </button>
         </section>
       </div>
     `;
@@ -3333,25 +3295,22 @@
             </div>
           </div>
 
-          <!-- 🔥 FUREUR DE SPARTE (GOD OF WAR) -->
-          <div class="surface-subtle px-3 py-2 stack-1">
-            <div class="flex items-center justify-between gap-2 text-xs">
-              <span class="font-bold" style="color:${rage.active ? '#facc15' : '#ef4444'};">
-                ${rage.active ? `🔥 FUREUR DE SPARTE ACTIVE (×2 DÉGÂTS · ${fmtDuration(rage.secsLeft)})` : `🔥 Fureur de Sparte (${rage.pct}%)`}
-              </span>
-              ${rage.ready ? `<button data-action="activate-spartan-rage" class="btn-primary px-2-5 py-1 text-xs" style="background:#dc2626;">🔥 DÉCHAÎNER ×2 !</button>` : `<span class="muted">Valide des séries pour charger</span>`}
+          <!-- COMPACT 2-COL HUD : FUREUR + CIBLE -->
+          <div class="grid grid-2 gap-2">
+            <div class="surface-subtle px-2-5 py-1-5 stack-1">
+              <div class="flex items-center justify-between gap-1 text-xs">
+                <span class="font-bold truncate" style="color:${rage.active ? '#facc15' : '#ef4444'};font-size:11px;">
+                  ${rage.active ? `🔥 RAGE ×2 (${fmtDuration(rage.secsLeft)})` : `🔥 Rage ${rage.pct}%`}
+                </span>
+                ${rage.ready ? `<button data-action="activate-spartan-rage" class="btn-primary px-2 py-0-5 text-xs" style="background:#dc2626;font-size:10px;">×2 !</button>` : ''}
+              </div>
+              <div class="bar-track bar-track-sm"><div class="bar-fill" style="width:${rage.active ? 100 : rage.pct}%;background:linear-gradient(90deg,#dc2626,#f97316,#facc15);"></div></div>
             </div>
-            <div class="bar-track bar-track-sm mt-1">
-              <div class="bar-fill" style="width:${rage.active ? 100 : rage.pct}%;background:linear-gradient(90deg,#dc2626,#f97316,#facc15);"></div>
-            </div>
-          </div>
 
-          <div class="surface-subtle px-3 py-2 flex items-center gap-2-5 ${ui.bossShake ? 'boss-shake' : ''} ${camp.isEnraged ? 'boss-enraged-box' : ''}">
-            <span class="text-lg shrink-0">${camp.currentEnemy.icon}</span>
-            <div class="flex-1 min-w-0">
-              <div class="flex justify-between text-xs mb-1 tabular-nums">
-                <span class="font-bold truncate">${camp.isBossStage ? '👑 ' : `⚔️ ${camp.stageIdxInAct + 1}/3 · `}${esc(camp.currentEnemy.name)} ${camp.isEnraged ? '🔴' : ''}</span>
-                <span>${camp.allCleared ? 'VAINCU !' : `${fmtNum(camp.bossHpLeft)} PV`}</span>
+            <div class="surface-subtle px-2-5 py-1-5 stack-1 ${ui.bossShake ? 'boss-shake' : ''} ${camp.isEnraged ? 'boss-enraged-box' : ''}">
+              <div class="flex justify-between text-xs tabular-nums" style="font-size:11px;">
+                <span class="font-bold truncate">${camp.currentEnemy.icon} ${esc(camp.currentEnemy.name)}</span>
+                <span class="shrink-0">${camp.allCleared ? '0' : fmtNum(camp.bossHpLeft)}</span>
               </div>
               <div class="bar-track bar-track-sm bar-track-bg"><div class="bar-fill" style="width:${camp.bossHpPct}%;background:${camp.isEnraged ? 'var(--warning)' : camp.isBossStage ? 'var(--error)' : '#f59e0b'};"></div></div>
             </div>
@@ -3373,7 +3332,7 @@
         <!-- Exercise Cards with Ergonomic +/- Thumb Steppers -->
         ${aw.exercises.length === 0 ? `
           <div class="surface-card p-4 text-center stack-3">
-            <div class="text-sm muted">Ajoute ton premier exercice pour démarrer le combat.</div>
+            <div class="text-sm muted">Ajoute ton premier exercice pour démarrer la séance.</div>
             <button data-action="open-add-exercise-live" class="btn-primary px-4 py-2-5 text-sm">+ Ajouter un exercice</button>
           </div>
         ` : aw.exercises.map((entry, exIdx) => {
@@ -3386,18 +3345,28 @@
           const isBW = ex.type === 'bodyweight', isC = ex.type === 'cardio';
           const isCable = isCableOrPlateExercise(ex);
           const loadMode = isC ? 'kg' : (entry.loadMode || (isCable ? '1p' : 'kg'));
-          const c1 = isC ? (ex.metricLabel || 'Niv/Vit') : (loadMode === '1p' ? 'Plaque FTX (1 Poulie)' : loadMode === '2p' ? 'Plaque FTX (2 Poulies)' : (isBW ? 'Lest (kg)' : 'Charge (kg)'));
+          const c1 = isC ? (ex.metricLabel || 'Niv/Vit') : (loadMode === '1p' ? 'Plaque FTX (1P)' : loadMode === '2p' ? 'Plaque FTX (2P)' : (isBW ? 'Lest (kg)' : 'Charge (kg)'));
           const c2 = isC ? 'Durée (min)' : 'Reps';
 
+          // Live e1RM delta vs historical best
+          const hist = getExerciseHistory(ex.id);
+          const bestHist1RM = hist.length ? Math.max(...hist.map(h => h.maxE1RM || 0)) : 0;
+          const doneSetsToday = entry.sets.filter(s => s.done && !isC && !isBW && Number(s.weight) > 0 && Number(s.reps) > 0);
+          const todayBest1RM = doneSetsToday.length ? Math.max(...doneSetsToday.map(s => calcE1RM(Number(s.weight), Number(s.reps)))) : 0;
+          const delta1RM = (todayBest1RM > 0 && bestHist1RM > 0) ? Math.round((todayBest1RM - bestHist1RM) * 10) / 10 : 0;
+
           return `
-            <div class="surface-card p-3-5 p-3 stack-3">
+            <div class="surface-card p-3-5 p-3 stack-2-5">
               <div class="flex flex-wrap justify-between items-start gap-2">
                 <div class="min-w-0">
                   <div class="flex items-center gap-1-5 flex-wrap">
                     <h3 class="text-sm font-bold" style="margin:0;">${esc(ex.name)}</h3>
                     <span class="badge">${esc(ex.muscle)}</span>
+                    ${!isC && !isBW && todayBest1RM > 0
+                      ? `<span class="badge ${delta1RM > 0 ? 'badge-success' : ''}" style="font-size:10px;">e1RM ${todayBest1RM} kg${delta1RM > 0 ? ` (+${delta1RM} 🔥)` : ''}</span>`
+                      : (!isC && !isBW && bestHist1RM > 0 ? `<span class="text-xs muted tabular-nums" style="font-size:10.5px;">Rec. ${bestHist1RM} kg</span>` : '')}
                   </div>
-                  <div class="text-xs muted mt-1">${eq ? esc(eq.name) : ''} ${ex.cue ? `· <em>${esc(ex.cue)}</em>` : ''}</div>
+                  <div class="text-xs muted mt-0-5">${eq ? esc(eq.name) : ''} ${ex.cue ? `· <em>${esc(ex.cue)}</em>` : ''}</div>
                 </div>
                 <div class="flex gap-1 shrink-0">
                   <button data-action="start-rest" data-sec="${entry.restSec || 90}" class="btn-secondary px-2 py-1 text-xs">⏱ ${entry.restSec || 90}s</button>
@@ -3412,24 +3381,23 @@
                     <span class="font-bold" style="color:${hyp.color};">${esc(hyp.zone)}</span>
                     <span class="badge" style="background:rgba(255,255,255,0.06);color:var(--foreground);font-weight:700;">🎯 ${esc(hyp.repsText)} · ${esc(hyp.rir)}</span>
                   </div>
-                  <div class="text-xs muted" style="font-size:11px;line-height:1.45;">
+                  <div class="text-xs muted" style="font-size:11px;line-height:1.4;">
                     <strong style="color:var(--foreground);">Tempo :</strong> ${esc(hyp.tempo)} — ${esc(hyp.strategy)}
                   </div>
-                  <div class="text-xs" style="font-size:11px;">
-                    📈 <strong style="color:var(--primary);">Surcharge :</strong> ${esc(sug.label)}
+                  <div class="flex items-center justify-between gap-2 text-xs pt-0-5" style="font-size:11px;">
+                    <span class="min-w-0">📈 <strong style="color:var(--primary);">Surcharge :</strong> ${esc(sug.label)}</span>
+                    ${!isC && sug.hasPrev ? `<button type="button" data-action="apply-overload" data-ex-idx="${exIdx}" class="btn-secondary px-2 py-0-5 text-xs shrink-0" style="font-size:10.5px;border-color:var(--primary);color:var(--primary);">⚡ Appliquer</button>` : ''}
                   </div>
                 </div>
-              ` : `
-                <div class="surface-subtle px-3 py-2 text-xs muted">🎯 <strong style="color:var(--foreground);">Surcharge :</strong> ${esc(sug.label)}</div>
-              `}
+              ` : ''}
 
-              ${!isC ? `
+              ${isCable && !isC ? `
                 <div class="flex flex-wrap items-center justify-between gap-1-5">
                   <div class="flex items-center gap-1 flex-wrap">
-                    <span class="text-xs muted">Saisie :</span>
-                    <button type="button" data-action="set-load-mode" data-ex-idx="${exIdx}" data-mode="kg" class="btn-pill ${loadMode === 'kg' ? 'btn-primary' : 'btn-secondary'}" style="padding:3px 9px;font-size:11px;">kg</button>
+                    <span class="text-xs muted">Inspire FTX :</span>
                     <button type="button" data-action="set-load-mode" data-ex-idx="${exIdx}" data-mode="1p" class="btn-pill ${loadMode === '1p' ? 'btn-primary' : 'btn-secondary'}" style="padding:3px 9px;font-size:11px;">1 Poulie (Pl. 0–15)</button>
-                    <button type="button" data-action="set-load-mode" data-ex-idx="${exIdx}" data-mode="2p" class="btn-pill ${loadMode === '2p' ? 'btn-primary' : 'btn-secondary'}" style="padding:3px 9px;font-size:11px;">2 Poulies (Pl. 0–15)</button>
+                    <button type="button" data-action="set-load-mode" data-ex-idx="${exIdx}" data-mode="2p" class="btn-pill ${loadMode === '2p' ? 'btn-primary' : 'btn-secondary'}" style="padding:3px 9px;font-size:11px;">2 Poulies</button>
+                    <button type="button" data-action="set-load-mode" data-ex-idx="${exIdx}" data-mode="kg" class="btn-pill ${loadMode === 'kg' ? 'btn-primary' : 'btn-secondary'}" style="padding:3px 9px;font-size:11px;">kg</button>
                   </div>
                   <button type="button" data-action="open-ftx-table" class="text-link text-xs">📐 Table FTX</button>
                 </div>
@@ -3439,19 +3407,21 @@
               <div class="stack-2">
                 ${entry.sets.map((s, sIdx) => {
                   const prev = sug.prevSets[sIdx];
-                  const pTxt = prev ? (isC ? `${prev.reps}m @ ${prev.weight}` : isBW ? `${prev.reps} reps` : `${prev.weight} kg × ${prev.reps}`) : 'Première fois';
+                  const pTxt = prev ? (isC ? `${prev.reps}m @ ${prev.weight}` : isBW ? `${prev.reps} reps` : `${prev.weight} kg × ${prev.reps}`) : '1re fois';
                   const plateObj = (loadMode === '1p' || loadMode === '2p') ? kgToNearestFtxPlate(s.weight, loadMode) : null;
                   const plateIdx = plateObj ? plateObj.plate : 0;
                   const convKg = plateObj ? (loadMode === '2p' ? plateObj.p2Kg : plateObj.p1Kg) : Number(s.weight || 0);
                   const convLbs = plateObj ? (loadMode === '2p' ? plateObj.p2Lbs : plateObj.p1Lbs) : 0;
                   const nearP1 = isCable && loadMode === 'kg' ? kgToNearestFtxPlate(s.weight, '1p') : null;
+                  const rirVal = Math.max(0, 10 - (Number(s.rpe) || 8));
+                  const rirLabel = rirVal === 0 ? 'Échec' : `RIR ${rirVal}`;
                   return `
                     <div class="set-row-card ${s.done ? 'done' : ''}">
                       <div class="flex justify-between items-center text-xs">
-                        <span class="font-bold">Série ${sIdx + 1} ${s.isPR ? '<span class="badge badge-primary">💥 CRIT PR !</span>' : ''}</span>
+                        <span class="font-bold">Série ${sIdx + 1} ${s.isPR ? '<span class="badge badge-primary">💥 PR !</span>' : ''}</span>
                         <div class="flex items-center gap-2">
                           <span class="muted tabular-nums">Préc. : ${esc(pTxt)}</span>
-                          <button data-action="cycle-rpe" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="badge" style="cursor:pointer;border:none;" title="Changer le RPE">RPE ${s.rpe}</button>
+                          <button data-action="cycle-rpe" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="badge" style="cursor:pointer;border:none;" title="Reps en réserve (cliquer pour changer)">${rirLabel}</button>
                           <button data-action="remove-set" data-ex-idx="${exIdx}" data-set-idx="${sIdx}" class="text-link muted text-xs" title="Supprimer">✕</button>
                         </div>
                       </div>
@@ -5681,6 +5651,21 @@
         const nextPlate = Math.max(0, Math.min(15, curPlate + delta));
         s.weight = ftxPlateToKg(nextPlate, mode);
         persist(); render();
+      }
+    }
+    else if (a === 'apply-overload') {
+      const entry = state.activeWorkout?.exercises[Number(t.dataset.exIdx)];
+      if (entry) {
+        const sug = getOverloadSuggestion(entry.exerciseId, entry.repMin || 8, entry.repMax || 12);
+        const mode = entry.loadMode || 'kg';
+        const targetW = (mode === '1p' || mode === '2p')
+          ? (mode === '2p' ? kgToNearestFtxPlate(sug.suggestedWeight, '2p').p2Kg : kgToNearestFtxPlate(sug.suggestedWeight, '1p').p1Kg)
+          : sug.suggestedWeight;
+        entry.sets.forEach(s => {
+          if (!s.done) { s.weight = targetW; s.reps = sug.suggestedReps; }
+        });
+        persist(); render();
+        showToast(`⚡ Surcharge appliquée : ${targetW} kg × ${sug.suggestedReps} reps`, 'success');
       }
     }
     else if (a === 'select-warrior-curve') { ui.warriorCurve = t.dataset.curve || 'power'; render(); }
