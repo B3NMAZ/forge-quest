@@ -1300,45 +1300,16 @@
   }
 
   function ensureRpgDefaults(st) {
-    if (!st.rpg) st.rpg = createDefaultRpg();
-    if (!st.rpg.roster || typeof st.rpg.roster !== 'object' || Object.keys(st.rpg.roster).length === 0) {
-      st.rpg.roster = {
-        4: { id: 4, xp: xpForPokeLevel(5), caughtAt: new Date().toISOString(), nickname: '', shiny: false }
-      };
-    }
-    if (Array.isArray(st.rpg.captured) && st.rpg.captured.includes('mewtwo') && !st.rpg.roster[150]) {
-      st.rpg.roster[150] = { id: 150, xp: xpForPokeLevel(70), caughtAt: new Date().toISOString(), nickname: '', shiny: false };
-    }
-    const ownedIds = Object.keys(st.rpg.roster).map(Number).filter(n => DEX.POKEDEX_MAP[n]);
-    if (!st.rpg.activeId || !st.rpg.roster[st.rpg.activeId]) st.rpg.activeId = ownedIds[0] || 4;
-    if (!Array.isArray(st.rpg.team) || !st.rpg.team.length) {
-      st.rpg.team = ownedIds.slice(0, 6);
-    } else {
-      st.rpg.team = [...new Set(st.rpg.team.map(Number).filter(id => st.rpg.roster[id]))].slice(0, 6);
-      if (!st.rpg.team.includes(Number(st.rpg.activeId))) st.rpg.team.unshift(Number(st.rpg.activeId));
-      st.rpg.team = st.rpg.team.slice(0, 6);
-    }
-    if (typeof st.rpg.pokedollars !== 'number' || Number.isNaN(st.rpg.pokedollars)) st.rpg.pokedollars = 800;
-    if (!st.rpg.balls) st.rpg.balls = { forge: 5, super: 0, hyper: 0, master: 0 };
-    if (typeof st.rpg.balls.forge !== 'number') st.rpg.balls.forge = 5;
-    if (typeof st.rpg.balls.super !== 'number') st.rpg.balls.super = 0;
-    if (typeof st.rpg.balls.hyper !== 'number') st.rpg.balls.hyper = 0;
-    if (typeof st.rpg.balls.master !== 'number') st.rpg.balls.master = 0;
-    if (typeof st.rpg.raidCharges !== 'number') st.rpg.raidCharges = 0;
+    if (!st.rpg || typeof st.rpg !== 'object') st.rpg = createDefaultRpg();
+    if (typeof st.rpg.companionNickname !== 'string') st.rpg.companionNickname = '';
+    if (typeof st.rpg.bonusXp !== 'number' || Number.isNaN(st.rpg.bonusXp)) st.rpg.bonusXp = 0;
     if (!st.rpg.claimedBounties || typeof st.rpg.claimedBounties !== 'object') st.rpg.claimedBounties = {};
+    if (!st.rpg.claimedMyths || typeof st.rpg.claimedMyths !== 'object') st.rpg.claimedMyths = {};
+    if (!st.rpg.storyChoices || typeof st.rpg.storyChoices !== 'object') st.rpg.storyChoices = {};
     if (!st.rpg.seasonBest || typeof st.rpg.seasonBest !== 'object') st.rpg.seasonBest = {};
     if (!Array.isArray(st.rpg.leagueCleared)) st.rpg.leagueCleared = [];
     if (!st.rpg.reminderTime) st.rpg.reminderTime = '18:00';
     if (!st.rpg.reminderDays) st.rpg.reminderDays = 'daily';
-    if (!st.rpg.mewtwo) {
-      st.rpg.mewtwo = { hp: 50000, maxHp: 50000, defeatedCount: 0, captured: false, attempts: 0 };
-    } else if (st.rpg.mewtwo.maxHp < 50000) {
-      // Scale old 10k HP Mewtwo to true hardcore 50k HP endgame raid
-      const ratio = Math.max(0, Math.min(1, st.rpg.mewtwo.hp / Math.max(1, st.rpg.mewtwo.maxHp)));
-      st.rpg.mewtwo.maxHp = 50000;
-      st.rpg.mewtwo.hp = Math.round(50000 * ratio);
-    }
-    if (st.rpg.roster[150]) st.rpg.mewtwo.captured = true;
   }
 
   // ============================================================
@@ -4401,19 +4372,18 @@
         </div>
 
         <section class="surface-card p-4 stack-2">
-          <h3 class="text-sm font-bold" style="margin:0;">Historique des combats</h3>
+          <h3 class="text-sm font-bold" style="margin:0;">Historique des séances (${state.workouts.length})</h3>
           ${!recent.length ? `<div class="text-xs muted text-center p-4">Aucune séance enregistrée.</div>` : `
             <div class="divide-y">
               ${recent.map(wk => `
                 <div class="py-2 flex flex-wrap justify-between items-center gap-2 text-xs">
-                  <div class="min-w-0">
+                  <button data-action="view-workout-detail" data-id="${wk.id}" class="min-w-0 text-left flex-1" style="background:none;border:none;color:inherit;cursor:pointer;padding:0;">
                     <div class="text-sm font-medium">${esc(wk.name)} <span class="text-xs muted">· ${fmtDateShort(wk.date)}</span></div>
-                    ${wk.notes ? `<div class="muted truncate">${esc(wk.notes)}</div>` : ''}
-                  </div>
-                  <div class="flex items-center gap-2 tabular-nums muted">
-                    <span>⚔️ <strong style="color:var(--foreground);">${fmtNum(calcWorkoutBossDamage(wk, camp.unlockedRelics))}</strong></span>
-                    <span>${getWorkoutSetCount(wk)} sér.</span>
-                    <button data-action="delete-workout" data-id="${wk.id}" class="text-link text-error">✕</button>
+                    <div class="muted">${getWorkoutSetCount(wk)} sér. · ${fmtNum(Math.round(getWorkoutVolume(wk)))} kg · ${wk.durationMin || 45} min${wk.notes ? ` · ${esc(wk.notes)}` : ''}</div>
+                  </button>
+                  <div class="flex items-center gap-2 tabular-nums shrink-0">
+                    <button data-action="view-workout-detail" data-id="${wk.id}" class="btn-secondary px-2 py-1 text-xs">👁️ Détails</button>
+                    <button data-action="delete-workout" data-id="${wk.id}" class="text-link text-error" title="Supprimer cette séance">✕</button>
                   </div>
                 </div>
               `).join('')}
@@ -4422,6 +4392,47 @@
         </section>
       </div>
     `;
+  }
+
+  function openWorkoutDetailModal(wkId) {
+    const wk = (state.workouts || []).find(w => w.id === wkId);
+    if (!wk) return;
+    const totalVol = Math.round(getWorkoutVolume(wk));
+    const totalSets = getWorkoutSetCount(wk);
+    openModal(`📋 ${wk.name} — ${fmtDateShort(wk.date)}`, `
+      <div class="stack-3">
+        <div class="grid grid-3 gap-2 text-center">
+          <div class="surface-subtle p-2"><div class="text-xs muted">Volume</div><div class="font-bold tabular-nums">${fmtNum(totalVol)} kg</div></div>
+          <div class="surface-subtle p-2"><div class="text-xs muted">Séries</div><div class="font-bold tabular-nums">${totalSets}</div></div>
+          <div class="surface-subtle p-2"><div class="text-xs muted">Durée</div><div class="font-bold tabular-nums">${wk.durationMin || 45} min</div></div>
+        </div>
+        ${wk.notes ? `<div class="surface-subtle p-2-5 text-xs"><strong>Note :</strong> ${esc(wk.notes)}</div>` : ''}
+        <div class="stack-2">
+          ${(wk.exercises || []).map(e => {
+            const ex = getExerciseById(e.exerciseId);
+            const exName = ex ? ex.name : e.exerciseId;
+            const isC = ex && ex.type === 'cardio', isBW = ex && ex.type === 'bodyweight';
+            const sets = e.sets || [];
+            const best1RM = (!isC && !isBW && sets.length) ? Math.max(...sets.map(s => calcE1RM(Number(s.weight) || 0, Number(s.reps) || 0))) : 0;
+            return `
+              <div class="surface-subtle p-2-5 stack-1">
+                <div class="flex items-center justify-between gap-2 text-xs">
+                  <strong class="truncate">${esc(exName)}</strong>
+                  ${best1RM > 0 ? `<span class="badge">e1RM ${best1RM} kg</span>` : ''}
+                </div>
+                <div class="flex flex-wrap gap-1-5 text-xs tabular-nums">
+                  ${sets.map((s, i) => {
+                    const rir = Math.max(0, 10 - (Number(s.rpe) || 8));
+                    const txt = isC ? `${s.reps}m @ ${s.weight}` : isBW ? `${s.reps}r${Number(s.weight) > 0 ? ` (+${s.weight}kg)` : ''}` : `${s.weight} kg × ${s.reps}`;
+                    return `<span class="badge ${s.isPR ? 'badge-primary' : ''}">S${i + 1}: ${esc(txt)} · ${rir === 0 ? 'Échec' : `RIR ${rir}`}${s.isPR ? ' 💥' : ''}</span>`;
+                  }).join('')}
+                </div>
+              </div>`;
+          }).join('')}
+        </div>
+        <button data-action="close-modal" class="btn-primary w-full py-2 text-xs">Fermer</button>
+      </div>
+    `);
   }
 
   // ============================================================
@@ -6064,8 +6075,18 @@
     else if (a === 'rest-adjust') adjustRestTimer(Number(t.dataset.delta) || 0);
     else if (a === 'rest-stop') stopRestTimer();
     else if (a === 'finish-workout') finishActiveWorkout();
-    else if (a === 'cancel-workout') { state.activeWorkout = null; stopRestTimer(); if (ui.elapsedIntervalId) clearInterval(ui.elapsedIntervalId); persist(); render(); }
-    else if (a === 'delete-workout') { state.workouts = state.workouts.filter(w => w.id !== t.dataset.id); persist(); render(); }
+    else if (a === 'cancel-workout') {
+      if (typeof confirm !== 'function' || confirm('Annuler la séance en cours sans l’enregistrer ?')) {
+        state.activeWorkout = null; stopRestTimer(); if (ui.elapsedIntervalId) clearInterval(ui.elapsedIntervalId); persist(); render();
+      }
+    }
+    else if (a === 'view-workout-detail') openWorkoutDetailModal(t.dataset.id);
+    else if (a === 'delete-workout') {
+      if (typeof confirm !== 'function' || confirm('Supprimer définitivement cette séance de ton historique ?')) {
+        state.workouts = state.workouts.filter(w => w.id !== t.dataset.id); persist(); render();
+        showToast('Séance supprimée de l’historique', 'info');
+      }
+    }
     else if (a === 'toggle-equipment') { const eq = getEquipmentById(t.dataset.id); if (eq) { eq.available = !eq.available; persist(); render(); } }
     else if (a === 'open-add-equipment') openEquipmentModal(null);
     else if (a === 'open-edit-equipment') openEquipmentModal(t.dataset.id);
