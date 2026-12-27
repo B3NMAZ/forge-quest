@@ -2603,6 +2603,280 @@
     };
   }
 
+  // ============================================================
+  // SCIENCE-BASED HYPERTROPHY AUTOREGULATION ENGINE (v17)
+  // Recovery/Detraining + MEV/MAV/MRV Volume + Live Set-to-Set Adaptation
+  // ============================================================
+  const VOLUME_LANDMARKS = {
+    'Pectoraux':         { mev: 10, mav: 16, mrv: 22 },
+    'Dos':               { mev: 10, mav: 16, mrv: 22 },
+    'Abdos & Lombaires': { mev: 8,  mav: 14, mrv: 18 },
+    'Jambes':            { mev: 8,  mav: 12, mrv: 16 },
+    'Épaules':           { mev: 6,  mav: 12, mrv: 16 },
+    'Biceps':            { mev: 6,  mav: 10, mrv: 14 },
+    'Triceps':           { mev: 6,  mav: 10, mrv: 14 }
+  };
+
+  function roundToEquipmentStep(kg, ex, loadMode = 'kg') {
+    const val = Math.max(0, Number(kg) || 0);
+    if (loadMode === '1p' || loadMode === '2p') {
+      const p = kgToNearestFtxPlate(val, loadMode);
+      return loadMode === '2p' ? p.p2Kg : p.p1Kg;
+    }
+    const eq = ex ? getEquipmentById(ex.equipmentId) : null;
+    const step = (eq && eq.stepKg) ? eq.stepKg : 2.5;
+    return Math.max(0, Math.round(val / step) * step);
+  }
+
+  function stepEquipmentLoad(kg, deltaSteps, ex, loadMode = 'kg') {
+    if (loadMode === '1p' || loadMode === '2p') {
+      const cur = kgToNearestFtxPlate(kg, loadMode).plate;
+      const next = Math.max(0, Math.min(15, cur + deltaSteps));
+      return ftxPlateToKg(next, loadMode);
+    }
+    const eq = ex ? getEquipmentById(ex.equipmentId) : null;
+    const step = (eq && eq.stepKg) ? eq.stepKg : 2.5;
+    return Math.max(0, Math.round(((Number(kg) || 0) + deltaSteps * step) * 10) / 10);
+  }
+
+  function getReadinessAndDecayFactor(exerciseId) {
+    const ex = getExerciseById(exerciseId);
+    if (!ex) return { status: 'Prêt', color: '#22c55e', loadMult: 1.0, setAdj: 0, reason: 'Prêt pour la surcharge.', daysSinceEx: null, hoursSinceMuscle: null };
+
+    const hist = getExerciseHistory(exerciseId);
+    const lastExDate = hist.length ? new Date(hist[hist.length - 1].date).getTime() : null;
+    const daysSinceEx = lastExDate ? Math.max(0, Math.round((Date.now() - lastExDate) / 86400000)) : null;
+
+    const allSorted = [...(state.workouts || [])].sort((a, b) => new Date(b.date) - new Date(a.date));
+    const daysSinceAny = allSorted.length ? Math.max(0, Math.round((Date.now() - new Date(allSorted[0].date).getTime()) / 86400000)) : null;
+
+    const hoursSinceMuscle = getHoursSinceMuscle(ex.muscle);
+    const mSets7 = getMuscleSetsLast7Days()[ex.muscle] || 0;
+    const lm = VOLUME_LANDMARKS[ex.muscle] || { mev: 8, mav: 14, mrv: 20 };
+
+    // 1. Long detraining (2+ months or > 45 days)
+    if ((daysSinceEx !== null && daysSinceEx > 45) || (daysSinceAny !== null && daysSinceAny > 45)) {
+      const d = Math.max(daysSinceEx || 0, daysSinceAny || 0);
+      return {
+        status: `🔄 Reprise longue (${d}j · -20%)`, color: '#38bdf8', loadMult: 0.80, setAdj: -1,
+        reason: `Pause de ${d}j : charge recalibrée à -20% et -1 série pour réactiver la mémoire musculaire sans courbatures bloquantes.`,
+        daysSinceEx, hoursSinceMuscle
+      };
+    }
+    // 2. Moderate detraining (3 to 6 weeks)
+    if ((daysSinceEx !== null && daysSinceEx > 21) || (daysSinceAny !== null && daysSinceAny > 21)) {
+      const d = Math.max(daysSinceEx || 0, daysSinceAny || 0);
+      return {
+        status: `🔄 Reprise (${d}j · -12%)`, color: '#38bdf8', loadMult: 0.88, setAdj: -1,
+        reason: `Pause de ${d}j : reprise à -12% et -1 série pour relancer la force proprement.`,
+        daysSinceEx, hoursSinceMuscle
+      };
+    }
+    // 3. Short layoff (12 to 21 days)
+    if (daysSinceEx !== null && daysSinceEx > 11) {
+      return {
+        status: `⚡ Recalibrage (${daysSinceEx}j · -6%)`, color: '#eab308', loadMult: 0.94, setAdj: 0,
+        reason: `Exo non fait depuis ${daysSinceEx}j : -6% de sécurité sur S1, auto-ajusté si tu es facile.`,
+        daysSinceEx, hoursSinceMuscle
+      };
+    }
+    // 4. Incomplete local muscle recovery (< 36h)
+    if (hoursSinceMuscle !== null && hoursSinceMuscle < 36) {
+      return {
+        status: `⚠️ Récup courte (${hoursSinceMuscle}h · -6%)`, color: '#f59e0b', loadMult: 0.94, setAdj: -1,
+        reason: `${ex.muscle} travaillé il y a ${hoursSinceMuscle}h (<36h) : charge -6% et -1 série pour éviter le junk volume.`,
+        daysSinceEx, hoursSinceMuscle
+      };
+    }
+    // 5. Weekly MRV ceiling reached
+    if (mSets7 >= lm.mrv) {
+      return {
+        status: `🛑 Plafond volume (${mSets7} sér./7j)`, color: '#ef4444', loadMult: 0.96, setAdj: -1,
+        reason: `Volume hebdo déjà élevé (${mSets7}/${lm.mrv} sér.) : -1 série pour préserver la récupération et la croissance.`,
+        daysSinceEx, hoursSinceMuscle
+      };
+    }
+    // 6. Supercompensation sweet spot (48h–10j)
+    if (hoursSinceMuscle !== null && hoursSinceMuscle >= 48 && (daysSinceEx === null || daysSinceEx <= 10)) {
+      const daysRec = Math.round((hoursSinceMuscle / 24) * 10) / 10;
+      return {
+        status: `🔥 Pic de Force (${daysRec}j récup)`, color: '#22c55e', loadMult: 1.00, setAdj: 0,
+        reason: `Surcompensation optimale (${daysRec}j de récup, ${mSets7}/${lm.mav} sér./7j) : pleine force, feu vert surcharge !`,
+        daysSinceEx, hoursSinceMuscle
+      };
+    }
+    return {
+      status: `✅ Frais (${mSets7}/${lm.mav} sér./7j)`, color: '#22c55e', loadMult: 1.00, setAdj: 0,
+      reason: `Muscle frais et prêt pour la surcharge progressive hypertrophie.`,
+      daysSinceEx, hoursSinceMuscle
+    };
+  }
+
+  function computeSmartHypertrophyPlan(exerciseId, repMin = 8, repMax = 12, baseSets = 3, durDelta = 0, loadMode = 'kg') {
+    const ex = getExerciseById(exerciseId);
+    const readiness = getReadinessAndDecayFactor(exerciseId);
+    const hist = getExerciseHistory(exerciseId);
+    const isBW = ex && ex.type === 'bodyweight';
+    const isC = ex && ex.type === 'cardio';
+
+    if (isC) {
+      const sug = getOverloadSuggestion(exerciseId, repMin, repMax);
+      return {
+        readiness, optimalSets: Math.max(1, baseSets || 1),
+        plannedSets: [{ weight: sug.suggestedWeight, reps: sug.suggestedReps, rpe: 8 }],
+        summaryLabel: sug.label, topWeight: sug.suggestedWeight, topReps: sug.suggestedReps
+      };
+    }
+
+    // Optimal set count based on duration + recovery/MRV readiness
+    const optimalSets = Math.max(2, Math.min(5, (baseSets || 3) + (durDelta || 0) + readiness.setAdj));
+
+    if (!hist.length) {
+      const startW = isBW ? 0 : (loadMode === '1p' ? ftxPlateToKg(3, '1p') : loadMode === '2p' ? ftxPlateToKg(3, '2p') : 35);
+      const plannedSets = Array.from({ length: optimalSets }, (_, i) => ({
+        weight: startW, reps: Math.max(repMin, repMax - 2 - (i >= 2 ? 1 : 0)), rpe: 8
+      }));
+      return {
+        readiness, optimalSets, plannedSets,
+        summaryLabel: `1re référence : ${optimalSets} séries calibrées (RIR 2) · auto-ajustées dès S1.`,
+        topWeight: startW, topReps: plannedSets[0].reps
+      };
+    }
+
+    const lastSets = hist[hist.length - 1].sets;
+    const lastTopW = Number(lastSets[0]?.weight) || 0;
+    const lastTopR = Number(lastSets[0]?.reps) || repMin;
+    const lastMinR = Math.min(...lastSets.map(s => Number(s.reps) || 0));
+    const lastAvgRpe = lastSets.reduce((a, s) => a + (Number(s.rpe) || 8), 0) / lastSets.length;
+    const isHeavy = HEAVY_COMPOUND_IDS.has(exerciseId);
+
+    let topW = lastTopW;
+    let topR = lastTopR;
+    let actionMsg = '';
+
+    if (isBW) {
+      if (readiness.loadMult < 0.90) {
+        topR = Math.max(repMin, Math.round(lastTopR * readiness.loadMult));
+        actionMsg = `Reprise contrôlée : vise ${topR} reps propres sur S1.`;
+      } else {
+        topR = lastTopR + 1;
+        actionMsg = `Progression : vise +1 rep (${topR} reps) sur S1, puis gestion de fatigue auto.`;
+      }
+    } else if (readiness.loadMult < 0.99) {
+      // Recovery / Detraining adjustment
+      topW = roundToEquipmentStep(lastTopW * readiness.loadMult, ex, loadMode);
+      topR = Math.min(repMax, Math.max(repMin, lastTopR));
+      actionMsg = `Ajusté à ${topW} kg × ${topR} (${readiness.status}) → auto-ajusté dès S1.`;
+    } else if (lastMinR >= repMax || (lastTopR >= repMax && lastAvgRpe <= 8.5)) {
+      // Dynamic Double Progression: level up weight & reset to repMin!
+      topW = stepEquipmentLoad(lastTopW, 1, ex, loadMode);
+      topR = repMin;
+      actionMsg = `Palier validé (${lastTopW} kg × ${lastTopR}) → Monte à ${topW} kg × ${topR} reps !`;
+    } else {
+      // Push +1 rep (or +2 if last session felt easy RIR 3+)
+      const repGain = lastAvgRpe <= 7.2 ? 2 : 1;
+      topW = roundToEquipmentStep(lastTopW, ex, loadMode);
+      topR = Math.min(repMax, lastTopR + repGain);
+      actionMsg = `Garde ${topW} kg → Vise ${topR} reps (+${repGain}) sur S1, puis drop-off optimisé.`;
+    }
+
+    // Build realistic set-by-set fatigue curve (Top Set + Back-off/Drop-off)
+    const plannedSets = Array.from({ length: optimalSets }, (_, i) => {
+      if (i === 0) return { weight: topW, reps: topR, rpe: 8 };
+      if (isBW) {
+        return { weight: topW, reps: Math.max(Math.max(4, repMin - 2), topR - i), rpe: i === optimalSets - 1 ? 9 : 8 };
+      }
+      // On heavy compounds when Set 1 is at the very bottom of rep range (e.g. 6-7 reps), apply smart -5% back-off on later sets so we stay in hypertrophy zone
+      if (isHeavy && topR <= repMin + 1 && i >= 2 && topW > 0) {
+        const backOffW = roundToEquipmentStep(topW * 0.93, ex, loadMode);
+        return { weight: backOffW, reps: Math.min(repMax, topR + 1), rpe: i === optimalSets - 1 ? 9 : 8 };
+      }
+      // Standard intra-session fatigue drop-off (~1 rep drop after set 2)
+      const drop = i >= 2 ? 1 : 0;
+      return { weight: topW, reps: Math.max(repMin, topR - drop), rpe: i === optimalSets - 1 ? 9 : 8 };
+    });
+
+    return {
+      readiness, optimalSets, plannedSets,
+      summaryLabel: actionMsg,
+      topWeight: topW, topReps: topR
+    };
+  }
+
+  function adaptRemainingSetsLive(entry, completedSetIdx) {
+    if (!entry || !entry.sets || completedSetIdx >= entry.sets.length - 1) return null;
+    const ex = getExerciseById(entry.exerciseId);
+    if (!ex || ex.type === 'cardio') return null;
+
+    const s = entry.sets[completedSetIdx];
+    const w = Number(s.weight) || 0;
+    const r = Number(s.reps) || 0;
+    const rpe = Number(s.rpe) || 8;
+    const rir = Math.max(0, 10 - rpe);
+    const repMin = entry.repMin || 8;
+    const repMax = entry.repMax || 12;
+    const isBW = ex.type === 'bodyweight';
+    const isCable = isCableOrPlateExercise(ex);
+    const loadMode = entry.loadMode || (isCable ? '1p' : 'kg');
+    if (r <= 0) return null;
+
+    let nextW = w;
+    let baseNextR = r;
+    let note = '';
+
+    if (isBW) {
+      if (rir >= 3) {
+        baseNextR = r + 1;
+        note = `💪 Trop facile (RIR ${rir}) → Vise ${baseNextR} reps sur la suivante !`;
+      } else if (rir === 0) {
+        baseNextR = Math.max(Math.max(4, repMin - 2), r - 2);
+        note = `🧠 Échec atteint → Fatigue estimée : vise ${baseNextR} reps propres sur la suivante.`;
+      } else {
+        baseNextR = Math.max(Math.max(4, repMin - 1), r - 1);
+        note = `🎯 Bon rythme (RIR ${rir}) → Vise ${baseNextR} reps sur la suivante.`;
+      }
+    } else {
+      if (r > repMax || rir >= 3) {
+        // Too light! Bump weight automatically for remaining sets
+        nextW = stepEquipmentLoad(w, 1, ex, loadMode);
+        baseNextR = Math.min(repMax, Math.max(repMin, r - 2));
+        note = `💪 Trop facile (${r} reps · RIR ${rir}) → Charge montée auto à ${nextW} kg × ${baseNextR} !`;
+      } else if (r < repMin) {
+        // Too heavy / fatigued! Smart -10% back-off into hypertrophy zone
+        nextW = roundToEquipmentStep(w * 0.90, ex, loadMode);
+        if (nextW === w && w > 0) nextW = stepEquipmentLoad(w, -1, ex, loadMode);
+        baseNextR = Math.min(repMax, repMin + 1);
+        note = `⚠️ Sous la zone (${r} < ${repMin} reps) → Allègement auto à ${nextW} kg × ${baseNextR} pour l’hypertrophie !`;
+      } else if (rir === 0) {
+        // Muscular failure reached: smart -6% back-off to prevent junk volume on next set
+        nextW = roundToEquipmentStep(w * 0.94, ex, loadMode);
+        if (nextW === w && w > 0 && r <= repMin + 1) nextW = stepEquipmentLoad(w, -1, ex, loadMode);
+        baseNextR = Math.max(repMin, nextW < w ? r : r - 1);
+        note = `🧠 Échec (RIR 0) → Back-off auto à ${nextW} kg × ${baseNextR} pour garder la tension max !`;
+      } else {
+        // Optimal hypertrophy zone (RIR 1–2): keep weight & model natural 1-rep fatigue drop-off
+        nextW = w;
+        baseNextR = Math.max(repMin, r - (rir === 1 ? 1 : 0));
+        note = `🎯 Zone hypertrophie optimale (RIR ${rir}) → Garde ${nextW} kg, vise ${baseNextR} reps propres.`;
+      }
+    }
+
+    let updatedCount = 0;
+    for (let j = completedSetIdx + 1; j < entry.sets.length; j++) {
+      const target = entry.sets[j];
+      if (target.done) continue;
+      const stepOffset = j - (completedSetIdx + 1);
+      target.weight = nextW;
+      target.reps = Math.max(isBW ? 4 : repMin, baseNextR - (stepOffset > 0 ? 1 : 0));
+      updatedCount++;
+    }
+    if (updatedCount > 0) {
+      entry.liveCoachNote = note;
+      return { adapted: true, note };
+    }
+    return null;
+  }
+
   function getWeekStart(d0) {
     const d = new Date(d0); d.setHours(0, 0, 0, 0);
     d.setDate(d.getDate() + (d.getDay() === 0 ? -6 : 1 - d.getDay()));
@@ -2776,15 +3050,18 @@
         const alt = state.exercises.find(c => c.muscle === ex.muscle && isExerciseAvailable(c) && !exercises.some(e => e.exerciseId === c.id));
         if (alt) chosen = alt; else continue;
       }
-      const sug = getOverloadSuggestion(chosen.id, item.repMin, item.repMax);
-      const count = chosen.type === 'cardio' ? (item.targetSets || 1) : Math.max(2, Math.min(6, (item.targetSets || 3) + durMode.setDelta));
+      const isCable = isCableOrPlateExercise(chosen);
+      const defaultMode = chosen.type === 'cardio' ? 'kg' : (isCable ? '1p' : 'kg');
+      const plan = computeSmartHypertrophyPlan(chosen.id, item.repMin || 8, item.repMax || 12, item.targetSets || 3, durMode.setDelta, defaultMode);
       const restSec = Math.max(45, Math.round(((item.restSec || chosen.defaultRestSec || 90) * durMode.restScale) / 15) * 15);
-      const sets = Array.from({ length: count }, (_, i) => ({
-        weight: sug.suggestedWeight,
-        reps: chosen.type === 'cardio' ? sug.suggestedReps : (sug.prevSets[i]?.reps || item.repMin || 10),
-        rpe: 8, done: false, isPR: false
+      const sets = plan.plannedSets.map(ps => ({
+        weight: ps.weight,
+        reps: ps.reps,
+        rpe: ps.rpe || 8,
+        done: false,
+        isPR: false
       }));
-      exercises.push({ exerciseId: chosen.id, repMin: item.repMin || 8, repMax: item.repMax || 12, restSec, sets });
+      exercises.push({ exerciseId: chosen.id, loadMode: defaultMode, repMin: item.repMin || 8, repMax: item.repMax || 12, restSec, sets, liveCoachNote: '' });
     }
     state.activeWorkout = { id: uid('wk'), name: tpl.name, durationPreset: durMode.label, startedAt: Date.now(), notes: '', exercises };
     persist(); ui.tab = 'workout'; ensureElapsedTicker(); render();
@@ -3345,6 +3622,8 @@
           const isBW = ex.type === 'bodyweight', isC = ex.type === 'cardio';
           const isCable = isCableOrPlateExercise(ex);
           const loadMode = isC ? 'kg' : (entry.loadMode || (isCable ? '1p' : 'kg'));
+          const smartPlan = computeSmartHypertrophyPlan(ex.id, entry.repMin || 8, entry.repMax || 12, entry.sets.length || 3, 0, loadMode);
+          const rdy = smartPlan.readiness;
           const c1 = isC ? (ex.metricLabel || 'Niv/Vit') : (loadMode === '1p' ? 'Plaque FTX (1P)' : loadMode === '2p' ? 'Plaque FTX (2P)' : (isBW ? 'Lest (kg)' : 'Charge (kg)'));
           const c2 = isC ? 'Durée (min)' : 'Reps';
 
@@ -3376,18 +3655,28 @@
               </div>
 
               ${hyp ? `
-                <div class="surface-subtle px-3 py-2 stack-1" style="border-left:3px solid ${hyp.color};">
+                <div class="surface-subtle px-3 py-2 stack-1-5" style="border-left:3px solid ${hyp.color};">
                   <div class="flex flex-wrap items-center justify-between gap-1-5 text-xs">
                     <span class="font-bold" style="color:${hyp.color};">${esc(hyp.zone)}</span>
                     <span class="badge" style="background:rgba(255,255,255,0.06);color:var(--foreground);font-weight:700;">🎯 ${esc(hyp.repsText)} · ${esc(hyp.rir)}</span>
                   </div>
-                  <div class="text-xs muted" style="font-size:11px;line-height:1.4;">
-                    <strong style="color:var(--foreground);">Tempo :</strong> ${esc(hyp.tempo)} — ${esc(hyp.strategy)}
+                  ${!isC ? `
+                    <div class="flex flex-wrap items-center justify-between gap-1 text-xs" style="font-size:11px;">
+                      <span class="font-semibold" style="color:${rdy.color};">${esc(rdy.status)}</span>
+                      <span class="muted">${entry.sets.length} séries optimisées · Auto-ajustement actif 🧠</span>
+                    </div>
+                  ` : ''}
+                  <div class="flex items-center justify-between gap-2 text-xs" style="font-size:11px;">
+                    <span class="min-w-0">📈 <strong style="color:var(--primary);">Plan :</strong> ${esc(smartPlan.summaryLabel)}</span>
+                    ${!isC ? `<button type="button" data-action="apply-overload" data-ex-idx="${exIdx}" class="btn-secondary px-2 py-0-5 text-xs shrink-0" style="font-size:10.5px;border-color:var(--primary);color:var(--primary);">⚡ Recalculer</button>` : ''}
                   </div>
-                  <div class="flex items-center justify-between gap-2 text-xs pt-0-5" style="font-size:11px;">
-                    <span class="min-w-0">📈 <strong style="color:var(--primary);">Surcharge :</strong> ${esc(sug.label)}</span>
-                    ${!isC && sug.hasPrev ? `<button type="button" data-action="apply-overload" data-ex-idx="${exIdx}" class="btn-secondary px-2 py-0-5 text-xs shrink-0" style="font-size:10.5px;border-color:var(--primary);color:var(--primary);">⚡ Appliquer</button>` : ''}
-                  </div>
+                  ${entry.liveCoachNote ? `
+                    <div class="text-xs font-semibold" style="font-size:11px;color:#38bdf8;background:rgba(56,189,248,0.10);padding:4px 8px;border-radius:6px;">
+                      ${esc(entry.liveCoachNote)}
+                    </div>
+                  ` : `
+                    <div class="text-xs muted" style="font-size:10.5px;line-height:1.35;">${esc(rdy.reason)} · <strong>Tempo :</strong> ${esc(hyp.tempo)}</div>
+                  `}
                 </div>
               ` : ''}
 
@@ -5656,16 +5945,20 @@
     else if (a === 'apply-overload') {
       const entry = state.activeWorkout?.exercises[Number(t.dataset.exIdx)];
       if (entry) {
-        const sug = getOverloadSuggestion(entry.exerciseId, entry.repMin || 8, entry.repMax || 12);
-        const mode = entry.loadMode || 'kg';
-        const targetW = (mode === '1p' || mode === '2p')
-          ? (mode === '2p' ? kgToNearestFtxPlate(sug.suggestedWeight, '2p').p2Kg : kgToNearestFtxPlate(sug.suggestedWeight, '1p').p1Kg)
-          : sug.suggestedWeight;
-        entry.sets.forEach(s => {
-          if (!s.done) { s.weight = targetW; s.reps = sug.suggestedReps; }
+        const ex = getExerciseById(entry.exerciseId);
+        const mode = entry.loadMode || (isCableOrPlateExercise(ex) ? '1p' : 'kg');
+        const plan = computeSmartHypertrophyPlan(entry.exerciseId, entry.repMin || 8, entry.repMax || 12, entry.sets.length || 3, 0, mode);
+        entry.sets.forEach((s, i) => {
+          if (!s.done) {
+            const ps = plan.plannedSets[Math.min(i, plan.plannedSets.length - 1)];
+            s.weight = ps.weight;
+            s.reps = ps.reps;
+            s.rpe = ps.rpe || 8;
+          }
         });
+        entry.liveCoachNote = `🧠 Plan recalculé : ${plan.summaryLabel}`;
         persist(); render();
-        showToast(`⚡ Surcharge appliquée : ${targetW} kg × ${sug.suggestedReps} reps`, 'success');
+        showToast(`🧠 Plan hypertrophie recalculé (${plan.topWeight} kg × ${plan.topReps})`, 'success');
       }
     }
     else if (a === 'select-warrior-curve') { ui.warriorCurve = t.dataset.curve || 'power'; render(); }
@@ -5735,25 +6028,33 @@
     else if (a === 'cycle-rpe') {
       const entry = state.activeWorkout?.exercises[Number(t.dataset.exIdx)];
       if (entry) {
-        const s = entry.sets[Number(t.dataset.setIdx)];
-        const levels = [6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10];
-        const i = levels.indexOf(Number(s.rpe));
+        const sIdx = Number(t.dataset.setIdx);
+        const s = entry.sets[sIdx];
+        const levels = [7, 8, 9, 10]; // RIR 3 (Facile), RIR 2 (Opti), RIR 1 (Dur), Échec
+        const cur = Math.round(Number(s.rpe) || 8);
+        const i = levels.indexOf(cur);
         s.rpe = levels[(i + 1) % levels.length];
+        if (s.done) adaptRemainingSetsLive(entry, sIdx);
         persist(); render();
       }
     }
     else if (a === 'toggle-set-done') {
       const entry = state.activeWorkout?.exercises[Number(t.dataset.exIdx)];
       if (entry) {
-        const s = entry.sets[Number(t.dataset.setIdx)];
+        const sIdx = Number(t.dataset.setIdx);
+        const s = entry.sets[sIdx];
         s.done = !s.done;
         if (s.done) {
           const camp = getCampaignProgress();
           s.isPR = checkSetIsPR(entry.exerciseId, s.weight, s.reps);
           const dmg = calcSetBossDamage(entry.exerciseId, s, camp.unlockedRelics);
           ui.bossShake = true; setTimeout(() => { ui.bossShake = false; }, 320);
-          if (s.isPR) { playSound('crit'); spawnDamagePop(`💥 CRIT -${fmtNum(dmg)} PV !`, true); showToast(`💥 COUP CRITIQUE PR ! -${fmtNum(dmg)} PV (+35 XP)`, 'success'); }
-          else { playSound('hit'); spawnDamagePop(`⚔️ -${fmtNum(dmg)} PV`, false); }
+          const adapt = adaptRemainingSetsLive(entry, sIdx);
+          if (s.isPR) { playSound('crit'); spawnDamagePop(`💥 CRIT -${fmtNum(dmg)} PV !`, true); showToast(`💥 PR ! -${fmtNum(dmg)} PV (+35 XP)`, 'success'); }
+          else {
+            playSound('hit'); spawnDamagePop(`⚔️ -${fmtNum(dmg)} PV`, false);
+            if (adapt && adapt.adapted) showToast(adapt.note, 'info');
+          }
           startRestTimer(entry.restSec || state.settings.defaultRestSec || 90);
         } else s.isPR = false;
         persist(); render();
