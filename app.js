@@ -625,11 +625,11 @@
   // GUERRIER MANGA-SEINEN (BERSERK × KRATOS × ARTHUR MORGAN) — 5 PALIERS HD
   // ============================================================
   const WARRIOR_TIERS = [
-    { stage: 1, minLvl: 1,  img: './assets/warrior-1.jpg?v=13', title: 'Errant des Cendres',     quote: '« Un homme ne vaut que par ce qu’il soulève quand personne ne regarde. »', color: '#94a3b8' },
-    { stage: 2, minLvl: 12, img: './assets/warrior-2.jpg?v=13', title: 'Forgeron de Guerre',     quote: '« La douleur passe. Les cicatrices et le muscle restent. »', color: '#f97316' },
-    { stage: 3, minLvl: 28, img: './assets/warrior-3.jpg?v=13', title: 'Briseur de Fer',         quote: '« Chaque plaque ajoutée forge une armure de chair et de volonté. »', color: '#ef4444' },
-    { stage: 4, minLvl: 48, img: './assets/warrior-4.jpg?v=13', title: 'Seigneur Spartiate',     quote: '« Ne prie pas pour des charges légères. Prie pour des épaules plus larges. »', color: '#f59e0b' },
-    { stage: 5, minLvl: 70, img: './assets/warrior-5.jpg?v=13', title: 'Dieu de la Fonte',       quote: '« Le fer plie. Les colosses tombent. Seule ta discipline demeure. »', color: '#fbbf24' }
+    { stage: 1, minLvl: 1,  img: './assets/warrior-1.jpg?v=15', title: 'Débutant du Fer',       quote: '« Tout commence par la première barre. Le chemin est long, mais tu avances. »', color: '#94a3b8' },
+    { stage: 2, minLvl: 15, img: './assets/warrior-2.jpg?v=15', title: 'Athlète Forgé',         quote: '« Les premières formes apparaissent : la régularité paie toujours. »', color: '#38bdf8' },
+    { stage: 3, minLvl: 35, img: './assets/warrior-3.jpg?v=15', title: 'Briseur de Fonte',      quote: '« Épaules plus larges, charges plus lourdes : le physique naturel prend forme. »', color: '#f97316' },
+    { stage: 4, minLvl: 60, img: './assets/warrior-4.jpg?v=15', title: 'Vétéran Natty',         quote: '« Des mois de surcharge progressive gravés dans la densité musculaire. »', color: '#ef4444' },
+    { stage: 5, minLvl: 85, img: './assets/warrior-5.jpg?v=15', title: 'Légende de la Fonte',   quote: '« Un physique naturel forgé sur la durée. Rien ne t’a été donné. »', color: '#fbbf24' }
   ];
 
   function getWarriorTier(level) {
@@ -2036,26 +2036,81 @@
     return total;
   }
 
+  function mmrToStat99(mmr) {
+    if (!mmr || mmr <= 0) return 10;
+    const norm = Math.max(0, Math.min(1, (mmr - 550) / (2850 - 550)));
+    return Math.round(12 + norm * 87);
+  }
+
   function getCompanionInfo() {
     const xp = computeTotalXP();
-    // 1-year hardcore level curve (Lv 1 -> 100)
+    // 1-year realistic long-term level curve (Lv 1 -> 100)
     const level = Math.min(100, Math.floor(Math.sqrt(xp / 260)) + 1);
     const currFloor = Math.pow(level - 1, 2) * 260;
     const nextFloor = Math.pow(level, 2) * 260;
     const pct = level >= 100 ? 100 : Math.min(100, Math.round(((xp - currFloor) / Math.max(1, nextFloor - currFloor)) * 100));
 
-    // 1-year hardcore muscle stats curve (~200 workouts / 1 year to reach 75-90/99)
-    const raw = { ATK: 10, DEF: 10, CORE: 10, VIT: 10, TEC: 10 };
+    // Real performance metrics: volume, cardio minutes, sets per muscle, PRs
+    const volSets = { ATK: 0, DEF: 0, CORE: 0, VIT: 0, TEC: 0 };
+    let cardioMins = 0, totalPRs = 0, totalTonnes = 0;
     for (const wk of state.workouts) {
+      totalTonnes += getWorkoutVolume(wk) / 1000;
       for (const e of wk.exercises || []) {
         const ex = getExerciseById(e.exerciseId);
         if (!ex) continue;
-        const statKey = (MUSCLE_TIERS[ex.muscle] && MUSCLE_TIERS[ex.muscle].stat) || 'TEC';
         const done = (e.sets || []).filter(s => s.done !== false);
-        raw[statKey] += done.length * 0.13 + done.filter(s => s.isPR).length * 0.50;
+        totalPRs += done.filter(s => s.isPR).length;
+        if (ex.type === 'cardio') {
+          cardioMins += done.reduce((a, s) => a + (Number(s.reps) || 0), 0);
+        }
+        const statKey = (MUSCLE_TIERS[ex.muscle] && MUSCLE_TIERS[ex.muscle].stat) || 'TEC';
+        volSets[statKey] += done.length;
       }
     }
-    const stats = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Math.min(99, Math.round(v))]));
+
+    // Prorate RPG stats directly from SMITE 100% Natty Ranked (1RM / reps / BW ratio) + Endurance
+    const ranked = getGlobalRankedSummary();
+    const pr = ranked.pillarResults;
+    const disc = computeDisciplineInfo();
+
+    const blendPillar = (pillarObj, setsCount) => {
+      const volScore = Math.min(99, 10 + setsCount * 0.45);
+      if (pillarObj && pillarObj.ranked) {
+        return Math.min(99, Math.max(10, Math.round(mmrToStat99(pillarObj.mmr) * 0.80 + volScore * 0.20)));
+      }
+      return Math.min(55, Math.round(volScore));
+    };
+
+    const atkVal = blendPillar(pr.Pecs, volSets.ATK);
+    const defVal = blendPillar(pr.Dos, volSets.DEF);
+    const vitVal = blendPillar(pr.Jambes, volSets.VIT);
+
+    // Endurance & Core: Abdos Ranked + Cardio mins + Avg session tonnage + Streak
+    const abScore = pr.Abdos?.ranked ? mmrToStat99(pr.Abdos.mmr) : Math.min(50, 10 + volSets.CORE * 0.5);
+    const avgVolKg = state.workouts.length ? (totalTonnes * 1000) / state.workouts.length : 0;
+    const enduScore = Math.min(99, 10 + Math.min(45, cardioMins * 0.22) + Math.min(30, avgVolKg / 260) + Math.min(18, disc.streak * 1.8));
+    const coreVal = Math.min(99, Math.max(10, Math.round(abScore * 0.45 + enduScore * 0.55)));
+
+    // Maîtrise & Ranked Global: Global MMR + Bras pillar + PR count
+    const globalScore = ranked.isRanked ? mmrToStat99(ranked.globalMmr) : 12;
+    const brasScore = pr.Bras?.ranked ? mmrToStat99(pr.Bras.mmr) : Math.min(50, 10 + volSets.TEC * 0.5);
+    const prScore = Math.min(99, 12 + totalPRs * 2.2);
+    const tecVal = Math.min(99, Math.max(10, Math.round(globalScore * 0.55 + brasScore * 0.30 + prScore * 0.15)));
+
+    const stats = { ATK: atkVal, DEF: defVal, CORE: coreVal, VIT: vitVal, TEC: tecVal };
+    const fmtBest = (p) => {
+      if (!p || !p.ranked) return 'Non classé';
+      const val = p.bestEx ? ` · ${p.bestEx.currentVal} ${p.bestEx.unit === 'reps' ? 'reps' : 'kg'}` : '';
+      return `${p.rank.fullLabel}${val}`;
+    };
+    const statMeta = {
+      ATK: fmtBest(pr.Pecs),
+      DEF: fmtBest(pr.Dos),
+      VIT: fmtBest(pr.Jambes),
+      CORE: `${Math.round(cardioMins)}m cardio · ${Math.round(avgVolKg / 100) / 10}t/séance`,
+      TEC: ranked.isRanked ? `${ranked.globalRank.fullLabel} (${ranked.globalMmr} MMR)` : `${totalPRs} PR`
+    };
+
     const powerScore = Math.round(level * 22 + (stats.ATK + stats.DEF + stats.CORE + stats.VIT + stats.TEC) * 5.0);
     const tier = getWarriorTier(level);
     const nextTier = WARRIOR_TIERS.find(t => t.minLvl > level) || null;
@@ -2070,7 +2125,8 @@
       xp,
       pct,
       toNext: Math.max(0, nextFloor - xp),
-      stats
+      stats,
+      statMeta
     };
   }
 
@@ -2482,6 +2538,71 @@
     return { hasPrev: true, label: `Précédent : ${sets.length}×${sets.map(s => s.reps).join('/')} @ ${avgW} kg → Vise +1 rep (${Math.min(repMax, maxR + 1)}).`, suggestedWeight: avgW, suggestedReps: Math.max(repMin, sets[0].reps), prevSets: sets };
   }
 
+  // HYPERTROPHY OPTIMIZATION COACH PER EXERCISE (Load Zone, Reps, RIR, Tempo)
+  const HEAVY_COMPOUND_IDS = new Set([
+    'ex_smith_incline', 'ex_smith_bench', 'ex_smith_squat', 'ex_smith_rdl',
+    'ex_smith_row', 'ex_smith_ohp', 'ex_bh_dips', 'ex_bh_pullups', 'ex_bh_chinups'
+  ]);
+  const MODERATE_COMPOUND_IDS = new Set([
+    'ex_multi_press', 'ex_multi_latpull', 'ex_multi_lowrow', 'ex_inspire_row',
+    'ex_inspire_lat', 'ex_inspire_1arm_row', 'ex_smith_lunge', 'ex_smith_hipthrust', 'ex_inspire_chestpress'
+  ]);
+
+  function getHypertrophyPrescription(ex, entry) {
+    if (!ex) return null;
+    if (ex.type === 'cardio') {
+      return {
+        zone: 'CARDIO · ENDURANCE',
+        color: '#38bdf8',
+        repsText: `${entry.repMin || 15}–${entry.repMax || 25} min`,
+        rir: 'Zone 2–3',
+        tempo: 'Rythme constant, souffle contrôlé',
+        strategy: 'Optimise ta récup active et ta stat END sans griller tes muscles.'
+      };
+    }
+    const rMin = entry.repMin || 8;
+    const rMax = entry.repMax || 12;
+
+    if (HEAVY_COMPOUND_IDS.has(ex.id) || rMax <= 10) {
+      return {
+        zone: '🔴 LOURD / ULTRA-LOURD',
+        color: '#ef4444',
+        repsText: `${rMin}–${rMax} reps`,
+        rir: 'RIR 1–2 (80–85% 1RM)',
+        tempo: 'Descente 2–3s · Poussée explosive',
+        strategy: 'Tension mécanique maximale : charge lourd, garde 1–2 reps propres en réserve et monte dès que tu valides le haut de fourchette.'
+      };
+    }
+    if (MODERATE_COMPOUND_IDS.has(ex.id)) {
+      return {
+        zone: '🟠 MODÉRÉ-LOURD · HYPERTROPHIE',
+        color: '#f97316',
+        repsText: `${rMin}–${rMax} reps`,
+        rir: 'RIR 1–2 (72–78% 1RM)',
+        tempo: 'Étirement complet · Contraction 1s',
+        strategy: 'Zone reine prise de muscle : privilégie l’amplitude complète et la surcharge progressive régulière.'
+      };
+    }
+    if (ex.muscle === 'Abdos & Lombaires' || ex.id === 'ex_smith_calves') {
+      return {
+        zone: '🟢 CONTRÔLÉ · GAINAGE',
+        color: '#22c55e',
+        repsText: `${rMin}–${rMax} reps`,
+        rir: 'RIR 0–1 (Brûlure)',
+        tempo: 'Zéro élan · Pic 1–2s',
+        strategy: 'Contraction volontaire stricte : inutile de charger trop lourd si tu triches avec l’élan.'
+      };
+    }
+    return {
+      zone: '🟡 MODÉRÉ · TENSION CONTINUE',
+      color: '#eab308',
+      repsText: `${rMin}–${rMax} reps`,
+      rir: 'RIR 0–1 (65–72% 1RM)',
+      tempo: 'Descente 3s · Pause étirement',
+      strategy: 'Isolation hypertrophie : charge modérée, zéro triche, cherche la brûlure locale jusqu’à 0–1 rep de l’échec.'
+    };
+  }
+
   function getWeekStart(d0) {
     const d = new Date(d0); d.setHours(0, 0, 0, 0);
     d.setDate(d.getDate() + (d.getDay() === 0 ? -6 : 1 - d.getDay()));
@@ -2863,12 +2984,13 @@
     const estMins = todayRec.tpl ? estimateTemplateMinutes(todayRec.tpl, currDur) : 60;
     const pecsH = getHoursSinceMuscle('Pectoraux'), dosH = getHoursSinceMuscle('Dos'), absH = getHoursSinceMuscle('Abdos & Lombaires');
 
+    const sm = comp.statMeta || {};
     const statDefs = [
-      { label: 'ATK · Pecs', val: comp.stats.ATK, color: 'var(--chart-1)' },
-      { label: 'DEF · Dos', val: comp.stats.DEF, color: 'var(--chart-2)' },
-      { label: 'CORE · Abdos', val: comp.stats.CORE, color: 'var(--warning)' },
-      { label: 'VIT · Jambes/Cardio', val: comp.stats.VIT, color: 'var(--success)' },
-      { label: 'TEC · Bras/Épaules', val: comp.stats.TEC, color: 'var(--chart-4)' }
+      { label: 'FOR · Pecs', sub: sm.ATK || 'Poussée 1RM', val: comp.stats.ATK, color: 'var(--chart-1)' },
+      { label: 'DOS · Tirage', sub: sm.DEF || 'Tirage 1RM', val: comp.stats.DEF, color: 'var(--chart-2)' },
+      { label: 'END · Core/Cardio', sub: sm.CORE || 'Endurance', val: comp.stats.CORE, color: 'var(--warning)' },
+      { label: 'JAM · Jambes', sub: sm.VIT || 'Squat/RDL 1RM', val: comp.stats.VIT, color: 'var(--success)' },
+      { label: 'RNK · Ranked Natty', sub: sm.TEC || 'MMR Global', val: comp.stats.TEC, color: 'var(--chart-4)' }
     ];
 
     const disc = computeDisciplineInfo();
@@ -2899,7 +3021,7 @@
         ` : ''}
 
         <section class="grid grid-hero gap-4">
-          <!-- TON GUERRIER MANGA-SEINEN (KRATOS × ARTHUR) + STANLEY & LOUP -->
+          <!-- TON PERSONNAGE ÉVOLUTIF + STANLEY & LOUP -->
           <div class="surface-card p-4 flex flex-col justify-between gap-3">
             <div class="flex flex-col sm-row-start gap-3 items-center">
               <div class="companion-pedestal shrink-0" style="padding:8px 6px;">
@@ -2918,7 +3040,7 @@
                   <div class="text-xs italic muted mt-1">${esc(comp.tier.quote)}</div>
                 </div>
 
-                <!-- Barre XP Niveau 1 -> 100 (Courbe 1 AN) -->
+                <!-- Barre XP Niveau 1 -> 100 (Courbe Long Terme 1 AN) -->
                 <div>
                   <div class="flex justify-between text-xs mb-1 tabular-nums">
                     <span class="font-semibold">EXP de Guerre : ${fmtNum(comp.xp)}</span>
@@ -2927,17 +3049,18 @@
                   <div class="bar-track bar-track-bg"><div class="bar-fill" style="width:${comp.pct}%;background:${comp.tier.color};"></div></div>
                 </div>
 
-                <!-- Tes 5 Stats Muscu (calibrées 1 AN pour forger un vrai bonhomme) -->
+                <!-- Tes 5 Stats liées & proratisées sur tes vraies perfs (1RM, Endurance & Ranked Natty) -->
                 <div class="grid grid-2 gap-1-5">
                   ${statDefs.map(sb => {
                     const pct = Math.min(100, Math.round((sb.val / 99) * 100));
                     return `
                       <div class="surface-subtle px-2 py-1-5">
                         <div class="flex justify-between text-xs tabular-nums">
-                          <span class="muted" style="font-size:10.5px;">${sb.label}</span>
+                          <span class="font-semibold" style="font-size:10.5px;">${sb.label}</span>
                           <strong>${sb.val}<span class="muted" style="font-weight:400;">/99</span></strong>
                         </div>
                         <div class="bar-track mt-1" style="height:5px;"><div class="bar-fill" style="width:${pct}%;background:${sb.color};"></div></div>
+                        <div class="muted truncate mt-0-5" style="font-size:9.5px;">${esc(sb.sub)}</div>
                       </div>
                     `;
                   }).join('')}
@@ -3259,6 +3382,7 @@
           const eq = getEquipmentById(ex.equipmentId);
           const stepVal = (eq && eq.stepKg) ? eq.stepKg : 2.5;
           const sug = getOverloadSuggestion(ex.id, entry.repMin || 8, entry.repMax || 12);
+          const hyp = getHypertrophyPrescription(ex, entry);
           const isBW = ex.type === 'bodyweight', isC = ex.type === 'cardio';
           const isCable = isCableOrPlateExercise(ex);
           const loadMode = isC ? 'kg' : (entry.loadMode || (isCable ? '1p' : 'kg'));
@@ -3282,6 +3406,23 @@
                 </div>
               </div>
 
+              ${hyp ? `
+                <div class="surface-subtle px-3 py-2 stack-1" style="border-left:3px solid ${hyp.color};">
+                  <div class="flex flex-wrap items-center justify-between gap-1-5 text-xs">
+                    <span class="font-bold" style="color:${hyp.color};">${esc(hyp.zone)}</span>
+                    <span class="badge" style="background:rgba(255,255,255,0.06);color:var(--foreground);font-weight:700;">🎯 ${esc(hyp.repsText)} · ${esc(hyp.rir)}</span>
+                  </div>
+                  <div class="text-xs muted" style="font-size:11px;line-height:1.45;">
+                    <strong style="color:var(--foreground);">Tempo :</strong> ${esc(hyp.tempo)} — ${esc(hyp.strategy)}
+                  </div>
+                  <div class="text-xs" style="font-size:11px;">
+                    📈 <strong style="color:var(--primary);">Surcharge :</strong> ${esc(sug.label)}
+                  </div>
+                </div>
+              ` : `
+                <div class="surface-subtle px-3 py-2 text-xs muted">🎯 <strong style="color:var(--foreground);">Surcharge :</strong> ${esc(sug.label)}</div>
+              `}
+
               ${!isC ? `
                 <div class="flex flex-wrap items-center justify-between gap-1-5">
                   <div class="flex items-center gap-1 flex-wrap">
@@ -3293,8 +3434,6 @@
                   <button type="button" data-action="open-ftx-table" class="text-link text-xs">📐 Table FTX</button>
                 </div>
               ` : ''}
-
-              <div class="surface-subtle px-3 py-2 text-xs muted">🎯 <strong style="color:var(--foreground);">Surcharge :</strong> ${esc(sug.label)}</div>
 
               <!-- Ergonomic Card Rows per Set -->
               <div class="stack-2">
