@@ -2905,6 +2905,182 @@
     return null;
   }
 
+  // ============================================================
+  // ALGORITHMIC AI HYPERTROPHY COACH (v21)
+  // Plateau Detection + Deload Check + Balance + Ranked Promo + Readiness
+  // ============================================================
+  function computeAICoachBrief() {
+    const wks = state.workouts || [];
+    const since7 = Date.now() - 7 * 86400000;
+    const recent7 = wks.filter(w => new Date(w.date).getTime() >= since7);
+    const mSets7 = getMuscleSetsLast7Days();
+    const ranked = getGlobalRankedSummary();
+    const morpho = ranked.morpho;
+    const todayRec = getSuggestedTodayTemplate();
+
+    // 1. Detect plateaus (same/lower maxE1RM across last 3 sessions of any exercise)
+    const plateaus = [];
+    let decliningCount = 0;
+    for (const ex of state.exercises) {
+      if (ex.type === 'cardio') continue;
+      const h = getExerciseHistory(ex.id);
+      if (h.length >= 3) {
+        const last3 = h.slice(-3);
+        const v0 = ex.type === 'bodyweight' ? last3[0].maxReps : last3[0].maxE1RM;
+        const v2 = ex.type === 'bodyweight' ? last3[2].maxReps : last3[2].maxE1RM;
+        if (v2 < v0 - 1) decliningCount++;
+        if (v2 <= v0 + 0.5 && v0 > 0) {
+          plateaus.push({
+            exName: ex.name,
+            muscle: ex.muscle,
+            val: v2,
+            unit: ex.type === 'bodyweight' ? 'reps' : 'kg e1RM',
+            fix: HEAVY_COMPOUND_IDS.has(ex.id)
+              ? 'Baisse 10% sur 1 séance ou passe en 6–8 reps lourd avec +30s repos pour relancer la force.'
+              : 'Ralentis la descente (3s), monte d’1 cran de charge sur S1 ou change d’angle pendant 2 semaines.'
+          });
+        }
+      }
+    }
+
+    // 2. Compute average RIR in last 7 days & Deload detection
+    let rpeSum = 0, rpeCnt = 0;
+    for (const w of recent7) {
+      for (const e of w.exercises || []) {
+        for (const s of e.sets || []) {
+          if (s.done !== false) { rpeSum += Number(s.rpe) || 8; rpeCnt++; }
+        }
+      }
+    }
+    const avgRpe7 = rpeCnt ? rpeSum / rpeCnt : 8;
+    const avgRir7 = Math.max(0, Math.round((10 - avgRpe7) * 10) / 10);
+    const deloadNeeded = (recent7.length >= 6 && (avgRir7 <= 0.8 || decliningCount >= 2)) || (mSets7['Pectoraux'] >= 22 && mSets7['Dos'] >= 22);
+
+    // 3. Readiness Score (0-100)
+    const pecsH = getHoursSinceMuscle('Pectoraux');
+    const dosH = getHoursSinceMuscle('Dos');
+    const legsH = getHoursSinceMuscle('Jambes');
+    let readinessScore = 88;
+    if (deloadNeeded) readinessScore -= 32;
+    else if (recent7.length >= 6) readinessScore -= 14;
+    if (pecsH !== null && pecsH < 24 && dosH !== null && dosH < 24) readinessScore -= 18;
+    if (avgRir7 < 1.0 && recent7.length >= 4) readinessScore -= 10;
+    if (wks.length === 0) readinessScore = 95;
+    readinessScore = Math.max(35, Math.min(98, Math.round(readinessScore)));
+
+    // 4. Muscle Balance & Weekly Priority Diagnostics
+    const pecs7 = mSets7['Pectoraux'] || 0, dos7 = mSets7['Dos'] || 0, legs7 = mSets7['Jambes'] || 0, abs7 = mSets7['Abdos & Lombaires'] || 0;
+    const balanceAlerts = [];
+    if (pecs7 >= dos7 + 6) balanceAlerts.push(`Déséquilibre Pecs/Dos (${pecs7} vs ${dos7} sér./7j) → Priorise le Dos sur ta prochaine séance pour la posture et le V-taper.`);
+    else if (dos7 >= pecs7 + 6) balanceAlerts.push(`Déséquilibre Dos/Pecs (${dos7} vs ${pecs7} sér./7j) → Priorise les Pecs pour équilibrer le volume.`);
+    if (legs7 < 6 && recent7.length >= 3) balanceAlerts.push(`Jambes sous-dosées cette semaine (${legs7}/10 sér.) → Place 1 séance Jambes Intense (boost hormonal & force globale).`);
+    if (abs7 < 8 && recent7.length >= 3) balanceAlerts.push(`Core/Abdos léger (${abs7}/10 sér.) → Ajoute 3 séries d’AbCoaster ou Relevés BH en fin de séance.`);
+
+    // 5. Closest Ranked Natty SMITE promotion
+    let closestPromo = null;
+    for (const r of ranked.exerciseRanks || []) {
+      if (!r.ranked || r.rank.tier.id === 'grandmaster') continue;
+      const gap = Math.max(0.5, Math.round((r.nextTargetVal - r.currentVal) * 2) / 2);
+      const relGap = gap / Math.max(1, r.currentVal);
+      if (!closestPromo || relGap < closestPromo.relGap) {
+        const exObj = getExerciseById(r.exerciseId);
+        closestPromo = {
+          exName: exObj ? exObj.name.replace(/\s*\(.*?\)/g, '') : r.exerciseId,
+          gap, unit: r.unit === 'reps' ? 'reps' : 'kg e1RM',
+          nextRank: r.rank.nextRankLabel,
+          currentVal: r.currentVal,
+          relGap
+        };
+      }
+    }
+
+    // 6. Top Headline Directive for QG
+    let headline = '';
+    if (wks.length === 0) {
+      headline = `Lance ta 1re séance (${todayRec.tpl?.name || 'Pecs + Abdos'}) : j’enregistre ton niveau réel et je calibre tes charges automatiquement.`;
+    } else if (deloadNeeded) {
+      headline = `⚠️ Fatigue nerveuse détectée (${recent7.length} séances / RIR moy. ${avgRir7}) → Fais une séance Deload (-15 % charges, RIR 3) pour déclencher la surcompensation !`;
+    } else if (plateaus.length > 0) {
+      headline = `🔍 Plateau détecté sur ${plateaus[0].exName} (${plateaus[0].val} ${plateaus[0].unit}) → ${plateaus[0].fix}`;
+    } else if (balanceAlerts.length > 0) {
+      headline = balanceAlerts[0];
+    } else if (closestPromo) {
+      headline = `🏆 Promo proche : +${closestPromo.gap} ${closestPromo.unit} sur ${closestPromo.exName} pour passer ${closestPromo.nextRank} !`;
+    } else {
+      headline = `🔥 Forme optimale (${readinessScore}/100) : feu vert pour chasser +1 rep ou +2,5 kg sur ${todayRec.tpl?.name || 'ta séance du jour'} !`;
+    }
+
+    // 7. Personalized Nutrition & Recovery benchmarks for morpho.weightKg
+    const protMin = Math.round(morpho.weightKg * 1.8);
+    const protMax = Math.round(morpho.weightKg * 2.2);
+    const waterL = Math.round((morpho.weightKg * 0.038) * 10) / 10;
+
+    return {
+      readinessScore, deloadNeeded, avgRir7, recent7Count: recent7.length,
+      plateaus, balanceAlerts, closestPromo, headline,
+      nutrition: { protMin, protMax, waterL, weightKg: morpho.weightKg }
+    };
+  }
+
+  function openAICoachModal() {
+    const ai = computeAICoachBrief();
+    const scoreColor = ai.readinessScore >= 80 ? 'var(--success)' : ai.readinessScore >= 60 ? '#f59e0b' : 'var(--error)';
+    openModal('🧠 Coach IA Hypertrophie — Bilan Optimal', `
+      <div class="stack-3">
+        <!-- Readiness & Deload -->
+        <div class="surface-subtle p-3 stack-2" style="border-left:3px solid ${scoreColor};">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold">⚡ SCORE DE FORME &amp; RÉCUPÉRATION</span>
+            <strong class="text-base tabular-nums" style="color:${scoreColor};">${ai.readinessScore}/100</strong>
+          </div>
+          <div class="bar-track bar-track-sm"><div class="bar-fill" style="width:${ai.readinessScore}%;background:${scoreColor};"></div></div>
+          <div class="text-xs" style="line-height:1.45;">${esc(ai.headline)}</div>
+          <div class="text-xs muted">7 derniers jours : <strong>${ai.recent7Count}</strong> séance(s) · RIR moyen : <strong>${ai.avgRir7}</strong> · Statut : <strong>${ai.deloadNeeded ? 'Deload recommandé ⚠️' : 'Surcharge autorisée ✅'}</strong></div>
+        </div>
+
+        <!-- Closest Ranked Promotion -->
+        ${ai.closestPromo ? `
+          <div class="surface-subtle p-3 stack-1">
+            <div class="text-xs font-bold text-primary">🏆 PROCHAINE PROMOTION RANKED NATTY</div>
+            <div class="text-xs"><strong>${esc(ai.closestPromo.exName)}</strong> (actuel : ${ai.closestPromo.currentVal}) → Il te manque seulement <strong class="text-success">+${ai.closestPromo.gap} ${esc(ai.closestPromo.unit)}</strong> pour passer <strong>${esc(ai.closestPromo.nextRank)}</strong> !</div>
+          </div>
+        ` : ''}
+
+        <!-- Plateau Detection -->
+        <div class="surface-subtle p-3 stack-2">
+          <div class="text-xs font-bold">🔍 DÉTECTION DE PLATEAUX (${ai.plateaus.length})</div>
+          ${!ai.plateaus.length
+            ? `<div class="text-xs text-success">✅ Aucun plateau détecté : ta surcharge progressive tourne proprement !</div>`
+            : ai.plateaus.slice(0, 3).map(p => `
+                <div class="text-xs" style="padding:6px 8px;border-radius:8px;background:rgba(245,158,11,0.10);border:1px solid rgba(245,158,11,0.35);">
+                  <strong>${esc(p.exName)}</strong> (${p.val} ${esc(p.unit)})<br/>
+                  <span class="muted">${esc(p.fix)}</span>
+                </div>`).join('')}
+        </div>
+
+        <!-- Muscle Balance -->
+        <div class="surface-subtle p-3 stack-1-5">
+          <div class="text-xs font-bold">⚖️ ÉQUILIBRE MUSCULAIRE (7 JOURS)</div>
+          ${!ai.balanceAlerts.length
+            ? `<div class="text-xs text-success">✅ Bon équilibre Pecs / Dos / Jambes / Core cette semaine.</div>`
+            : ai.balanceAlerts.map(a => `<div class="text-xs muted">• ${esc(a)}</div>`).join('')}
+        </div>
+
+        <!-- Nutrition & Recovery targets -->
+        <div class="surface-subtle p-3 stack-1">
+          <div class="text-xs font-bold">🥩 REPÈRES PRISE DE MUSCLE (${ai.nutrition.weightKg} kg)</div>
+          <div class="text-xs muted" style="line-height:1.5;">
+            • Protéines optimales : <strong style="color:var(--foreground);">${ai.nutrition.protMin}–${ai.nutrition.protMax} g/jour</strong> (1,8–2,2 g/kg)<br/>
+            • Hydratation : <strong style="color:var(--foreground);">${ai.nutrition.waterL} L/jour</strong> (+0,5 L pendant la séance)<br/>
+            • Sommeil : <strong style="color:var(--foreground);">7h30–8h30</strong> (c’est là que ton muscle se construit)
+          </div>
+        </div>
+
+        <button data-action="close-modal" class="btn-primary w-full py-2 text-xs">Compris, à l’entraînement ⚔️</button>
+      </div>
+    `);
+  }
+
   function getWeekStart(d0) {
     const d = new Date(d0); d.setHours(0, 0, 0, 0);
     d.setDate(d.getDate() + (d.getDay() === 0 ? -6 : 1 - d.getDay()));
@@ -3275,13 +3451,6 @@
           </div>
         </div>
 
-        ${state.settings.isDemoData ? `
-          <div class="surface-subtle px-3 py-2 mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span class="muted"><strong style="color:var(--foreground);">Mode Aperçu :</strong> 4 séances exemples chargées pour explorer le jeu.</span>
-            <button data-action="reset-real" class="btn-primary px-2-5 py-1 text-xs">Commencer ma vraie partie (Niv. 1)</button>
-          </div>
-        ` : ''}
-
         <nav class="desktop-nav no-scrollbar">
           ${tabs.map(t => `<button data-action="switch-tab" data-tab="${t.id}" class="tab-btn ${ui.tab === t.id ? 'active' : ''}">${esc(t.label)}</button>`).join('')}
         </nav>
@@ -3331,6 +3500,8 @@
     const armsShoulders7 = (muscleSets['Épaules'] || 0) + (muscleSets['Biceps'] || 0) + (muscleSets['Triceps'] || 0);
     const curDil = CAMP_DILEMMAS.find(d => d.actIdx === camp.currentIdx);
     const hasPendingDil = curDil && !state.rpg?.storyChoices?.[curDil.id];
+    const ai = computeAICoachBrief();
+    const aiColor = ai.readinessScore >= 80 ? 'var(--success)' : ai.readinessScore >= 60 ? '#f59e0b' : 'var(--error)';
 
     return `
       <div class="stack-3-5">
@@ -3371,6 +3542,19 @@
               <span class="surface-subtle px-2 py-1">Abdos : <strong>${absH === null ? 'Prêt' : `${absH}h`}</strong></span>
             </div>
           </div>
+
+          <!-- 🧠 COACH IA HYPERTROPHIE COMPACT -->
+          <button data-action="open-ai-coach" class="surface-subtle px-3 py-2 w-full text-left flex items-center justify-between gap-2 text-xs" style="cursor:pointer;border-left:3px solid ${aiColor};">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1-5 flex-wrap">
+                <span class="font-bold" style="color:${aiColor};">🧠 Coach IA · Forme ${ai.readinessScore}/100</span>
+                ${ai.plateaus.length ? `<span class="badge" style="background:rgba(245,158,11,0.18);color:#f59e0b;font-size:10px;">${ai.plateaus.length} plateau(x)</span>` : ''}
+                ${ai.deloadNeeded ? `<span class="badge badge-error" style="font-size:10px;">Deload conseillé</span>` : ''}
+              </div>
+              <div class="muted mt-0-5" style="font-size:11px;line-height:1.35;">${esc(ai.headline)}</div>
+            </div>
+            <span class="text-primary font-bold shrink-0">Bilan →</span>
+          </button>
         </section>
 
         <!-- 2. PERSONNAGE ÉVOLUTIF + RANKED NATTY & CAMPAGNE COMPACTE -->
@@ -6188,17 +6372,21 @@
       const link = document.createElement('a'); link.href = url; link.download = `forge-quest-${dateKey(new Date().toISOString())}.json`; link.click(); URL.revokeObjectURL(url);
       showToast('Sauvegarde JSON exportée !', 'success');
     }
+    else if (a === 'open-ai-coach') openAICoachModal();
     else if (a === 'reset-real') {
+      if (typeof confirm === 'function' && !confirm('Réinitialiser toutes tes séances et repartir à zéro (Niveau 1) ? Pense à exporter ton JSON avant si besoin.')) return;
       state.workouts = [];
       state.bodyLogs = [];
       state.activeWorkout = null;
       state.settings.isDemoData = false;
       state.rpg.bonusXp = 0;
       state.rpg.claimedBounties = {};
+      state.rpg.claimedMyths = {};
+      state.rpg.storyChoices = {};
       state.rpg.seasonBest = {};
       state.rpg.leagueCleared = [];
       persist(); closeModal(); ui.tab = 'adventure'; render(); playSound('crit');
-      showToast('⚔️ Nouvelle Partie lancée au Niveau 1 — Errant des Cendres !', 'success');
+      showToast('⚔️ Nouvelle Partie lancée au Niveau 1 !', 'success');
     }
     else if (a === 'reset-demo') { state = createInitialState(true); applyTheme(state.settings.theme); persist(); closeModal(); render(); }
   });
