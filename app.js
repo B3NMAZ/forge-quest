@@ -50,22 +50,47 @@
     });
   }
 
-  async function savePhotoBlob(id, dataUrl) {
+  const PHOTO_FALLBACK_KEY = 'forge_quest_photo_thumbs_v1';
+
+  function readPhotoFallbackMap() {
+    try {
+      const raw = localStorage.getItem(PHOTO_FALLBACK_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch { return {}; }
+  }
+
+  function writePhotoFallbackMap(map) {
+    try { localStorage.setItem(PHOTO_FALLBACK_KEY, JSON.stringify(map)); } catch {}
+  }
+
+  if (navigator.storage && typeof navigator.storage.persist === 'function') {
+    navigator.storage.persist().catch(() => {});
+  }
+
+  async function savePhotoBlob(id, dataUrl, thumbUrl = null) {
     photoCache.set(id, dataUrl);
+    // 1. Always save a lightweight fallback copy in localStorage (survives iOS IndexedDB eviction!)
+    const fb = readPhotoFallbackMap();
+    fb[id] = thumbUrl || dataUrl;
+    writePhotoFallbackMap(fb);
+
+    // 2. Also save full-res copy in IndexedDB
     const db = await openPhotoDB();
-    if (!db) return;
+    if (!db) return true;
     return new Promise((resolve) => {
       try {
         const tx = db.transaction(PHOTO_STORE, 'readwrite');
         tx.objectStore(PHOTO_STORE).put({ id, dataUrl });
         tx.oncomplete = () => resolve(true);
-        tx.onerror = () => resolve(false);
-      } catch (e) { resolve(false); }
+        tx.onerror = () => resolve(true);
+      } catch (e) { resolve(true); }
     });
   }
 
   async function deletePhotoBlob(id) {
     photoCache.delete(id);
+    const fb = readPhotoFallbackMap();
+    if (fb[id]) { delete fb[id]; writePhotoFallbackMap(fb); }
     const db = await openPhotoDB();
     if (!db) return;
     return new Promise((resolve) => {
@@ -79,8 +104,13 @@
   }
 
   async function loadAllPhotosToCache() {
+    // 1. Load localStorage fallback thumbnails immediately (instant & iOS-safe)
+    const fb = readPhotoFallbackMap();
+    Object.entries(fb).forEach(([id, url]) => { if (id && url) photoCache.set(id, url); });
+
+    // 2. Overlay full-res copies from IndexedDB when available
     const db = await openPhotoDB();
-    if (!db) return;
+    if (!db) return true;
     return new Promise((resolve) => {
       try {
         const tx = db.transaction(PHOTO_STORE, 'readonly');
@@ -89,8 +119,8 @@
           (req.result || []).forEach(row => { if (row?.id && row.dataUrl) photoCache.set(row.id, row.dataUrl); });
           resolve(true);
         };
-        req.onerror = () => resolve(false);
-      } catch (e) { resolve(false); }
+        req.onerror = () => resolve(true);
+      } catch (e) { resolve(true); }
     });
   }
 
@@ -2089,10 +2119,11 @@
     };
 
     const powerScore = Math.round(level * 22 + (stats.ATK + stats.DEF + stats.CORE + stats.VIT + stats.TEC) * 5.0);
-    // Visual stage tied directly to real weight-calibrated Ranked Natty perfs (55%) + real stats (30%) + consistency level (15%)
+    // Visual stage tied to real weight-calibrated Ranked Natty perfs (weighted by pillar coverage) + real stats + consistency
     const avgRealStat = (stats.ATK + stats.DEF + stats.CORE + stats.VIT) / 4;
-    const rankedPart = ranked.isRanked ? mmrToStat99(ranked.globalMmr) : 10;
-    const physiqueScore = Math.min(100, Math.max(0, Math.round(rankedPart * 0.55 + avgRealStat * 0.30 + level * 0.15)));
+    const coverage = Math.min(1, (ranked.rankedPillars || 0) / 3);
+    const rankedPart = ranked.isRanked ? Math.round(10 + (mmrToStat99(ranked.globalMmr) - 10) * coverage) : 10;
+    const physiqueScore = Math.min(100, Math.max(0, Math.round(rankedPart * 0.50 + avgRealStat * 0.35 + level * 0.15)));
     const tier = getWarriorTierByScore(physiqueScore);
     const nextTier = WARRIOR_TIERS.find(t => t.minScore > physiqueScore) || null;
     const displayName = (state.rpg?.companionNickname || '').trim() || 'L’Étranger';
@@ -2726,10 +2757,18 @@
     }
 
     const lastSets = hist[hist.length - 1].sets;
-    const lastTopW = Number(lastSets[0]?.weight) || 0;
-    const lastTopR = Number(lastSets[0]?.reps) || repMin;
-    const lastMinR = Math.min(...lastSets.map(s => Number(s.reps) || 0));
-    const lastAvgRpe = lastSets.reduce((a, s) => a + (Number(s.rpe) || 8), 0) / lastSets.length;
+    // Use the BEST WORKING SET (highest e1RM / weight), NOT Set 1 (which may be a warm-up!)
+    const bestSet = lastSets.reduce((best, s) => {
+      const w = Number(s.weight) || 0, r = Number(s.reps) || 0;
+      const bw = Number(best.weight) || 0, br = Number(best.reps) || 0;
+      if (isBW) return r > br ? s : best;
+      return calcE1RM(w, r) > calcE1RM(bw, br) ? s : best;
+    }, lastSets[0]);
+    const lastTopW = Number(bestSet?.weight) || 0;
+    const lastTopR = Number(bestSet?.reps) || repMin;
+    const workingSets = lastSets.filter(s => isBW ? true : (Number(s.weight) || 0) >= lastTopW * 0.85);
+    const lastMinR = Math.min(...(workingSets.length ? workingSets : lastSets).map(s => Number(s.reps) || 0));
+    const lastAvgRpe = (workingSets.length ? workingSets : lastSets).reduce((a, s) => a + (Number(s.rpe) || 8), 0) / Math.max(1, (workingSets.length ? workingSets : lastSets).length);
     const isHeavy = HEAVY_COMPOUND_IDS.has(exerciseId);
 
     let topW = lastTopW;
@@ -2801,6 +2840,13 @@
     const isCable = isCableOrPlateExercise(ex);
     const loadMode = entry.loadMode || (isCable ? '1p' : 'kg');
     if (r <= 0) return null;
+
+    // Warm-up guard: if this set is clearly lighter (< 72% of planned working weight on next sets), don't overwrite working sets!
+    const nextPlannedMaxW = Math.max(...entry.sets.slice(completedSetIdx + 1).map(ns => Number(ns.weight) || 0));
+    if (!isBW && nextPlannedMaxW > 0 && w > 0 && w < nextPlannedMaxW * 0.72) {
+      entry.liveCoachNote = `🔥 Échauffement validé (${w} kg × ${r}) → Séries de travail conservées à ${nextPlannedMaxW} kg.`;
+      return { adapted: false, note: entry.liveCoachNote };
+    }
 
     let nextW = w;
     let baseNextR = r;
@@ -3068,19 +3114,36 @@
   function finishActiveWorkout() {
     const aw = state.activeWorkout;
     if (!aw) return;
-    const cleaned = aw.exercises.map(e => ({ exerciseId: e.exerciseId, sets: e.sets.filter(s => s.done && (Number(s.reps) || 0) > 0) })).filter(e => e.sets.length > 0);
-    if (!cleaned.length) { showToast('Valide au moins une série (✓) avant de terminer !', 'warning'); return; }
+    let cleaned = aw.exercises.map(e => ({
+      exerciseId: e.exerciseId,
+      loadMode: e.loadMode || 'kg',
+      sets: e.sets.filter(s => s.done && (Number(s.reps) || 0) > 0)
+    })).filter(e => e.sets.length > 0);
+
+    // Safety net: if user filled weights/reps but forgot to tap ⚔️ on sets, save filled sets instead of refusing/losing them!
+    if (!cleaned.length) {
+      cleaned = aw.exercises.map(e => {
+        const ex = getExerciseById(e.exerciseId);
+        const allowZeroW = ex && (ex.type === 'bodyweight' || ex.type === 'cardio');
+        const filled = e.sets
+          .filter(s => (Number(s.reps) || 0) > 0 && (allowZeroW || (Number(s.weight) || 0) > 0))
+          .map(s => ({ ...s, done: true, isPR: checkSetIsPR(e.exerciseId, s.weight, s.reps) }));
+        return { exerciseId: e.exerciseId, loadMode: e.loadMode || 'kg', sets: filled };
+      }).filter(e => e.sets.length > 0);
+    }
+    if (!cleaned.length) { showToast('Entre au moins une série (poids/reps) ou valide ✓ avant de terminer !', 'warning'); return; }
 
     const prevComp = getCompanionInfo();
     const prevRanked = getGlobalRankedSummary();
     const prevCamp = (() => { const t = state.activeWorkout; state.activeWorkout = null; const c = getCampaignProgress(); state.activeWorkout = t; return c; })();
 
     const durationSec = Math.max(60, Math.floor((Date.now() - aw.startedAt) / 1000));
+    const durationMin = Math.max(1, Math.round(durationSec / 60));
     let setCount = 0, prCount = 0;
     cleaned.forEach(e => e.sets.forEach(s => { setCount++; if (s.isPR) prCount++; }));
     const xpEarned = 60 + setCount * 12 + prCount * 35;
 
-    const completed = { id: aw.id, date: new Date().toISOString(), name: aw.name || 'Séance', durationSec, notes: aw.notes || '', exercises: cleaned, xpEarned };
+    const completed = { id: aw.id, date: new Date().toISOString(), name: aw.name || 'Séance', durationSec, durationMin, notes: aw.notes || '', exercises: cleaned, xpEarned };
     const dmgDealt = calcWorkoutBossDamage(completed, prevCamp.unlockedRelics, null);
 
     state.workouts.push(completed);
@@ -3662,6 +3725,16 @@
                 </div>
               ` : ''}
 
+              ${hist.length ? (() => {
+                const lastH = hist[hist.length - 1];
+                const lastSummary = lastH.sets.map(ps => isC ? `${ps.reps}m@${ps.weight}` : isBW ? `${ps.reps}r` : `${ps.weight}×${ps.reps}`).join(' · ');
+                return `
+                  <div class="surface-subtle px-2-5 py-1-5 text-xs flex flex-wrap items-center justify-between gap-1-5" style="background:rgba(255,255,255,0.03);border:1px solid var(--border);">
+                    <span class="min-w-0">🕒 <strong>Dernière fois (${fmtDateShort(lastH.date)}) :</strong> <span class="tabular-nums">${esc(lastSummary)}</span></span>
+                    ${!isC && !isBW && bestHist1RM > 0 ? `<span class="text-primary font-semibold tabular-nums shrink-0">Rec. ${bestHist1RM} kg</span>` : ''}
+                  </div>`;
+              })() : ''}
+
               ${isCable && !isC ? `
                 <div class="flex flex-wrap items-center justify-between gap-1-5">
                   <div class="flex items-center gap-1 flex-wrap">
@@ -3677,7 +3750,7 @@
               <!-- Ergonomic Card Rows per Set -->
               <div class="stack-2">
                 ${entry.sets.map((s, sIdx) => {
-                  const prev = sug.prevSets[sIdx];
+                  const prev = sug.prevSets[sIdx] || (sug.prevSets.length ? sug.prevSets[sug.prevSets.length - 1] : null);
                   const pTxt = prev ? (isC ? `${prev.reps}m @ ${prev.weight}` : isBW ? `${prev.reps} reps` : `${prev.weight} kg × ${prev.reps}`) : '1re fois';
                   const plateObj = (loadMode === '1p' || loadMode === '2p') ? kgToNearestFtxPlate(s.weight, loadMode) : null;
                   const plateIdx = plateObj ? plateObj.plate : 0;
@@ -6197,10 +6270,11 @@
     if (form.id === 'photo-form') {
       const fileInput = document.getElementById('progress-photo-file');
       if (!fileInput?.files?.[0]) { showToast('Choisis ou prends une photo d’abord !', 'warning'); return; }
-      const dataUrl = await resizeImageFile(fileInput.files[0], 960, 0.82);
+      const dataUrl = await resizeImageFile(fileInput.files[0], 760, 0.78);
+      const thumbUrl = await resizeImageFile(fileInput.files[0], 420, 0.68);
       if (!dataUrl) { showToast('Impossible de traiter cette image.', 'error'); return; }
       const id = uid('photo'), comp = getCompanionInfo();
-      await savePhotoBlob(id, dataUrl);
+      await savePhotoBlob(id, dataUrl, thumbUrl || dataUrl);
       state.progressPhotos.push({
         id, date: new Date().toISOString(), pose: String(fd.get('pose') || 'Face / Pecs'),
         workoutId: form.dataset.wkId || '', workoutName: form.dataset.wkName || '',
