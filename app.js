@@ -1405,7 +1405,7 @@
 
   function getWeeklyBounties() {
     const wkKey = getCurrentWeekKey();
-    const since = Date.now() - 7 * 86400000;
+    const since = getWeekStart(new Date()).getTime();
     const recent = (state.workouts || []).filter(w => new Date(w.date).getTime() >= since);
     const mSets = getMuscleSetsLast7Days();
     const pecsDosSets = (mSets['Pectoraux'] || 0) + (mSets['Dos'] || 0);
@@ -1415,21 +1415,21 @@
     const list = [
       {
         id: `${wkKey}_b1`, title: 'WANTED : Le Forgeron du Torse',
-        desc: 'Valider 15 séries Pecs ou Dos cette semaine',
+        desc: 'Valider 15 séries Pecs ou Dos (Lun–Dim)',
         current: pecsDosSets, target: 15, unit: 'séries',
         rewardText: '+400 XP de Guerre',
         reward: { xp: 400 }
       },
       {
         id: `${wkKey}_b2`, title: 'WANTED : Chasseur de Records',
-        desc: 'Décrocher 2 PR Critiques cette semaine',
+        desc: 'Décrocher 2 PR Critiques cette semaine (Lun–Dim)',
         current: prs, target: 2, unit: 'PR',
         rewardText: '+500 XP de Guerre',
         reward: { xp: 500 }
       },
       {
         id: `${wkKey}_b3`, title: 'WANTED : Sans Excuse',
-        desc: 'Terminer 4 séances cette semaine (même express 30 min)',
+        desc: 'Terminer 4 séances cette semaine (Lun–Dim)',
         current: recent.length, target: 4, unit: 'séances',
         rewardText: '+600 XP de Guerre',
         reward: { xp: 600 }
@@ -1457,8 +1457,8 @@
   // 4 LEGENDARY MYTH HUNTS (God of War Valkyries × RDR2 Legendary Beasts)
   function getMythHunts() {
     const wks = state.workouts || [];
-    const since7 = Date.now() - 7 * 86400000;
-    const recent7 = wks.filter(w => new Date(w.date).getTime() >= since7);
+    const sinceWeek = getWeekStart(new Date()).getTime();
+    const recent7 = wks.filter(w => new Date(w.date).getTime() >= sinceWeek);
     const vol7 = Math.round(recent7.reduce((a, w) => a + getWorkoutVolume(w), 0));
     const totalVol = Math.round(wks.reduce((a, w) => a + getWorkoutVolume(w), 0));
     let prs7 = 0;
@@ -1468,14 +1468,14 @@
     const hunts = [
       {
         id: 'myth_grizzly', icon: '🐻', title: 'Le Grizzly d’Acier', subtitle: 'Bête Légendaire · Vallée Nord',
-        lore: 'Une montagne de fourrure grise et de cicatrices qui rôde près des sapins gelés. Stanley a flairé sa piste. Seul un tonnage massif sur 7 jours peut le faire tomber.',
-        reqLabel: 'Soulever 15 000 kg de volume en 7 jours',
+        lore: 'Une montagne de fourrure grise et de cicatrices qui rôde près des sapins gelés. Stanley a flairé sa piste. Seul un tonnage massif sur la semaine peut le faire tomber.',
+        reqLabel: 'Soulever 15 000 kg cette semaine (Lun–Dim)',
         current: vol7, target: 15000, unit: 'kg', xpReward: 800, trophy: 'Griffe d’Acier'
       },
       {
         id: 'myth_valkyrie', icon: '🪽', title: 'Sigrún, Valkyrie des Cendres', subtitle: 'Épreuve de Sparte · Cimes Rouges',
         lore: 'Ses ailes de métal tranchent la brume. Elle ne s’incline que devant ceux qui brisent leurs propres limites semaine après semaine.',
-        reqLabel: 'Décrocher 3 PR Critiques en 7 jours',
+        reqLabel: 'Décrocher 3 PR Critiques cette semaine (Lun–Dim)',
         current: prs7, target: 3, unit: 'PR', xpReward: 950, trophy: 'Plume de Valkyrie'
       },
       {
@@ -2911,7 +2911,7 @@
   // ============================================================
   function computeAICoachBrief() {
     const wks = state.workouts || [];
-    const since7 = Date.now() - 7 * 86400000;
+    const since7 = getWeekStart(new Date()).getTime();
     const recent7 = wks.filter(w => new Date(w.date).getTime() >= since7);
     const mSets7 = getMuscleSetsLast7Days();
     const ranked = getGlobalRankedSummary();
@@ -3035,7 +3035,7 @@
           </div>
           <div class="bar-track bar-track-sm"><div class="bar-fill" style="width:${ai.readinessScore}%;background:${scoreColor};"></div></div>
           <div class="text-xs" style="line-height:1.45;">${esc(ai.headline)}</div>
-          <div class="text-xs muted">7 derniers jours : <strong>${ai.recent7Count}</strong> séance(s) · RIR moyen : <strong>${ai.avgRir7}</strong> · Statut : <strong>${ai.deloadNeeded ? 'Deload recommandé ⚠️' : 'Surcharge autorisée ✅'}</strong></div>
+          <div class="text-xs muted">Cette semaine (Lun–Dim) : <strong>${ai.recent7Count}</strong> séance(s) · RIR moyen : <strong>${ai.avgRir7}</strong> · Statut : <strong>${ai.deloadNeeded ? 'Deload recommandé ⚠️' : 'Surcharge autorisée ✅'}</strong></div>
         </div>
 
         <!-- Closest Ranked Promotion -->
@@ -3060,7 +3060,7 @@
 
         <!-- Muscle Balance -->
         <div class="surface-subtle p-3 stack-1-5">
-          <div class="text-xs font-bold">⚖️ ÉQUILIBRE MUSCULAIRE (7 JOURS)</div>
+          <div class="text-xs font-bold">⚖️ ÉQUILIBRE MUSCULAIRE (SEMAINE LUN–DIM)</div>
           ${!ai.balanceAlerts.length
             ? `<div class="text-xs text-success">✅ Bon équilibre Pecs / Dos / Jambes / Core cette semaine.</div>`
             : ai.balanceAlerts.map(a => `<div class="text-xs muted">• ${esc(a)}</div>`).join('')}
@@ -3099,7 +3099,8 @@
   }
 
   function getMuscleSetsLast7Days() {
-    const cutoff = Date.now() - 7 * 86400000, map = {};
+    // Counts sets from Monday 00:00 of the current week (Lun -> Dim)
+    const cutoff = getWeekStart(new Date()).getTime(), map = {};
     MUSCLES.forEach(m => map[m] = 0);
     for (const wk of state.workouts) {
       if (new Date(wk.date).getTime() < cutoff) continue;
@@ -3112,7 +3113,7 @@
   }
 
   function getWeeklyQuests() {
-    const m7 = getMuscleSetsLast7Days(), cutoff = Date.now() - 7 * 86400000;
+    const m7 = getMuscleSetsLast7Days(), cutoff = getWeekStart(new Date()).getTime();
     let prs7 = 0;
     for (const wk of state.workouts) {
       if (new Date(wk.date).getTime() < cutoff) continue;
@@ -3642,7 +3643,10 @@
                     ${camp.allCleared ? '👑 VAINCU' : camp.isBossStage ? '👑 COLOSSE FINAL' : `⚔️ COMBAT ${camp.stageIdxInAct + 1}/3`}
                   </span>
                 </div>
-                <button data-action="open-chapter-lore" data-idx="${camp.currentIdx}" class="text-link text-xs">📖 Carnet</button>
+                <div class="flex items-center gap-2">
+                  <button data-action="open-journal" class="text-link text-xs">📖 Carnet (${getUnlockedJournalCount()}/${IRON_JOURNAL_PAGES.length})</button>
+                  <button data-action="open-chapter-lore" data-idx="${camp.currentIdx}" class="text-link text-xs">📜 Acte</button>
+                </div>
               </div>
 
               <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;">
@@ -3666,10 +3670,10 @@
                 <div class="bar-track bar-track-bg"><div class="bar-fill" style="width:${camp.bossHpPct}%;background:${camp.isEnraged ? 'var(--warning)' : camp.isBossStage ? 'var(--error)' : '#f59e0b'};"></div></div>
               </div>
 
-              ${hasPendingDil ? `
+              ${hasPendingDil && (camp.stageIdxInAct >= 2 || camp.allCleared) ? `
                 <button data-action="open-chapter-lore" data-idx="${camp.currentIdx}" class="w-full text-left p-2 text-xs" style="border-radius:9px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.42);cursor:pointer;color:var(--foreground);">
                   <div class="flex items-center justify-between gap-2">
-                    <span class="font-bold" style="color:#f59e0b;">${curDil.icon} Dilemme : ${esc(curDil.title)}</span>
+                    <span class="font-bold" style="color:#f59e0b;">${curDil.icon} Dilemme débloqué : ${esc(curDil.title)}</span>
                     <span class="font-bold shrink-0" style="color:#f59e0b;">Choisir →</span>
                   </div>
                 </button>
@@ -3683,12 +3687,12 @@
           </div>
         </section>
 
-        <!-- 3. OBJECTIF HYPERTROPHIE 7 JOURS (SÉRIES OPTIMALES PAR MUSCLE) -->
+        <!-- 3. OBJECTIF HYPERTROPHIE DE LA SEMAINE (LUN–DIM) -->
         <section class="surface-card p-3-5 stack-2-5">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <h3 class="text-sm font-bold" style="margin:0;">🎯 Volume Hypertrophie — 7 derniers jours</h3>
-              <div class="text-xs muted">Cible scientifique optimale par semaine pour maximiser ta prise de muscle</div>
+              <h3 class="text-sm font-bold" style="margin:0;">🎯 Volume Hypertrophie — Semaine (Lun–Dim)</h3>
+              <div class="text-xs muted">Remise à zéro chaque lundi 00h00 · Cible optimale par muscle</div>
             </div>
             <button data-action="switch-tab" data-tab="progress" class="text-link text-xs shrink-0">Courbes 1RM →</button>
           </div>
@@ -4997,12 +5001,200 @@
     render();
   }
 
+  // ============================================================
+  // LE FEUILLETON DU CARNET DE FER — 24 ÉPISODES (1 PAGE / SÉANCE TERMINÉE)
+  // Strictement verrouillé : impossible de lire sans terminer ses séances !
+  // ============================================================
+  const IRON_JOURNAL_PAGES = [
+    {
+      num: 1, title: 'La Lettre dans la Cendre',
+      text: 'Cinq ans que la Forge Noire a brûlé. Ce matin, devant ta porte, il y avait une enveloppe froissée au sceau de Vance — ton vieux mentor disparu dans l’incendie. Une seule ligne écrite au charbon : « Ils ont rallumé les fourneaux. Si tu as encore du sang dans les veines, selle Loup et prends le chien. » Stanley fixe déjà la route du nord, le poil hérissé.'
+    },
+    {
+      num: 2, title: 'Les Sabots sur le Givre',
+      text: 'L’aube coupe les joues. Les sabots de Loup claquent sur le chemin gelé du canyon. Tu n’as pas oublié le visage de Vance le dernier soir : ses mains noires de fonte, sa voix rauque : « Ne fais jamais confiance à un homme qui n’a pas payé sa force avec sa sueur. » Au loin, une colonne de fumée noire monte derrière la carrière. Quelqu’un t’attend.'
+    },
+    {
+      num: 3, title: 'L’Éclaireur Mort',
+      text: 'Au détour du ravin, Stanley s’arrête net et gronde bas. Sous un pin brisé gît un éclaireur en manteau gris, une marque de fer rouge brûlée sur l’avant-bras — le symbole des Huit Sceaux. Il respire encore. En te voyant, il murmure dans un souffle glacé : « Tu arrives trop tard… KRAAG garde le passage… et celui qui nous commande porte le marteau de Vance. »'
+    },
+    {
+      num: 4, title: 'Le Poids du Fer',
+      text: 'La nuit tombe sur le premier bivouac. Tes épaules brûlent encore de l’effort, mais le froid ne te fait plus trembler. Tu tournes la marque de l’éclaireur dans ta tête. Vance était mort dans l’incendie… tout le monde l’avait juré. Alors qui brandit son marteau ? Stanley vient poser son menton sur ton genou. Demain, on force l’avant-poste.'
+    },
+    {
+      num: 5, title: 'La Cicatrice de Stanley',
+      text: 'Pendant que le café bout sur les braises, tu passes tes doigts sur la vieille cicatrice au-dessus de l’œil droit de Stanley. Tu te rappelles la nuit du feu : ce n’était qu’un chiot maigre qui avait refusé de quitter le corps d’un homme dans les décombres. Un détail te revient soudain comme un coup de poing : le corps retrouvé cette nuit-là n’avait pas la bague en fer de Vance.'
+    },
+    {
+      num: 6, title: 'Ce que Cachent les Sceaux',
+      text: 'Dans la sacoche d’un garde abattu, tu trouves une carte gravée sur du cuir. Les huit cols de la vallée forment un cercle parfait autour du Panthéon de Cendre. Sur la marge, une note : « Chaque Sceau pèse le poids d’un homme qui refuse de plier. Celui qui brise les huit ouvre la Chambre du Titan. » Loup souffle violemment dans la brume : il sent déjà la poussière de KRAAG.'
+    },
+    {
+      num: 7, title: 'Le Bruit sous la Roche',
+      text: 'La terre tremble à intervalles réguliers, comme un battement de cœur géant. Ce ne sont pas des pierres qui roulent — c’est une masse qui frappe une enclume gigantesque au fond de la carrière. Tu resserres tes bandes de poignets. « On recule pas, partenaire », souffles-tu à Loup. Tes bras sont lourds, mais ta tête n’a jamais été aussi claire.'
+    },
+    {
+      num: 8, title: 'Le Nom sur la Lame',
+      text: 'En fouillant un chariot renversé près des Quais Noirs, tu découvres un vieux registre de la Forge. La page de l’incendie a été arrachée, mais l’encre a traversé sur la feuille suivante. On y distingue trois mots gravés par la pression de la plume : « SÉVÉRIN A TRAHI. » Le frère d’armes de Vance. L’homme qui t’avait dit de tout abandonner il y a cinq ans.'
+    },
+    {
+      num: 9, title: 'Pluie sur l’Obsidienne',
+      text: 'L’orage s’abat sur les quais. La robe noire de Loup ruisselle, musculeuse et immobile comme une statue de guerre. Tu sens ton propre corps changer séance après séance : les gestes qui t’écrasaient hier deviennent plus propres, plus durs. La fatigue n’est plus une ennemie — c’est la monnaie avec laquelle tu rachètes cinq années perdues.'
+    },
+    {
+      num: 10, title: 'L’Homme au Manteau Mouillé',
+      text: 'Au bout du ponton, une silhouette t’observe sous la pluie. Pas un garde — un vieux messager boiteux qui tend un cylindre de laiton avant de disparaître dans le brouillard. Dedans, un morceau de métal fondu et un mot de Vance : « Si tu lis ceci, c’est que tu n’as pas lâché. Méfie-toi de la Crête. Sévérin y a forgé un monstre de foudre. »'
+    },
+    {
+      num: 11, title: 'Le Serment du Froid',
+      text: 'Deux mille mètres d’altitude. Le vent arrache les mots de la bouche. Stanley marche collé à ta jambe, sa truffe couverte de givre. Tu te souviens d’une phrase d’Arthur devant un dernier feu : « On ne choisit pas la tempête qui nous tombe dessus. On choisit juste qui on est quand elle passe. » Tu inspires l’air glacé et tu attaques la montée.'
+    },
+    {
+      num: 12, title: 'La Voix dans les Éclairs',
+      text: 'Sur la Crête des Tonnerres, un éclaireur prisonnier crache du sang dans la neige et rit en te regardant : « Sévérin savait que tu viendrais, {WARRIOR}. Il a parié que tu tiendrais pas deux semaines. Il a dit que les hommes d’aujourd’hui veulent des résultats sans payer le prix. » Tu ne réponds rien. Tu poses ta main sur la barre froide. Les actes parlent plus fort.'
+    },
+    {
+      num: 13, title: 'L’Épreuve de Loup',
+      text: 'Un pont de bois pourri barre la gorge. En dessous : cent mètres de vide et des rochers noirs. Loup recule d’un pas, les oreilles couchées. Tu descends de selle, tu poses ton front contre le sien et tu lui parles bas, sans cris, sans cravache. Il souffle une fois, redresse l’encolure, et traverse avec toi dans un silence total. La vraie force ne brise pas — elle rassure.'
+    },
+    {
+      num: 14, title: 'Les Marais de la Honte',
+      text: 'Ici, l’air sent la cendre humide et les promesses non tenues. Les anciens appellent cet endroit le cimetière des volontés molles : des centaines de guerriers ont posé leurs sangles ici en se disant « je reprendrai lundi ». Stanley ramasse un vieux bandage abandonné dans la boue et le lâche à tes pieds. Tu souris froidement : pas toi. Pas cette fois.'
+    },
+    {
+      num: 15, title: 'Le Visage du Traître',
+      text: 'À la lisière du Marais, à travers la brume rouge, tu le vois enfin. Sévérin se tient sur une crête de basalte, le marteau de Vance posé sur l’épaule, flanqué de deux colosses enchaînés. Il te regarde longtemps sans descendre, lève son marteau en guise de défi silencieux, puis disparaît dans la fumée. La chasse n’est plus un mystère : elle est personnelle.'
+    },
+    {
+      num: 16, title: 'Ce que Vance a Caché',
+      text: 'Dans une chapelle en ruine du Cimetière des Serments, Stanley gratte les dalles jusqu’à dévoiler un coffre en fonte. Pas d’or dedans — seulement le vrai Carnet de Vance. Sur la dernière page : « Sévérin a voulu prendre le raccourci des élixirs maudits. La Forge l’a rendu fou. Seul un homme bâti 100 % au fer et à la sueur peut briser son trône. »'
+    },
+    {
+      num: 17, title: 'Les Nuits où Tout Pèse Double',
+      text: 'Il y a des soirs où même lacer ses bottes demande de la volonté. Tes muscles sont pleins de courbatures, la nuit est noire, et personne ne saurait si tu restais assis près du feu. C’est exactement cette nuit-là qui sépare les touristes des légendes. Tu te lèves, Stanley bondit déjà vers la porte, et tu fais le travail.'
+    },
+    {
+      num: 18, title: 'La Chaleur de la Caldeira',
+      text: 'La neige fond d’un coup en approchant du volcan. La roche sous les fers de Loup devient tiède, puis brûlante. Tu remarques ton reflet dans un bouclier d’acier abandonné : les épaules, le port de tête, le regard… l’homme du Jour 1 a disparu. À sa place se tient quelqu’un que même les dieux doivent regarder dans les yeux.'
+    },
+    {
+      num: 19, title: 'Le Retour du Mentor',
+      text: 'Au bord du cratère, un vieil homme aux bras couverts de cicatrices de feu affûte une hache sur une pierre noire. Stanley gémit de joie et fonce lui lécher les mains. Vance est vivant. Il lève les yeux vers toi, mesure la largeur de ton dos, et esquisse un rare sourire : « T’as mis le temps, gamin. Mais t’as rien triché. On va finir ce qu’il a commencé. »'
+    },
+    {
+      num: 20, title: 'La Vérité sur la Forge',
+      text: 'Autour du feu avec Vance, tu apprends tout : les Huit Colosses ne sont pas des monstres venus de nulle part — ce sont les huit gardiens que Vance avait forgés pour tester ceux qui voulaient entrer au Panthéon. Sévérin les a retournés contre la vallée. « Chaque barre que tu as poussée cette année t’a préparé pour le sommet », dit Vance.'
+    },
+    {
+      num: 21, title: 'Sous les Ailes du Dragon',
+      text: 'Sur le Pic des Dragons, l’oxygène manque et chaque inspiration brûle les poumons. Loup avance dans la neige jusqu’au poitrail sans jamais fléchir. Au-dessus des nuages, l’ombre de VYRAX coupe le soleil couchant. Vance reste en bas du col : « Le sommet ne se gravit qu’avec ta meute, {WARRIOR}. Va leur montrer ce qu’un mortel peut faire. »'
+    },
+    {
+      num: 22, title: 'Les Portes de Cendre',
+      text: 'Devant le Panthéon, Sévérin t’attend enfin — seul, sans garde, appuyé sur son marteau fendu. Il a l’air épuisé, consumé par ses propres raccourcis. « Tu n’as jamais cédé… » souffle-t-il avant de lâcher son arme dans la neige. Il s’écarte des portes immenses : « Derrière ce seuil, il n’y a plus de traître. Il n’y a que KRONOS-FER — et toi. »'
+    },
+    {
+      num: 23, title: 'La Veille du Dernier Combat',
+      text: 'Dernier bivouac avant le trône. Le ciel est d’un bleu glacial percé d’étoiles. Tu passes une main sur le pelage épais de Stanley, puis sur l’encolure noire de Loup. Tu penses à toutes les séances faites dans le silence, au doute, aux charges qui ne bougeaient pas puis qui ont fini par céder. Quoi qu’il arrive demain, tu es déjà devenu libre.'
+    },
+    {
+      num: 24, title: 'Épilogue — Le Dieu de la Fonte',
+      text: 'Le soleil rouge se lève sur la vallée pacifiée. Les fourneaux de la Forge Noire brûlent d’une flamme claire, propre. Vance referme le vieux registre, Stanley hurle face au canyon et Loup frappe la pierre de son sabot. Ton nom est gravé sur la dernière page du Carnet de Fer. L’histoire de la vallée s’achève — mais ta légende, elle, continue à chaque nouvelle barre.'
+    }
+  ];
+
+  function getUnlockedJournalCount() {
+    return Math.min(IRON_JOURNAL_PAGES.length, (state.workouts || []).length);
+  }
+
+  function openJournalModal(focusPageNum = null) {
+    const unlockedCount = getUnlockedJournalCount();
+    const total = IRON_JOURNAL_PAGES.length;
+    const comp = getCompanionInfo();
+    const warriorName = comp.displayName || 'L’Étranger';
+    const fmtStory = (txt) => esc((txt || '').replace(/\{WARRIOR\}/g, warriorName));
+
+    // Default to latest unlocked page (or 0 if none yet)
+    const activeNum = focusPageNum ? Math.min(unlockedCount, Math.max(1, focusPageNum)) : unlockedCount;
+    const activePage = activeNum >= 1 ? IRON_JOURNAL_PAGES[activeNum - 1] : null;
+    const nextLocked = unlockedCount < total ? IRON_JOURNAL_PAGES[unlockedCount] : null;
+
+    openModal(`📖 Le Carnet de Fer (${unlockedCount}/${total} pages)`, `
+      <div class="stack-3">
+        <div class="surface-subtle p-2-5 flex items-center justify-between gap-2 text-xs">
+          <span><strong>1 séance terminée = 1 nouvelle page débloquée</strong></span>
+          <span class="badge badge-primary tabular-nums">${unlockedCount} / ${total}</span>
+        </div>
+
+        ${!activePage ? `
+          <div class="surface-subtle p-4 text-center stack-2" style="border-color:rgba(245,158,11,0.4);">
+            <div style="font-size:28px;">🔒</div>
+            <div class="text-sm font-bold">Le Carnet est encore scellé</div>
+            <div class="text-xs muted" style="line-height:1.5;">
+              Termine ta <strong>1re séance complète</strong> pour briser le sceau et découvrir <em>« La Lettre dans la Cendre »</em> (Page 1/24).
+            </div>
+          </div>
+        ` : `
+          <div class="journal-box stack-2" style="padding:14px;line-height:1.65;">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold" style="color:#f59e0b;font-style:normal;">PAGE ${activePage.num} / ${total}</span>
+              <span class="badge badge-success" style="font-style:normal;">Débloquée ✓</span>
+            </div>
+            <div class="text-sm font-bold" style="font-style:normal;color:var(--foreground);">${esc(activePage.title)}</div>
+            <p class="text-xs" style="margin:0;font-style:normal;color:var(--foreground);line-height:1.7;">${fmtStory(activePage.text)}</p>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <button data-action="open-journal" data-page="${activePage.num - 1}" class="btn-secondary px-3 py-1-5 text-xs" ${activePage.num <= 1 ? 'disabled' : ''}>← Page ${Math.max(1, activePage.num - 1)}</button>
+            <span class="text-xs muted tabular-nums">Page ${activePage.num} / ${unlockedCount}</span>
+            <button data-action="open-journal" data-page="${activePage.num + 1}" class="btn-secondary px-3 py-1-5 text-xs" ${activePage.num >= unlockedCount ? 'disabled' : ''}>Page ${Math.min(total, activePage.num + 1)} →</button>
+          </div>
+        `}
+
+        ${nextLocked ? `
+          <div class="surface-subtle p-3 stack-1" style="border:1px dashed rgba(245,158,11,0.45);opacity:0.88;">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-bold" style="color:#f59e0b;">🔒 PAGE ${nextLocked.num} — VERROUILLÉE</span>
+              <span class="badge">Séance #${nextLocked.num}</span>
+            </div>
+            <div class="text-xs muted">Termine ta prochaine séance pour révéler la suite de l’histoire (aucun spoiler possible avant !).</div>
+          </div>
+        ` : `
+          <div class="surface-subtle p-2-5 text-xs text-success font-bold text-center">👑 Toutes les 24 pages du Carnet de Fer sont débloquées !</div>
+        `}
+
+        <!-- Index des pages -->
+        <div class="surface-subtle p-2-5 stack-1-5">
+          <div class="text-xs font-bold muted">INDEX DES ÉPISODES</div>
+          <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;">
+            ${IRON_JOURNAL_PAGES.map(p => {
+              const isOpen = p.num <= unlockedCount;
+              const isCur = activePage && p.num === activePage.num;
+              return isOpen
+                ? `<button data-action="open-journal" data-page="${p.num}" class="btn-secondary text-xs tabular-nums" style="padding:5px 0;${isCur ? 'border-color:var(--primary);color:var(--primary);font-weight:800;' : ''}">${p.num}</button>`
+                : `<div class="text-xs muted tabular-nums" style="padding:5px 0;text-align:center;border:1px solid var(--border);border-radius:8px;opacity:0.4;">🔒</div>`;
+            }).join('')}
+          </div>
+        </div>
+
+        <button data-action="close-modal" class="btn-primary w-full py-2 text-xs">Fermer</button>
+      </div>
+    `);
+  }
+
   function openChapterLoreModal(idx) {
     const ch = STORY_CHAPTERS[idx];
     if (!ch) return;
+    const camp = getCampaignProgress();
+    // STRICT SPOILER LOCK: refuse opening any future locked Act!
+    if (idx > camp.currentIdx) {
+      const prevBoss = STORY_CHAPTERS[idx - 1]?.bossName || 'le Colosse précédent';
+      showToast(`🔒 ${ch.actLabel} verrouillé ! Terrasse d’abord ${prevBoss}.`, 'warning');
+      return;
+    }
     const sc = STORY_CHAPTER_SCENES[idx] || {};
     const comp = getCompanionInfo();
-    const camp = getCampaignProgress();
     const stages = getActStages(ch, idx);
     const defeated = idx < camp.defeatedCount;
     const isCurrentAct = idx === camp.currentIdx && !camp.allCleared;
@@ -5013,52 +5205,72 @@
     const savedChoice = dil ? state.rpg?.storyChoices?.[dil.id] : null;
     const totalActHp = stages.reduce((a, s) => a + s.hp, 0);
 
-    openModal(`${ch.actLabel} — ${ch.title}`, `
+    // STRICT PROGRESSIVE UNLOCK GATES INSIDE THE ACT:
+    const hasStarted = defeated || (state.workouts || []).length >= 1;
+    const unlockedScene2 = defeated || (isCurrentAct && camp.stageIdxInAct >= 1);
+    const unlockedDilemma = defeated || (isCurrentAct && camp.stageIdxInAct >= 2);
+    const unlockedClash = defeated || (isCurrentAct && camp.stageIdxInAct >= 3);
+    const unlockedCount = [hasStarted, unlockedScene2, unlockedDilemma, unlockedClash, defeated].filter(Boolean).length;
+
+    const lockedBox = (label, req) => `
+      <div class="surface-subtle p-3 stack-1" style="border:1px dashed var(--border);opacity:0.72;">
+        <div class="text-xs font-bold muted">🔒 ${esc(label)} — VERROUILLÉ</div>
+        <div class="text-xs muted">${esc(req)}</div>
+      </div>`;
+
+    openModal(`${ch.actLabel} — ${ch.title} (${unlockedCount}/5)`, `
       <div class="stack-3">
         <div class="flex items-center gap-3">
           ${renderBadgeSVG(ch.badge, defeated, 58)}
           <div class="min-w-0">
             <div class="text-xs font-semibold text-primary">${esc(sc.location || ch.title)}</div>
-            <div class="text-base font-bold">${esc(ch.bossName)}</div>
-            <div class="text-xs muted">${esc(ch.badge.name)} · ${fmtNum(totalActHp)} PV cumulés (4 combats)</div>
+            <div class="text-base font-bold">${unlockedClash ? esc(ch.bossName) : '??? (Colosse caché derrière 3 gardes)'}</div>
+            <div class="text-xs muted">${esc(ch.badge.name)} · ${fmtNum(totalActHp)} PV cumulés</div>
           </div>
         </div>
 
         <!-- 4 ÉTAPES DE L'ACTE -->
         <div class="surface-subtle p-3 stack-2">
-          <div class="text-xs font-bold text-primary">⚔️ LES 4 COMBATS DE L’ACTE</div>
+          <div class="text-xs font-bold text-primary">⚔️ PROGRESSION DE L’ACTE (DÉBLOQUE L’HISTOIRE)</div>
           <div class="stack-1-5">
             ${stages.map((st, sIdx) => {
               const stDone = defeated || (isCurrentAct && sIdx < camp.stageIdxInAct);
               const stAct = isCurrentAct && sIdx === camp.stageIdxInAct;
+              const stVisible = stDone || stAct;
               return `
                 <div class="flex items-center justify-between gap-2 text-xs" style="padding:5px 8px;border-radius:8px;background:${stAct ? 'rgba(245,158,11,0.14)' : stDone ? 'rgba(34,197,94,0.09)' : 'rgba(255,255,255,0.02)'};border:1px solid ${stAct ? 'rgba(245,158,11,0.4)' : stDone ? 'rgba(34,197,94,0.35)' : 'var(--border)'};">
                   <div class="min-w-0">
-                    <span class="font-bold">${stDone ? '✅' : stAct ? '⚔️' : '🔒'} ${st.icon} ${esc(st.name)}</span>
+                    <span class="font-bold">${stDone ? '✅' : stAct ? '⚔️' : '🔒'} ${stVisible ? `${st.icon} ${esc(st.name)}` : 'Ennemi inconnu'}</span>
                     <span class="muted"> · ${esc(st.role)}</span>
                   </div>
-                  <span class="tabular-nums font-semibold shrink-0">${fmtNum(st.hp)} PV</span>
+                  <span class="tabular-nums font-semibold shrink-0">${stVisible ? `${fmtNum(st.hp)} PV` : '???'}</span>
                 </div>`;
             }).join('')}
           </div>
         </div>
 
-        <div class="surface-subtle p-3 stack-2">
-          <div class="text-xs font-bold text-primary">I. SUR LA PISTE</div>
-          <p class="text-xs" style="margin:0;line-height:1.65;">${fmtStory(sc.scene1 || ch.lore)}</p>
-        </div>
+        <!-- SCÈNE I (Débloquée après la 1re séance terminée) -->
+        ${hasStarted ? `
+          <div class="surface-subtle p-3 stack-2">
+            <div class="text-xs font-bold text-primary">I. SUR LA PISTE</div>
+            <p class="text-xs" style="margin:0;line-height:1.65;">${fmtStory(sc.scene1 || ch.lore)}</p>
+          </div>
+        ` : lockedBox('I. SUR LA PISTE', 'Termine ta 1re séance complète pour débloquer l’ouverture de cet Acte.')}
 
-        <div class="journal-box text-xs" style="line-height:1.65;">
-          <div class="font-bold mb-1" style="font-style:normal;color:#f59e0b;">📜 CARNET DE FER</div>
-          ${esc(ch.journal || '')}
-        </div>
+        <!-- SCÈNE II + CARNET (Débloqués après Étape 1 vaincue) -->
+        ${unlockedScene2 ? `
+          <div class="journal-box text-xs" style="line-height:1.65;">
+            <div class="font-bold mb-1" style="font-style:normal;color:#f59e0b;">📜 NOTE DU CARNET</div>
+            ${esc(ch.journal || '')}
+          </div>
+          <div class="surface-subtle p-3 stack-2">
+            <div class="text-xs font-bold text-primary">II. LE FEU DE CAMP — ${esc(warriorName.toUpperCase())}, STANLEY &amp; LOUP</div>
+            <p class="text-xs" style="margin:0;line-height:1.65;">${fmtStory(sc.scene2 || ch.lore)}</p>
+          </div>
+        ` : lockedBox('II. LE FEU DE CAMP (STANLEY & LOUP)', `Abats l’Étape 1 (${stages[0].name}) en terminant tes séances pour débloquer cette scène.`)}
 
-        <div class="surface-subtle p-3 stack-2">
-          <div class="text-xs font-bold text-primary">II. LE FEU DE CAMP — ${esc(warriorName.toUpperCase())}, STANLEY &amp; LOUP</div>
-          <p class="text-xs" style="margin:0;line-height:1.65;">${fmtStory(sc.scene2 || ch.lore)}</p>
-        </div>
-
-        ${dil ? `
+        <!-- DILEMME AU CAMPEMENT (Débloqué après Étape 2 vaincue) -->
+        ${dil ? (unlockedDilemma ? `
           <div class="surface-subtle p-3 stack-2" style="border-color:${savedChoice ? 'var(--success)' : '#f59e0b'};">
             <div class="flex items-center justify-between gap-2">
               <div class="text-xs font-bold" style="color:${savedChoice ? 'var(--success)' : '#f59e0b'};">${dil.icon} DILEMME AU CAMPEMENT — ${esc(dil.title.toUpperCase())}</div>
@@ -5083,37 +5295,35 @@
               </div>
             `}
           </div>
-        ` : ''}
+        ` : lockedBox('🔥 DILEMME MORAL AU CAMPEMENT', `Abats l’Étape 2 (${stages[1].name}) pour débloquer ce choix décisif.`)) : ''}
 
-        ${sc.clash ? `
-          <div class="surface-subtle p-3 stack-2">
-            <div class="text-xs font-bold text-error">III. L’AFFRONTEMENT DU COLOSSE</div>
-            <p class="text-xs" style="margin:0;line-height:1.65;">${fmtStory(sc.clash)}</p>
+        <!-- SCÈNE III : AFFRONTEMENT DU COLOSSE (Débloquée après Étape 3 vaincue) -->
+        ${unlockedClash ? `
+          ${sc.clash ? `
+            <div class="surface-subtle p-3 stack-2">
+              <div class="text-xs font-bold text-error">III. L’AFFRONTEMENT DU COLOSSE</div>
+              <p class="text-xs" style="margin:0;line-height:1.65;">${fmtStory(sc.clash)}</p>
+            </div>
+          ` : ''}
+          <div class="quote-box text-xs italic">
+            <div class="font-bold mb-1" style="font-style:normal;">${esc(ch.bossName)} :</div>
+            ${esc(ch.tauntP1)}
           </div>
-        ` : ''}
+          ${(defeated || isCurrentEnraged) ? `
+            <div class="quote-box quote-box-enraged text-xs italic">
+              <div class="font-bold mb-1 text-error" style="font-style:normal;">🔴 FUREUR DU COLOSSE :</div>
+              ${esc(ch.tauntEnraged)}
+            </div>
+          ` : ''}
+        ` : lockedBox('III. FACE AU COLOSSE FINAL', `Abats l’Étape 3 (${stages[2].name}) pour atteindre le Colosse et lire son affrontement.`)}
 
-        <div class="quote-box text-xs italic">
-          <div class="font-bold mb-1" style="font-style:normal;">${esc(ch.bossName)} :</div>
-          ${esc(ch.tauntP1)}
-        </div>
-
-        ${(defeated || isCurrentEnraged) ? `
-          <div class="quote-box quote-box-enraged text-xs italic">
-            <div class="font-bold mb-1 text-error" style="font-style:normal;">🔴 FUREUR DU COLOSSE :</div>
-            ${esc(ch.tauntEnraged)}
-          </div>
-        ` : ''}
-
+        <!-- ÉPILOGUE (Débloqué après victoire sur le Colosse) -->
         ${defeated ? `
           <div class="surface-subtle p-3 stack-2" style="border-color:var(--success);">
             <div class="text-xs font-bold text-success">🏅 ÉPILOGUE — ${esc(ch.badge.name.toUpperCase())} FORGÉ</div>
             <p class="text-xs" style="margin:0;line-height:1.65;">${fmtStory(sc.epilogue || ch.victoryText)}</p>
           </div>
-        ` : ''}
-
-        <div class="surface-subtle p-2-5 text-xs">
-          <strong>Relique :</strong> ${ch.relic.icon} ${esc(ch.relic.name)} — <span class="text-primary">${esc(ch.relic.bonus)}</span> (+${ch.rewardXP} XP)
-        </div>
+        ` : lockedBox('🏅 ÉPILOGUE & RELIQUE', `Terrasse le Colosse final de l’Acte pour débloquer l’épilogue et la relique ${ch.relic.icon} ${ch.relic.name}.`)}
 
         <div class="flex items-center justify-between gap-2">
           <button data-action="open-chapter-lore" data-idx="${idx - 1}" class="btn-secondary px-3 py-2 text-xs" ${idx <= 0 ? 'disabled' : ''}>← Acte préc.</button>
@@ -5159,6 +5369,21 @@
           <div class="surface-subtle p-2"><div class="text-xs muted">XP Guerre</div><div class="font-bold tabular-nums text-primary">+${xpEarned}</div></div>
           <div class="surface-subtle p-2"><div class="text-xs muted">PR Critiques</div><div class="font-bold tabular-nums">${prCount}</div></div>
         </div>
+
+        ${(() => {
+          const wkNum = (state.workouts || []).length;
+          const unlockedPage = wkNum >= 1 && wkNum <= IRON_JOURNAL_PAGES.length ? IRON_JOURNAL_PAGES[wkNum - 1] : null;
+          if (!unlockedPage) return '';
+          return `
+            <div class="surface-subtle p-3 stack-2" style="border-color:#f59e0b;background:rgba(245,158,11,0.08);">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <strong style="color:#f59e0b;">📖 NOUVELLE PAGE DU CARNET DÉBLOQUÉE !</strong>
+                <span class="badge">Page ${unlockedPage.num}/${IRON_JOURNAL_PAGES.length}</span>
+              </div>
+              <div class="text-sm font-bold">${esc(unlockedPage.title)}</div>
+              <button data-action="open-journal" data-page="${unlockedPage.num}" class="btn-primary w-full py-2 text-xs">📖 Lire la suite de l’histoire →</button>
+            </div>`;
+        })()}
 
         ${bossDefeated ? `
           <div class="surface-subtle p-3 stack-2" style="border-color:var(--success);">
@@ -6241,6 +6466,7 @@
       }
     }
     else if (a === 'select-warrior-curve') { ui.warriorCurve = t.dataset.curve || 'power'; render(); }
+    else if (a === 'open-journal') openJournalModal(t.dataset.page ? Number(t.dataset.page) : null);
     else if (a === 'open-chapter-lore') openChapterLoreModal(Number(t.dataset.idx));
     else if (a === 'make-camp-choice') makeCampChoice(t.dataset.dilemma, t.dataset.choice);
     else if (a === 'open-ranked-modal') openRankedLadderModal();
