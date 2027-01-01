@@ -1031,15 +1031,15 @@
       { id: 'eq_inspire', name: 'Double Poulie Vis-à-Vis INSPIRE', category: 'Poulies & Câbles', loadType: 'cable', stepKg: 2.5, available: true, seatNote: 'Écartés 3 angles, pullover dos, tirages, bras & woodchopper.', photo: null },
       { id: 'eq_multigym', name: 'Station Multifonction (Pec-Deck / Tirage / Leg Ext)', category: 'Machines guidées & Smith', loadType: 'guided', stepKg: 5, available: true, seatNote: 'Presse pecs, Pec-Deck, poulie haute/basse et Leg Extension.', photo: null },
       { id: 'eq_bh_tower', name: 'Chaise Romaine BH (Tractions / Dips / Abdos)', category: 'Poids du corps & Core', loadType: 'bodyweight', stepKg: 2.5, available: true, seatNote: 'Tractions V-taper, Dips pecs penchés, relevés de jambes.', photo: null },
-      { id: 'eq_abcoaster', name: 'AbCoaster (Abdos sur rail courbé)', category: 'Poids du corps & Core', loadType: 'bodyweight', stepKg: 2.5, available: true, seatNote: 'Siège face (droit) ou pivoté (obliques). Disques possibles sur les côtés.', photo: null },
+      { id: 'eq_abcoaster', name: 'AbCoaster (désactivé · remplacé par Crunch poulie)', category: 'Poids du corps & Core', loadType: 'bodyweight', stepKg: 2.5, available: false, seatNote: 'Peu optimal pour l’hypertrophie (surtout fléchisseurs de hanche). Réactivable si besoin.', photo: null },
       { id: 'eq_hyperext', name: 'Banc à Lombaires 45° (Hyperextension)', category: 'Poids du corps & Core', loadType: 'bodyweight', stepKg: 2.5, available: true, seatNote: 'Coussins sous les hanches pour renforcer lombaires & fessiers.', photo: null },
-      { id: 'eq_swissball', name: 'Poids du corps / Tapis / Swiss Ball', category: 'Poids du corps & Core', loadType: 'bodyweight', stepKg: 2.5, available: true, seatNote: 'Gainage, pompes et leg curl ischios au ballon.', photo: null },
+      { id: 'eq_swissball', name: 'Poids du corps / Tapis / Swiss Ball', category: 'Poids du corps & Core', loadType: 'bodyweight', stepKg: 2.5, available: true, seatNote: 'Pompes & mobilité.', photo: null },
       { id: 'eq_treadmill', name: 'Tapis de course LAROQ (GTS9-LED)', category: 'Cardio', loadType: 'cardio', stepKg: 0.5, available: true, seatNote: 'Inclinaison jusqu’à 15% (ex : 6,0 km/h @ 15%).', photo: null },
       { id: 'eq_stair', name: 'Escalier / Stair Climber', category: 'Cardio', loadType: 'cardio', stepKg: 1, available: true, seatNote: 'Cardio + fessiers/cuisses sans tenir les barres.', photo: null },
       { id: 'eq_concept2', name: 'Rameur Concept2', category: 'Cardio', loadType: 'cardio', stepKg: 1, available: true, seatNote: 'Damper 4–6, renforce endurance du dos et souffle.', photo: null },
       { id: 'eq_elliptical', name: 'Vélo Elliptique LAROQ', category: 'Cardio', loadType: 'cardio', stepKg: 1, available: true, seatNote: 'Récupération active sans impact.', photo: null },
       { id: 'eq_bike', name: 'Vélo de Biking CARE (Spinning)', category: 'Cardio', loadType: 'cardio', stepKg: 1, available: true, seatNote: 'Endurance ou fractionné.', photo: null },
-      { id: 'eq_vibplate', name: 'Plateforme Vibrante (KineSlim)', category: 'Récup & Mobilité', loadType: 'recovery', stepKg: 1, available: true, seatNote: 'Échauffement, gainage vibrant ou récup.', photo: null }
+      { id: 'eq_vibplate', name: 'Plateforme Vibrante (désactivée · gadget)', category: 'Récup & Mobilité', loadType: 'recovery', stepKg: 1, available: false, seatNote: 'Gadget peu utile pour l’hypertrophie. Réactivable si besoin.', photo: null }
     ];
   }
 
@@ -1105,84 +1105,71 @@
   function createDefaultTemplates() {
     return [
       {
-        id: 'tpl_pecs_abdos_a', daySlot: 1, tag: '🔥 HARD Pecs + Abdos', name: 'Pecs Massifs A + Abdos Acier (Triceps léger)', focus: 'Haut de pecs Smith, Dips BH, AbCoaster & finition triceps',
+        id: 'tpl_pecs_abdos_a', daySlot: 1, tag: '🔥 HARD Pecs A + Abdos', name: 'Pecs Force A + Abdos Chargés & Triceps', focus: 'Incliné Smith, Dips BH, Écartés poulies, Crunch poulie haute & Triceps étiré',
         exercises: [
           { exerciseId: 'ex_smith_incline', targetSets: 4, repMin: 6, repMax: 10, restSec: 120 },
-          { exerciseId: 'ex_smith_bench', targetSets: 4, repMin: 8, repMax: 12, restSec: 120 },
           { exerciseId: 'ex_bh_dips', targetSets: 3, repMin: 8, repMax: 12, restSec: 105 },
-          { exerciseId: 'ex_inspire_fly_low', targetSets: 3, repMin: 12, repMax: 15, restSec: 60 },
-          { exerciseId: 'ex_abcoaster_front', targetSets: 4, repMin: 15, repMax: 20, restSec: 60 },
-          { exerciseId: 'ex_inspire_pushdown', targetSets: 2, repMin: 10, repMax: 14, restSec: 60 },
-          { exerciseId: 'ex_inspire_crunch', targetSets: 3, repMin: 12, repMax: 16, restSec: 60 }
+          { exerciseId: 'ex_inspire_fly_low', targetSets: 3, repMin: 10, repMax: 15, restSec: 75 },
+          { exerciseId: 'ex_inspire_crunch', targetSets: 3, repMin: 10, repMax: 15, restSec: 60 },
+          { exerciseId: 'ex_inspire_overhead', targetSets: 3, repMin: 10, repMax: 14, restSec: 60 }
         ]
       },
       {
-        id: 'tpl_dos_abdos_a', daySlot: 2, tag: '🔥 HARD Dos + Abdos', name: 'Dos Largeur V-Taper A + Core (Biceps léger)', focus: 'Tractions BH, Tirage vertical, Pullover INSPIRE & Relevés jambes',
+        id: 'tpl_dos_abdos_a', daySlot: 2, tag: '🔥 HARD Dos A + Core', name: 'Dos Largeur V-Taper A + Abdos & Biceps', focus: 'Tractions BH, Tirage horizontal, Pullover INSPIRE, Relevés jambes & Curl Bayesian',
         exercises: [
           { exerciseId: 'ex_bh_pullups', targetSets: 4, repMin: 6, repMax: 10, restSec: 120 },
-          { exerciseId: 'ex_multi_latpull', targetSets: 4, repMin: 8, repMax: 12, restSec: 90 },
-          { exerciseId: 'ex_inspire_row', targetSets: 3, repMin: 10, repMax: 12, restSec: 90 },
-          { exerciseId: 'ex_inspire_pullover', targetSets: 3, repMin: 12, repMax: 16, restSec: 60 },
-          { exerciseId: 'ex_bh_legraise', targetSets: 4, repMin: 12, repMax: 16, restSec: 60 },
-          { exerciseId: 'ex_inspire_bayesian', targetSets: 2, repMin: 10, repMax: 14, restSec: 60 },
-          { exerciseId: 'ex_inspire_facepull', targetSets: 3, repMin: 15, repMax: 20, restSec: 60 }
+          { exerciseId: 'ex_inspire_row', targetSets: 4, repMin: 8, repMax: 12, restSec: 90 },
+          { exerciseId: 'ex_inspire_pullover', targetSets: 3, repMin: 10, repMax: 14, restSec: 75 },
+          { exerciseId: 'ex_bh_legraise', targetSets: 3, repMin: 10, repMax: 15, restSec: 60 },
+          { exerciseId: 'ex_inspire_bayesian', targetSets: 3, repMin: 10, repMax: 14, restSec: 60 }
         ]
       },
       {
-        id: 'tpl_jambes_intense', daySlot: 3, tag: '⚡ INTENSE Jambes + Core', name: 'Jambes Intenses + Obliques & Lombaires', focus: 'Squat & RDL Smith, Leg Ext Station, AbCoaster obliques & 45°',
+        id: 'tpl_jambes_intense', daySlot: 3, tag: '⚡ INTENSE Jambes + Core', name: 'Jambes Intenses + Abdos Chargés', focus: 'Squat & RDL Smith, Leg Ext Station, Mollets & Crunch poulie haute',
         exercises: [
-          { exerciseId: 'ex_smith_squat', targetSets: 4, repMin: 8, repMax: 12, restSec: 120 },
+          { exerciseId: 'ex_smith_squat', targetSets: 4, repMin: 6, repMax: 10, restSec: 120 },
           { exerciseId: 'ex_smith_rdl', targetSets: 4, repMin: 8, repMax: 12, restSec: 105 },
           { exerciseId: 'ex_multi_legext', targetSets: 3, repMin: 12, repMax: 15, restSec: 75 },
-          { exerciseId: 'ex_abcoaster_oblique', targetSets: 3, repMin: 15, repMax: 20, restSec: 60 },
-          { exerciseId: 'ex_smith_lunge', targetSets: 3, repMin: 10, repMax: 12, restSec: 90 },
-          { exerciseId: 'ex_hyperext_back', targetSets: 3, repMin: 12, repMax: 15, restSec: 60 },
-          { exerciseId: 'ex_smith_calves', targetSets: 3, repMin: 12, repMax: 16, restSec: 60 }
+          { exerciseId: 'ex_smith_calves', targetSets: 3, repMin: 10, repMax: 15, restSec: 60 },
+          { exerciseId: 'ex_inspire_crunch', targetSets: 3, repMin: 10, repMax: 15, restSec: 60 }
         ]
       },
       {
-        id: 'tpl_pecs_b', daySlot: 4, tag: '🔥 HARD Pecs B + Épaules', name: 'Pecs Congestion B + Épaules Middle & Abdos', focus: 'Presse Station, Incliné Smith, Pec-Deck, INSPIRE & Épaules',
+        id: 'tpl_pecs_b', daySlot: 4, tag: '🔥 HARD Pecs B + Épaules', name: 'Pecs Volume B + Épaules Latérales & Triceps', focus: 'Couché Smith, Presse Station, Pec-Deck, Élévations latérales poulie & Triceps',
         exercises: [
-          { exerciseId: 'ex_multi_press', targetSets: 4, repMin: 10, repMax: 14, restSec: 90 },
-          { exerciseId: 'ex_smith_incline', targetSets: 3, repMin: 10, repMax: 12, restSec: 90 },
-          { exerciseId: 'ex_pec_deck', targetSets: 3, repMin: 12, repMax: 16, restSec: 75 },
-          { exerciseId: 'ex_inspire_fly_high', targetSets: 3, repMin: 12, repMax: 16, restSec: 60 },
-          { exerciseId: 'ex_inspire_latraise', targetSets: 3, repMin: 14, repMax: 18, restSec: 60 },
-          { exerciseId: 'ex_inspire_woodchop', targetSets: 3, repMin: 12, repMax: 16, restSec: 60 },
-          { exerciseId: 'ex_multi_triceps', targetSets: 2, repMin: 12, repMax: 15, restSec: 60 }
+          { exerciseId: 'ex_smith_bench', targetSets: 4, repMin: 6, repMax: 10, restSec: 120 },
+          { exerciseId: 'ex_multi_press', targetSets: 3, repMin: 8, repMax: 12, restSec: 90 },
+          { exerciseId: 'ex_pec_deck', targetSets: 3, repMin: 10, repMax: 14, restSec: 75 },
+          { exerciseId: 'ex_inspire_latraise', targetSets: 3, repMin: 12, repMax: 16, restSec: 60 },
+          { exerciseId: 'ex_inspire_pushdown', targetSets: 3, repMin: 10, repMax: 14, restSec: 60 }
         ]
       },
       {
-        id: 'tpl_dos_b', daySlot: 5, tag: '🔥 HARD Dos B + Bras', name: 'Dos Épaisseur B + Bras Middle & Lombaires', focus: 'Rowing lourd Smith, Tirage bas, Unilatéral INSPIRE & Bras',
+        id: 'tpl_dos_b', daySlot: 5, tag: '🔥 HARD Dos B + Arrière Épaules', name: 'Dos Épaisseur B + Arrière Épaules & Biceps', focus: 'Rowing lourd Smith, Tirage vertical, Rowing 1 bras, Oiseau poulies & Curl',
         exercises: [
-          { exerciseId: 'ex_smith_row', targetSets: 4, repMin: 8, repMax: 12, restSec: 105 },
-          { exerciseId: 'ex_multi_lowrow', targetSets: 3, repMin: 10, repMax: 12, restSec: 90 },
-          { exerciseId: 'ex_inspire_lat', targetSets: 3, repMin: 10, repMax: 14, restSec: 75 },
-          { exerciseId: 'ex_inspire_1arm_row', targetSets: 3, repMin: 10, repMax: 14, restSec: 60 },
-          { exerciseId: 'ex_inspire_curl', targetSets: 3, repMin: 10, repMax: 14, restSec: 60 },
-          { exerciseId: 'ex_inspire_overhead', targetSets: 2, repMin: 10, repMax: 14, restSec: 60 },
-          { exerciseId: 'ex_hyperext_back', targetSets: 3, repMin: 12, repMax: 15, restSec: 60 }
+          { exerciseId: 'ex_smith_row', targetSets: 4, repMin: 6, repMax: 10, restSec: 120 },
+          { exerciseId: 'ex_multi_latpull', targetSets: 3, repMin: 8, repMax: 12, restSec: 90 },
+          { exerciseId: 'ex_inspire_1arm_row', targetSets: 3, repMin: 10, repMax: 12, restSec: 75 },
+          { exerciseId: 'ex_inspire_reardelt', targetSets: 3, repMin: 12, repMax: 16, restSec: 60 },
+          { exerciseId: 'ex_inspire_curl', targetSets: 3, repMin: 10, repMax: 14, restSec: 60 }
         ]
       },
       {
-        id: 'tpl_rappel_hard', daySlot: 6, tag: '🔥 Rappel Pecs/Dos/Abdos', name: 'Rappel Pump Pecs / Dos / Abdos + Bras léger', focus: 'Tension continue zéro fatigue nerveuse — idéal 35–60 min',
+        id: 'tpl_rappel_hard', daySlot: 6, tag: '🔥 Rappel Pecs / Dos / Core', name: 'Rappel Hypertrophie Pecs / Dos / Épaules / Core', focus: 'Haute tension locale, zéro fatigue nerveuse — idéal 40–55 min',
         exercises: [
-          { exerciseId: 'ex_inspire_fly', targetSets: 3, repMin: 12, repMax: 16, restSec: 60 },
-          { exerciseId: 'ex_inspire_pullover', targetSets: 3, repMin: 12, repMax: 16, restSec: 60 },
-          { exerciseId: 'ex_abcoaster_front', targetSets: 4, repMin: 16, repMax: 22, restSec: 60 },
-          { exerciseId: 'ex_inspire_reardelt', targetSets: 3, repMin: 14, repMax: 18, restSec: 60 },
-          { exerciseId: 'ex_inspire_curl', targetSets: 2, repMin: 12, repMax: 15, restSec: 60 },
-          { exerciseId: 'ex_inspire_pushdown', targetSets: 2, repMin: 12, repMax: 15, restSec: 60 }
+          { exerciseId: 'ex_inspire_fly', targetSets: 3, repMin: 12, repMax: 15, restSec: 60 },
+          { exerciseId: 'ex_inspire_lat', targetSets: 3, repMin: 10, repMax: 14, restSec: 60 },
+          { exerciseId: 'ex_bh_legraise', targetSets: 3, repMin: 10, repMax: 15, restSec: 60 },
+          { exerciseId: 'ex_inspire_latraise', targetSets: 3, repMin: 12, repMax: 16, restSec: 60 },
+          { exerciseId: 'ex_hyperext_back', targetSets: 3, repMin: 10, repMax: 14, restSec: 60 }
         ]
       },
       {
-        id: 'tpl_cardio_core', daySlot: 7, tag: '❤️ Cardio & Abdos (J7)', name: 'Cardio Métabolique & Core (Récup Active)', focus: 'Tapis LAROQ 15%, Stair Climber, Concept2 & Abdos',
+        id: 'tpl_cardio_core', daySlot: 7, tag: '❤️ Cardio Zone 2 & Core (J7)', name: 'Marche Inclinée 15% & Abdos Lourds (Récup Active)', focus: 'Cardio anti-catabolique LAROQ + Abdos progressifs (zéro gadget)',
         exercises: [
-          { exerciseId: 'ex_tread_incline', targetSets: 1, repMin: 20, repMax: 30, restSec: 60 },
-          { exerciseId: 'ex_abcoaster_oblique', targetSets: 3, repMin: 15, repMax: 20, restSec: 60 },
-          { exerciseId: 'ex_stair_climb', targetSets: 1, repMin: 10, repMax: 15, restSec: 60 },
-          { exerciseId: 'ex_vib_plank', targetSets: 2, repMin: 1.5, repMax: 2, restSec: 45 },
-          { exerciseId: 'ex_concept2_row', targetSets: 1, repMin: 10, repMax: 15, restSec: 60 }
+          { exerciseId: 'ex_tread_incline', targetSets: 1, repMin: 25, repMax: 35, restSec: 60 },
+          { exerciseId: 'ex_inspire_crunch', targetSets: 3, repMin: 12, repMax: 16, restSec: 60 },
+          { exerciseId: 'ex_bh_legraise', targetSets: 3, repMin: 10, repMax: 15, restSec: 60 }
         ]
       }
     ];
@@ -1193,7 +1180,7 @@
       { id: 'goal_incline', title: 'Développé incliné Smith → 70 kg (1RM est.)', exerciseId: 'ex_smith_incline', metric: 'e1rm', targetValue: 70, unit: 'kg', xpReward: 250 },
       { id: 'goal_pullups', title: 'Tractions pronation BH → 12 reps strictes', exerciseId: 'ex_bh_pullups', metric: 'maxReps', targetValue: 12, unit: 'reps', xpReward: 250 },
       { id: 'goal_row', title: 'Rowing buste penché Smith → 75 kg (1RM est.)', exerciseId: 'ex_smith_row', metric: 'e1rm', targetValue: 75, unit: 'kg', xpReward: 220 },
-      { id: 'goal_abcoaster', title: 'AbCoaster droit → 25 reps propres', exerciseId: 'ex_abcoaster_front', metric: 'maxReps', targetValue: 25, unit: 'reps', xpReward: 180 },
+      { id: 'goal_crunch', title: 'Crunch poulie haute → 40 kg (1RM est.)', exerciseId: 'ex_inspire_crunch', metric: 'e1rm', targetValue: 40, unit: 'kg', xpReward: 180 },
       { id: 'goal_squat', title: 'Squat Smith Machine → 85 kg (1RM est.)', exerciseId: 'ex_smith_squat', metric: 'e1rm', targetValue: 85, unit: 'kg', xpReward: 220 },
       { id: 'goal_tread', title: 'Tapis LAROQ 15% → 30 min en continu', exerciseId: 'ex_tread_incline', metric: 'maxReps', targetValue: 30, unit: 'min', xpReward: 180 }
     ];
@@ -1206,7 +1193,7 @@
         exercises: [
           { exerciseId: 'ex_smith_incline', sets: [{ weight: 45, reps: 10, rpe: 8, done: true }, { weight: 45, reps: 9, rpe: 8.5, done: true }, { weight: 45, reps: 9, rpe: 9, done: true }, { weight: 45, reps: 8, rpe: 9, done: true }] },
           { exerciseId: 'ex_smith_bench', sets: [{ weight: 55, reps: 10, rpe: 8, done: true }, { weight: 55, reps: 9, rpe: 8.5, done: true }, { weight: 55, reps: 8, rpe: 9, done: true }] },
-          { exerciseId: 'ex_abcoaster_front', sets: [{ weight: 0, reps: 16, rpe: 8, done: true }, { weight: 0, reps: 16, rpe: 8.5, done: true }, { weight: 0, reps: 15, rpe: 9, done: true }, { weight: 0, reps: 15, rpe: 9, done: true }] },
+          { exerciseId: 'ex_inspire_crunch', sets: [{ weight: 22.5, reps: 15, rpe: 8, done: true }, { weight: 22.5, reps: 14, rpe: 8.5, done: true }, { weight: 22.5, reps: 14, rpe: 9, done: true }, { weight: 22.5, reps: 13, rpe: 9, done: true }] },
           { exerciseId: 'ex_inspire_pushdown', sets: [{ weight: 17.5, reps: 12, rpe: 8, done: true }, { weight: 17.5, reps: 12, rpe: 8.5, done: true }] }
         ]
       },
@@ -1221,12 +1208,12 @@
         ]
       },
       {
-        id: 'wk_demo_3', date: isoDaysAgo(4), name: 'Jambes Intenses + Obliques & Lombaires', durationSec: 2940, notes: 'Bon Squat Smith + obliques AbCoaster.', xpEarned: 245,
+        id: 'wk_demo_3', date: isoDaysAgo(4), name: 'Jambes Intenses + Abdos lestés', durationSec: 2940, notes: 'Bon Squat Smith + Crunch poulie haute.', xpEarned: 245,
         exercises: [
           { exerciseId: 'ex_smith_squat', sets: [{ weight: 55, reps: 10, rpe: 8, done: true }, { weight: 55, reps: 10, rpe: 8, done: true }, { weight: 55, reps: 9, rpe: 8.5, done: true }, { weight: 55, reps: 9, rpe: 9, done: true }] },
           { exerciseId: 'ex_smith_rdl', sets: [{ weight: 50, reps: 10, rpe: 8, done: true }, { weight: 50, reps: 10, rpe: 8.5, done: true }, { weight: 50, reps: 10, rpe: 8.5, done: true }] },
           { exerciseId: 'ex_multi_legext', sets: [{ weight: 40, reps: 12, rpe: 8, done: true }, { weight: 40, reps: 12, rpe: 8.5, done: true }, { weight: 40, reps: 11, rpe: 9, done: true }] },
-          { exerciseId: 'ex_abcoaster_oblique', sets: [{ weight: 0, reps: 16, rpe: 8, done: true }, { weight: 0, reps: 16, rpe: 8.5, done: true }, { weight: 0, reps: 15, rpe: 9, done: true }] }
+          { exerciseId: 'ex_inspire_crunch', sets: [{ weight: 25, reps: 15, rpe: 8, done: true }, { weight: 25, reps: 14, rpe: 8.5, done: true }, { weight: 25, reps: 13, rpe: 9, done: true }] }
         ]
       },
       {
@@ -1234,7 +1221,7 @@
         exercises: [
           { exerciseId: 'ex_smith_incline', sets: [{ weight: 50, reps: 10, rpe: 8, done: true, isPR: true }, { weight: 50, reps: 9, rpe: 8.5, done: true }, { weight: 50, reps: 9, rpe: 9, done: true }, { weight: 50, reps: 8, rpe: 9, done: true }] },
           { exerciseId: 'ex_smith_bench', sets: [{ weight: 57.5, reps: 10, rpe: 8, done: true, isPR: true }, { weight: 57.5, reps: 9, rpe: 8.5, done: true }, { weight: 57.5, reps: 9, rpe: 9, done: true }] },
-          { exerciseId: 'ex_abcoaster_front', sets: [{ weight: 0, reps: 19, rpe: 8, done: true, isPR: true }, { weight: 0, reps: 18, rpe: 8.5, done: true }, { weight: 0, reps: 18, rpe: 9, done: true }, { weight: 0, reps: 16, rpe: 9, done: true }] },
+          { exerciseId: 'ex_inspire_crunch', sets: [{ weight: 25, reps: 16, rpe: 8, done: true, isPR: true }, { weight: 25, reps: 15, rpe: 8.5, done: true }, { weight: 25, reps: 14, rpe: 9, done: true }, { weight: 25, reps: 14, rpe: 9, done: true }] },
           { exerciseId: 'ex_tread_incline', sets: [{ weight: 6.0, reps: 20, rpe: 7.5, done: true }] }
         ]
       }
@@ -1674,6 +1661,24 @@
   if (!state.settings.theme) state.settings.theme = 'dark';
   if (!state.settings.heightCm) state.settings.heightCm = 177;
   if (!state.settings.baseWeightKg) state.settings.baseWeightKg = 80;
+
+  // One-time v23 hypertrophy upgrade: refresh built-in tpl_* templates (remove AbCoaster / VibPlate / junk volume) while preserving user custom templates & workout history
+  if (!state.settings.templatesV23Cleaned) {
+    const freshDefaults = createDefaultTemplates();
+    const defaultIds = new Set(freshDefaults.map(t => t.id));
+    const customUserTemplates = (state.templates || []).filter(t => !defaultIds.has(t.id));
+    state.templates = [...freshDefaults, ...customUserTemplates];
+    (state.equipment || []).forEach(eq => {
+      if (eq.id === 'eq_abcoaster' || eq.id === 'eq_vibplate') eq.available = false;
+    });
+    if (Array.isArray(state.goals)) {
+      state.goals = state.goals.map(g => g.id === 'goal_abcoaster'
+        ? { id: 'goal_crunch', title: 'Crunch poulie haute → 40 kg (1RM est.)', exerciseId: 'ex_inspire_crunch', metric: 'e1rm', targetValue: 40, unit: 'kg', xpReward: 180 }
+        : g);
+    }
+    state.settings.templatesV23Cleaned = true;
+    saveState(state);
+  }
   applyTheme(state.settings.theme);
 
   const ui = {
@@ -2195,7 +2200,7 @@
     ex_multi_latpull:   { pillar: 'Dos',    mode: 'bw',         unit: 'kg',   curve: [0.42, 0.60, 0.78, 0.96, 1.15, 1.32, 1.46] },
     ex_multi_lowrow:    { pillar: 'Dos',    mode: 'bw',         unit: 'kg',   curve: [0.45, 0.64, 0.84, 1.04, 1.24, 1.40, 1.55] },
     // ABDOS & CORE (15% poids)
-    ex_abcoaster_front: { pillar: 'Abdos',  mode: 'reps',       unit: 'reps', curve: [6, 12, 18, 24, 31, 39, 47] },
+    ex_inspire_crunch:  { pillar: 'Abdos',  mode: 'bw',         unit: 'kg',   curve: [0.22, 0.32, 0.44, 0.56, 0.68, 0.80, 0.92] },
     ex_bh_legraise:     { pillar: 'Abdos',  mode: 'reps',       unit: 'reps', curve: [4, 9, 14, 19, 25, 31, 38] },
     // JAMBES (15% poids)
     ex_smith_squat:     { pillar: 'Jambes', mode: 'bw',         unit: 'kg',   curve: [0.60, 0.90, 1.20, 1.50, 1.80, 2.08, 2.32] },
@@ -2974,7 +2979,7 @@
     if (pecs7 >= dos7 + 6) balanceAlerts.push(`Déséquilibre Pecs/Dos (${pecs7} vs ${dos7} sér./7j) → Priorise le Dos sur ta prochaine séance pour la posture et le V-taper.`);
     else if (dos7 >= pecs7 + 6) balanceAlerts.push(`Déséquilibre Dos/Pecs (${dos7} vs ${pecs7} sér./7j) → Priorise les Pecs pour équilibrer le volume.`);
     if (legs7 < 6 && recent7.length >= 3) balanceAlerts.push(`Jambes sous-dosées cette semaine (${legs7}/10 sér.) → Place 1 séance Jambes Intense (boost hormonal & force globale).`);
-    if (abs7 < 8 && recent7.length >= 3) balanceAlerts.push(`Core/Abdos léger (${abs7}/10 sér.) → Ajoute 3 séries d’AbCoaster ou Relevés BH en fin de séance.`);
+    if (abs7 < 8 && recent7.length >= 3) balanceAlerts.push(`Core/Abdos léger (${abs7}/10 sér.) → Ajoute 3 séries de Crunch poulie haute ou Relevés BH en fin de séance.`);
 
     // 5. Closest Ranked Natty SMITE promotion
     let closestPromo = null;
@@ -4456,7 +4461,7 @@
             <h2 class="text-base font-bold" style="margin:0;">Catalogue d’exercices (${filteredEx.length})</h2>
             <button data-action="open-add-exercise-catalog" class="btn-primary px-3 py-1-5 text-xs">+ Créer un exo</button>
           </div>
-          <input id="ex-search-input" type="search" value="${esc(ui.exSearch)}" placeholder="Rechercher : Smith, INSPIRE, AbCoaster..." class="input-field sm-w-72" />
+          <input id="ex-search-input" type="search" value="${esc(ui.exSearch)}" placeholder="Rechercher : Smith, INSPIRE, Tractions..." class="input-field sm-w-72" />
           <div class="flex gap-1-5 no-scrollbar" style="overflow-x:auto;">
             ${muscles.map(m => `<button data-action="filter-ex-muscle" data-muscle="${esc(m)}" class="btn-pill ${ui.exMuscleFilter === m ? 'btn-primary' : 'btn-secondary'}">${esc(m)}</button>`).join('')}
           </div>
@@ -4732,7 +4737,7 @@
   function openRankedLadderModal() {
     const ranked = getGlobalRankedSummary();
     const { heightCm, weightKg, bmi } = ranked.morpho;
-    const keyIds = ['ex_smith_bench', 'ex_smith_incline', 'ex_bh_dips', 'ex_bh_pullups', 'ex_smith_row', 'ex_multi_latpull', 'ex_abcoaster_front', 'ex_smith_squat', 'ex_smith_rdl', 'ex_smith_ohp'];
+    const keyIds = ['ex_smith_bench', 'ex_smith_incline', 'ex_bh_dips', 'ex_bh_pullups', 'ex_smith_row', 'ex_multi_latpull', 'ex_inspire_crunch', 'ex_smith_squat', 'ex_smith_rdl', 'ex_smith_ohp'];
 
     openModal(`🏆 Ladder SMITE — 100% Natty (${heightCm} cm · ${weightKg} kg)`, `
       <div class="stack-3">
